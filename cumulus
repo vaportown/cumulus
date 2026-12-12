@@ -312,6 +312,12 @@ def analyze(root, config, base=None, records=None, today=None, repos=None):
         record = (records or {}).get(key)
         if key in (records or {}):
             fields(record, "date fingerprint assessment evidence")
+            require(
+                string(record["date"])
+                and string(record["fingerprint"])
+                and re.fullmatch("[0-9a-f]{64}", record["fingerprint"]),
+                f"{key}: expected a review date and SHA-256 fingerprint",
+            )
             days = (today - dt.date.fromisoformat(record["date"])).days
             require(
                 days >= 0

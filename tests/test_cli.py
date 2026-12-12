@@ -75,6 +75,16 @@ class Test(unittest.TestCase):
         self.doc.write_text("// claim[typo]\ntext")
         self.cli("check", code=2)
 
+    def test_bad_record(self):
+        self.record()
+        file = self.root / "cumulus.reviews.json"
+        original = file.read_text()
+        for field, bad in (("date", None), ("fingerprint", []), ("fingerprint", "x")):
+            data = json.loads(original)
+            data["cli.os"][field] = bad
+            file.write_text(json.dumps(data))
+            self.cli("check", code=2)
+
     def test_age(self):
         self.claim["maxAgeDays"] = 10
         self.cli("check", code=1)
