@@ -22,6 +22,17 @@
       "mentions": ["check --since", "--require-reviews"],
       "review": "Run the Git chain test and review a parent before its dependents. Verify that a missing review remains visible."
     },
+    "cli.setup": {
+      "statement": "The setup action verifies the pinned binary and reports the release source commit.",
+      "sources": [
+        {"path": "action.yml"},
+        {"path": "packaging/setup.sh"},
+        {"path": "packaging/pin-release.sh"},
+        {"path": "packaging/release-digests.txt"}
+      ],
+      "maxAgeDays": 365,
+      "review": "Regenerate the manifest from the signed release. Run the installer and its offline rejection cases. Compare the digest, outputs, and demo with that release."
+    },
     "cli.passages": {
       "statement": "The chunks command exports each selected context and its review status.",
       "sources": [{"path": "src/chunk.rs"}, {"path": "src/document.rs"}],

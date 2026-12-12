@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: 1.100.1
@@ -48,6 +49,27 @@ jobs:
           ./cumulus check
           ./cumulus demo
           shellcheck cumulus packaging/*.sh
+          bash packaging/test-setup.sh
+      - name: Install the signed release through the action
+        id: installed
+        uses: ./
+      - name: Exercise the pinned binary as a consumer
+        env:
+          COMMIT: ${{ steps.installed.outputs.commit }}
+          TAG: ${{ steps.installed.outputs.tag }}
+          VERSION: ${{ steps.installed.outputs.version }}
+        run: |
+          grep -Fqx "commit $COMMIT" packaging/release-digests.txt
+          grep -Fqx "tag $TAG" packaging/release-digests.txt
+          test "v$VERSION" = "$TAG"
+          test "$(cumulus --version)" = "$VERSION"
+          cumulus demo
+          cumulus check --summary
+      - name: Check changed sources with the candidate build
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: ./cumulus check --since "$BASE" --summary
 
   proofs:
     name: Verify review decisions and selector bounds

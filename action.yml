@@ -1,0 +1,23 @@
+name: Set up Cumulus
+description: Install a verified Cumulus release on Linux or an Apple silicon Mac
+outputs:
+  commit:
+    description: Source commit of the installed release
+    value: ${{ steps.install.outputs.commit }}
+  tag:
+    description: Release tag, including the v prefix
+    value: ${{ steps.install.outputs.tag }}
+  version:
+    description: Installed version, without the v prefix
+    value: ${{ steps.install.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        BASH_ENV: /dev/null
+      run: |
+        exec /usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+          RUNNER_TEMP="$RUNNER_TEMP" GITHUB_OUTPUT="$GITHUB_OUTPUT" GITHUB_PATH="$GITHUB_PATH" \
+          /bin/bash "$GITHUB_ACTION_PATH/packaging/setup.sh"

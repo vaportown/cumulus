@@ -82,6 +82,28 @@ cumulus record cli.platforms supported --evidence 'Build 17, reports/linux.txt' 
 
 Inspect the result before replacing `cumulus.reviews.json`. The shell truncates a redirect destination before Cumulus reads it. Assessments can also be `contradicted` or `inconclusive`. A changed input or passage invalidates the review. A review expires after 30 UTC days by default.
 
+## Check a pull request
+
+Use the [setup action](action.yml) in a job on Linux or an Apple silicon Mac. Pin the action to the full commit you reviewed. The [manifest](packaging/release-digests.txt) in that commit identifies the release and its binary digests. The release tag points to the binary source, which can predate the action.
+
+Place these steps in a `pull_request` workflow with `contents: read`. Replace `ACTION_COMMIT` with the reviewed 40-character commit ID.
+
+```yaml
+steps:
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    with:
+      fetch-depth: 0
+      persist-credentials: false
+  - uses: vaportown/cumulus@ACTION_COMMIT
+  - name: Check the passages affected by this pull request
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+    run: cumulus check --since "$BASE" --summary
+```
+
+<!-- claim[cli.setup] -->
+The action downloads one binary, checks its SHA-256 digest before execution, and puts `cumulus` on the path for later steps. Its outputs give the release `tag`, `version`, and source `commit`. The check compares the working tree with the pull request base. Include that revision in the checkout.
+
 ## Follow a source across repositories
 
 A website can watch a separate CLI checkout. Add `"repository":"cli"` to a source and bind its directory at the command line.
