@@ -1,0 +1,68 @@
+name: Package Cumulus
+on:
+  pull_request:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Package (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+          - target: aarch64-apple-darwin
+            os: macos-15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Exercise release recovery and rejection paths offline
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: bash packaging/test-release.sh
+      - name: Install Rust and the target standard library
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target "${{ matrix.target }}"
+      - name: Build and exercise the release binary
+        run: bash packaging/build.sh "${{ matrix.target }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: cumulus-${{ matrix.target }}
+          path: dist/cumulus-${{ matrix.target }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish and verify the immutable release
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'vaportown/cumulus'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: release-${{ github.ref }}
+    permissions:
+      contents: write
+      attestations: read
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          pattern: cumulus-*
+          merge-multiple: true
+      - name: Verify the tag, stage the assets, and check GitHub's signatures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash packaging/release.sh

@@ -1,17 +1,32 @@
 {
   "version": 1,
-  "documents": ["README.md", "skills/maintain-content/SKILL.md"],
+  "documents": ["README.md", "FORMAT.md", "skills/maintain-content/SKILL.md"],
   "claims": {
     "cli.demo": {
       "statement": "The demo flags two passages when the Linux build disappears.",
-      "sources": [{"path": "cumulus", "contains": "platforms.json"}],
-      "review": "Run ./cumulus demo and compare the output with the README."
+      "sources": [{"path": "src/lib.rs", "contains": "platforms.json"}],
+      "review": "Run cumulus demo and compare the output with the README."
     },
     "cli.impact": {
       "statement": "The affected command compares selected values against a Git revision.",
-      "sources": [{"path": "cumulus"}],
+      "sources": [{"path": "src/history.rs"}, {"path": "src/source.rs"}],
       "mentions": ["affected --since"],
-      "review": "Replay tests/replay.py and check the unrelated field control."
+      "review": "Run cargo run --locked --example replay -- ../vapor. Check the two controls and the forge support change."
+    },
+    "cli.evidence": {
+      "statement": "CI can require evidence for changed inputs or every claim.",
+      "sources": [
+        {"path": "src/policy.rs"},
+        {"path": "src/main.rs", "contains": "require_reviews: bool"}
+      ],
+      "mentions": ["check --since", "--require-reviews"],
+      "review": "Run the Git chain test and review a parent before its dependents. Verify that a missing review remains visible."
+    },
+    "cli.passages": {
+      "statement": "The chunks command exports each selected context and its review status.",
+      "sources": [{"path": "src/chunk.rs"}, {"path": "src/document.rs"}],
+      "mentions": ["cumulus chunks"],
+      "review": "Compare decoded caption and speech chunks, then move the paragraph and check its key."
     }
   }
 }

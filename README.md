@@ -1,15 +1,14 @@
 # Cumulus
 
-Find documentation that needs review when code changes. Cumulus follows a Git diff from a source file or JSON field to the passages that depend on it.
-
-<!-- claim[cli.demo] -->
-Try removing Linux from a sample release. Two instructions need a second look.
+Find the passages a code change puts in doubt. Cumulus follows a file, a JSON field, or a literal string to the docs, examples, and scripts that depend on it.
 
 ```sh
-git clone https://github.com/vaportown/cumulus.git
-cd cumulus
-./cumulus demo
+brew install vaportown/tap/cumulus
+cumulus demo
 ```
+
+<!-- claim[cli.demo] -->
+The demo removes Linux from a sample release. It finds two instructions to review.
 
 ```text
 review  cli.platforms  platforms.json changed
@@ -17,18 +16,27 @@ review  cli.platforms  platforms.json changed
   install.md:4  Download the Linux build.
 ```
 
-The demo uses temporary files. You need Python 3.11 or later and Git. Copy the single `cumulus` executable to a directory on your PATH to use it in another project. It runs offline with the Python standard library.
+The demo runs in memory. Cumulus is a Rust library and a single executable for macOS on Apple silicon and Linux on ARM64 or x86-64. It reads local files. Git supplies history and tracked file lists.
 
-## Connect a sentence to a release
+[Download a release](https://github.com/vaportown/cumulus/releases/latest) · [Read the format](FORMAT.md) · [Use the agent skill](skills/maintain-content/SKILL.md) · [See the Vapor example](https://vapor.town/blog/documentation-drift)
 
-Suppose your repository contains `platforms.json` with `{"os":["macOS","Linux"],"color":"blue"}`. Put a comment above the sentence in `README.md`.
+## Put a change through the checker
+
+Start in a Git repository. Save `{"os":["macOS","Linux"],"color":"blue"}` in `platforms.json`. Put this passage in `README.md`.
 
 ```md
 <!-- claim[cli.platforms] -->
 The CLI runs on macOS and Linux.
 ```
 
-Put the same comment above the Linux download step in `install.md`. Give both passages one review procedure in `cumulus.json`.
+Use the same marker above the download step in `install.md`.
+
+```md
+<!-- claim[cli.platforms] -->
+Download the Linux build.
+```
+
+Give both passages one review procedure in `cumulus.json`.
 
 ```json
 {
@@ -38,14 +46,14 @@ Put the same comment above the Linux download step in `install.md`. Give both pa
     "cli.platforms": {
       "statement": "The CLI ships for Linux.",
       "sources": [{"path": "platforms.json", "pointer": "/os"}],
-      "review": "Check the release targets.",
+      "review": "Inspect the release assets and test the Linux download.",
       "terms": ["Linux", "Ubuntu"]
     }
   }
 }
 ```
 
-Commit the example. Edit the color and run the first command. Expect no output. Remove Linux from the list and run it again.
+Commit those four files. Edit the color and run the first command. Expect no output. Remove Linux from the list and run it again.
 
 ```sh
 cumulus affected --since HEAD
@@ -53,24 +61,57 @@ cumulus explain cli.platforms
 cumulus candidates
 ```
 
-The pointer limits the comparison to the operating systems. The search terms find unmarked lines to inspect. You decide whether the release changed, the documentation needs an edit, or both.
+The pointer limits the comparison to the operating systems. The search terms find other lines to inspect. An agent can use `--json` on any of these commands to read the paths, line numbers, and matching text.
 
-## Find what the diff missed
+## Decide what should block a change
 
-A Vapor change added GitLab URLs to a command. The same revision of the manual listed GitLab in the command reference and said “GitHub only” under limits.
+| Question | Command |
+| --- | --- |
+| Are any checks broken or reviews due? | `cumulus check` |
+| Which sources changed, even if reviewed? | `cumulus affected --since origin/main --summary` |
+| Does each affected claim have current support? | `cumulus check --since origin/main` |
+| Does every claim have current support? | `cumulus check --require-reviews` |
 
-Replay the change from the Cumulus checkout with a full Vapor clone beside it.
+Use `"equals"` with a pointer to test a specific value on every run. For example, `{"path":"package.json","pointer":"/bin/vlint","equals":"./dist/cli.js"}` checks both the field and its value. A pointer alone reports changes relative to a revision or review.
+
+To review a change, inspect every linked passage and the evidence. If the Linux build shipped, record what you examined. This example assumes a build report in the repository.
+
+```sh
+cumulus record cli.platforms supported --evidence 'Build 17, reports/linux.txt' > review.next.json
+```
+
+Inspect the result before replacing `cumulus.reviews.json`. The shell truncates a redirect destination before Cumulus reads it. Assessments can also be `contradicted` or `inconclusive`. A changed input or passage invalidates the review. A review expires after 30 UTC days by default.
+
+## Follow a source across repositories
+
+A website can watch a separate CLI checkout. Add `"repository":"cli"` to a source and bind its directory at the command line.
+
+```sh
+cumulus affected --repo cli=../cli --in cli --since origin/main --json
+```
+
+The revision and working files come from `../cli`. Cumulus never fetches a revision or visits a URL. For a service or outside reference, save a permitted snapshot and document how to refresh it, or set a review interval.
+
+## Cover scripts and retrieval
+
+Caption and narration tracks can repeat the same sentence. Give each quote a JSON pointer to its own string. An edit to the surrounding timing data leaves the review intact.
+
+```json
+{"path":"episode.json","scene":"install","pointer":"/cues/0/speak","quote":"Download the Linux build."}
+```
+
+Run `cumulus chunks --jsonl` to export passage text, line ranges, claim IDs, and review state. Use the content key to reuse an embedding when only the line number changes. Retain each location for citations. Use the fingerprint to invalidate cached review decisions. [See the data contract](FORMAT.md#export-passages).
+
+## Replay a documentation bug
+
+When Vapor added GitLab URLs, one revision of its manual listed GitLab in the command reference and said “GitHub only” under limits. Replay that change from a Cumulus checkout with a full Vapor clone beside it.
 
 ```sh
 git clone https://github.com/vaportown/vapor.git ../vapor
-python3 tests/replay.py ../vapor
+cargo run --locked --example replay -- ../vapor
 ```
 
-The [replay](tests/replay.py) checks a known case. An exact quote locates the outdated limit at line 179. A search term finds a narrower description in the agent guide at line 25. When the correction removes the quote, Cumulus asks for a new target.
-
-## Measure unnecessary reviews
-
-Run `python3 tests/controls.py ../vapor` to compare two selectors on three historical edits to the same Rust file.
+The [replay](examples/replay.rs) finds the outdated limit at line 179. A search term finds another reference in the agent guide at line 25. Both disappear after the correction. The replay also tests three edits to the same Rust file.
 
 | Change | Watch the file | Watch the GitHub URL prefix check |
 | --- | --- | --- |
@@ -78,32 +119,26 @@ Run `python3 tests/controls.py ../vapor` to compare two selectors on three histo
 | Enum order | Review | Quiet |
 | Additional forge support | Review | Review |
 
-The narrower selector skipped both unrelated edits in this sample. It looks for one literal expression. A refactor can remove the expression without changing behavior, and a comment can preserve it after the behavior changes. Test your selector against both kinds of mistakes.
+The narrower selector skipped both unrelated edits. A refactor can remove the expression without changing behavior. A comment can preserve the expression after behavior changes. Test selectors against both kinds of mistakes.
 
-## Review a change across repositories
-
-A website can track a separate CLI checkout. Add `"repository": "cli"` to the source object and supply its directory when you run Cumulus from the website.
+## Build from source
 
 ```sh
-cumulus affected --repo cli=../cli --in cli --since origin/main --json
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.2.0
 ```
 
-The comparison uses the CLI checkout’s local `origin/main` and working files. Choose a revision that exists there. Cumulus never fetches it.
+For a downloaded binary, verify the asset before installing it. Run this example on Apple silicon from the download directory.
 
-## Decide when to check again
-
-Use `cumulus check` in CI for missing sources, broken anchors, invalid dependencies, and due reviews. Use `affected` to list changes against a revision. A source can change while the claim stays true.
-
-For outside sources, save a permitted local snapshot or set a review interval. A reviewer can record supporting, contradictory, or inconclusive evidence. A changed passage, changed input, or expired review brings the claim back for inspection.
-
-- [Format and command reference](FORMAT.md) covers review records, video scenes, and exit codes.
-- [Agent skill](skills/maintain-content/SKILL.md) gives a repeatable review procedure.
-- [This repository’s registry](cumulus.json) tracks the examples above.
+```sh
+gh release verify-asset v0.2.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus
+mkdir -p "$HOME/.local/bin"
+install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus"
+```
 
 ## Verification & architecture
 
-Cumulus reads declared UTF-8 files, orders claims by dependency, and hashes selected inputs and passages. Run `python3 tests/test_cli.py` for selector, graph, Git, and review tests.
+The library exposes `Project::open`, `Project::from_files`, `Project::analyze`, and `Analysis::chunks`. The CLI uses the same code as the historical replay. See [the registry for this README](cumulus.json), [the tests and proof boundaries](VERIFICATION.md), and [the compatibility suite](parity/README.md).
 
-The scanner recognizes standalone comment lines. It cannot infer every paraphrase, check a live service, or establish that a sentence is true. A passing check covers the configured selectors and recorded deadlines.
+Cumulus checks declared evidence, deadlines, and selected text. It can miss a paraphrase or a change in behavior that preserves a selector. A reviewer decides whether the assertion holds.
 
 [MIT license](LICENSE)

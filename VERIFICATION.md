@@ -1,0 +1,57 @@
+# What Cumulus verifies
+
+Reproduce the checks from a source checkout. The released executable runs without Rust or Python. Building from source needs stable Rust. Compatibility tests use Python 3.11 or later and Git.
+
+```sh
+cargo build --locked
+cargo test --locked
+CUMULUS_BIN=target/debug/cumulus python3 tests/test_cli.py
+CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases 40 --stress
+```
+
+## Start with a counterexample
+
+| Change to replay | A check that missed it or overreacted | Regression |
+| --- | --- | --- |
+| Approve a changed source with two unreviewed dependents | Passing the parent erased the change signal downstream | [A chain of three claims](tests/project.rs) requires each review separately. |
+| Edit a helper below the forge table | Watching the entire file flagged an unrelated change | Select the table by unique boundary lines and compare its contents. |
+| Close the report pipe | A write error changed a pending check into a pass | Both buffered and streamed checks retain exit 1. |
+| Delete a JSON field containing null | Missing values shared the hash of null | A missing file and a missing pointer invalidate the review and dependent evidence. |
+| Remove a review file | A claim without a deadline could pass without evidence | [Strict mode](tests/test_cli.py) rejects missing, empty, and partially populated review files. |
+| Preserve an old assignment in a line comment | A substring survived the edit | An exact `line` rejects the comment while ignoring indentation. A block comment can preserve a whole line. |
+| Put identical words in speech and captions | An unscoped quote matched twice | Two JSON pointers select separate strings. A qualifier changes the affected key. Timing edits preserve both. |
+| Change a JSON boolean to an integer | A presence check missed the type change | `equals` compares the typed values, including null versus missing. |
+| Move a paragraph | A line-number hash would invalidate the evidence | Keys and review fingerprints omit line numbers. Repeated locations remain available. |
+| Remove a platform from a release | A review of the README alone missed an install step | [The demo](src/lib.rs) reports both passages. |
+
+The [historical replay](examples/replay.rs) reads the Vapor revisions containing the GitLab change, the correction, a copyright edit, and an enum reorder. It compares a file watch with a literal selector, checks the matching lines, then replaces the invalidated anchors. It makes no checkout changes.
+
+## Check the review rule
+
+Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI uses.
+
+```sh
+kani src/policy.rs --output-format terse
+```
+
+- `every_review_decision` checks all combinations of review presence, fingerprint match, verdict, 64-bit ages and intervals, hard failures, dependency state, changed sources, and comparison mode against a separate pass condition.
+- `a_review_cannot_hide_an_affected_descendant` checks two reviewed parents, a reviewed intermediate claim, and an unreviewed descendant. Each incoming change can originate independently.
+- `selectors_up_to_twelve_bytes` verifies ID and pointer grammar equivalence and bounds for every byte sequence of length 0 through 12. The length bound applies to this proof only.
+
+These checks cover the named functions. They do not prove Git, the JSON decoder, SHA-256, the filesystem, or the accuracy of a claim.
+
+## Generate inputs
+
+[Property tests](src/properties.rs) compare cycle detection with a transitive closure algorithm and changed-claim propagation with an independent reachability calculation. Generated strings exercise selector syntax, escaped JSON fields, duplicates, arbitrary UTF-8, paths, globs, markers, and passage export.
+
+[CLI tests](tests/test_cli.py) run Git comparisons in disposable repositories and check exit codes, record expiry, source binding, and terminal escaping. The [differential suite](parity/README.md) compares reports and review fingerprints with a frozen copy of the original Python release. Its stress cases cover Unicode case folding and finite binary64 values. The suite documents the stricter input handling.
+
+Version 1 hashes the claim definition, source and dependency hashes, and ordered passage contexts. The byte contract uses sorted JSON keys, ASCII escapes, and spaces after commas and colons. See [the encoder](src/json.rs). The hash commits to selected inputs. A reviewer can supply false evidence or change the registry. Inspect those changes during code review.
+
+## Compare performance locally
+
+Build with `cargo build --release --locked`. Run `python3 parity/reference.py` and `target/release/cumulus` against identical working files, repository bindings, and a fixed local revision. Check the JSON results before comparing timings. A run of `affected` resolves the revision, lists selected blobs, and streams their contents through one Git process. Large path lists require additional tree queries. Tracked document globs use an additional file listing.
+
+## Admit a release
+
+Each [package build](packaging/build.sh) checks the version, demo, and project using a binary with an empty executable search path. Linux musl builds also check for a dynamic loader or linked libraries. [Publisher tests](packaging/test-release.sh) exercise upload interruption, retry, tag movement, and digest disagreement. A release tag must resolve to a commit on main. Publication checks the signed tag and every asset digest. Never replace published bytes.

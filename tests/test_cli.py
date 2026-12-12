@@ -1,16 +1,15 @@
 import copy
 import datetime as dt
 import json
+import os
 import random
-import runpy
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-CLI = Path(__file__).resolve().parents[1] / "cumulus"
-api = runpy.run_path(str(CLI))
+from cumulus_cli import CLI, ROOT, snapshot
 
 
 class Test(unittest.TestCase):
@@ -31,24 +30,28 @@ class Test(unittest.TestCase):
             version=1, documents=["readme.md"], claims={"cli.os": self.claim}
         )
 
-    def cli(self, *args, code=0):
-        (self.root / "cumulus.json").write_text(json.dumps(self.config))
-        p = subprocess.run(
-            [sys.executable, CLI, *args], cwd=self.root, capture_output=True, text=True
+    def cli(self, *args, code=0, raw=None):
+        (self.root / "cumulus.json").write_text(
+            json.dumps(self.config) if raw is None else raw
         )
+        p = subprocess.run([CLI, *args], cwd=self.root, capture_output=True, text=True)
         self.assertEqual(p.returncode, code, (p.stdout, p.stderr))
+        if code == 2:
+            self.assertEqual(p.stdout, "")
+            self.assertTrue(p.stderr.strip())
         return p.stdout
 
-    def record(self):
-        output = self.cli("record", "cli.os", "supported", "--evidence", "Build 17")
+    def save_review(self, key="cli.os", verdict="supported", *args):
+        output = self.cli("record", key, verdict, "--evidence", "Build 17", *args)
         (self.root / "cumulus.reviews.json").write_text(output)
+
+    def record(self):
+        self.save_review()
         self.cli("check")
 
     def test_documented_demo(self):
         output = self.cli("demo")
-        self.assertIn(
-            "```text\n" + output + "```", (CLI.parent / "README.md").read_text()
-        )
+        self.assertIn("```text\n" + output + "```", (ROOT / "README.md").read_text())
         self.assertEqual(
             len(json.loads(self.cli("demo", "--json"))[0]["occurrences"]), 2
         )
@@ -98,15 +101,56 @@ class Test(unittest.TestCase):
         self.claim["maxAgeDays"] = 10
         self.cli("check", code=1)
         self.record()
-        review = json.loads((self.root / "cumulus.reviews.json").read_text())
+        file = self.root / "cumulus.reviews.json"
+        review = json.loads(file.read_text())
         for days in (9, 10):
-            today = dt.date.fromisoformat(review["cli.os"]["date"]) + dt.timedelta(
-                days=days
-            )
-            rows, _ = api["analyze"](
-                self.root, self.config, records=review, today=today
-            )
-            self.assertEqual(rows["cli.os"]["status"], "ok" if days < 10 else "review")
+            # If midnight passes between writing the fixture and reading it, retry.
+            for _ in range(2):
+                today = dt.datetime.now(dt.UTC).date()
+                review["cli.os"]["date"] = (today - dt.timedelta(days=days)).isoformat()
+                file.write_text(json.dumps(review))
+                rows = json.loads(self.cli("scan", "--json"))
+                if today == dt.datetime.now(dt.UTC).date():
+                    break
+            self.assertEqual(rows[0]["status"], "ok" if days < 10 else "review")
+
+    def test_require_reviews_covers_every_claim_without_changing_fingerprints(self):
+        self.config["claims"]["install"] = dict(
+            statement="Install", review="Read", dependsOn=["cli.os"]
+        )
+        self.doc.write_text(self.doc.read_text() + "\n// watch[install]\nInstall")
+        records = self.root / "cumulus.reviews.json"
+        strict = ("check", "--require-reviews", "--json")
+
+        def fingerprints(rows):
+            return {row["id"]: row["fingerprint"] for row in rows}
+
+        original = fingerprints(json.loads(self.cli("scan", "--json")))
+        for state in ("missing", "empty"):
+            with self.subTest(records=state):
+                if state == "empty":
+                    records.write_text("{}")
+                self.cli("check")
+                rows = json.loads(self.cli(*strict, code=1))
+                self.assertEqual(fingerprints(rows), original)
+                self.assertTrue(all(row["status"] == "review" for row in rows))
+        self.save_review()
+        rows = json.loads(self.cli(*strict, code=1))
+        self.assertEqual([row["id"] for row in rows], ["install"])
+        for verdict in ("contradicted", "inconclusive"):
+            self.save_review("install", verdict)
+            self.cli(*strict, code=1)
+        self.save_review("install")
+        self.assertEqual(json.loads(self.cli(*strict)), [])
+        saved = json.loads(records.read_text())
+        for field, value in (("date", "2000-01-01"), ("fingerprint", "0" * 64)):
+            with self.subTest(invalidated=field):
+                bad = copy.deepcopy(saved)
+                bad["install"][field] = value
+                records.write_text(json.dumps(bad))
+                self.assertEqual(
+                    json.loads(self.cli(*strict, code=1))[0]["id"], "install"
+                )
 
     def test_graph(self):
         self.config["claims"]["child"] = dict(
@@ -142,19 +186,21 @@ class Test(unittest.TestCase):
         for bad in ("../oops", ".git/config", "/tmp", "x//y", "a/./b"):
             self.config["documents"] = [bad]
             self.cli("check", code=2)
-        with self.assertRaises(ValueError):
-            api["load"]('{"key":1,"key":2}')
 
-    def test_impact(self):
-        for old, expected in [
-            ('{"os":["linux"]}', "ok"),
-            ('{"os":["bsd"]}', "review"),
-            (None, "review"),
-        ]:
-            rows, _ = api["analyze"](
-                self.root, self.config, (None, lambda _, old=old: old)
-            )
-            self.assertEqual(rows["cli.os"]["status"], expected)
+    def test_duplicate_key(self):
+        raw = json.dumps(self.config).replace(
+            '"version": 1', '"version": 1, "version": 1'
+        )
+        self.cli("check", code=2, raw=raw)
+
+    def test_missing_base(self):
+        value = self.source.read_bytes()
+        self.source.unlink()
+        snapshot(self.root)
+        self.source.write_bytes(value)
+        rows = json.loads(self.cli("affected", "--since", "HEAD", "--json"))
+        self.assertEqual(rows[0]["status"], "review")
+        self.assertEqual(rows[0]["reasons"], ["release.json changed"])
 
     def test_mentions(self):
         self.claim["mentions"] = ["Linux"]
@@ -165,27 +211,136 @@ class Test(unittest.TestCase):
         )
 
     def test_real_git(self):
-        for args in (
-            ["init", "-q"],
-            ["add", "."],
-            [
-                "-c",
-                "user.name=Test",
-                "-c",
-                "user.email=test@example.org",
-                "-c",
-                "commit.gpgsign=false",
-                "commit",
-                "-qm",
-                "Initial",
-            ],
-        ):
-            subprocess.run(["git", *args], cwd=self.root, check=True)
+        snapshot(self.root)
         self.config["documents"] = ["*.md"]
+        self.assertEqual(self.cli("affected", "--since", "HEAD"), "")
+        self.source.write_text('{"os":["linux"]}')
         self.assertEqual(self.cli("affected", "--since", "HEAD"), "")
         self.source.write_text('{"os":["bsd"]}')
         self.assertIn("release.json changed", self.cli("affected", "--since", "HEAD"))
         self.cli("affected", "--since", "missing", code=2)
+
+    def test_summary_preserves_counts_and_omits_passages(self):
+        self.claim["mentions"] = ["Linux"]
+        self.doc.write_text("Linux release\nLinux release")
+        snapshot(self.root)
+        self.source.write_text("{}")
+        for args, code in [
+            (("scan",), 0),
+            (("check",), 1),
+            (("affected", "--since", "HEAD"), 0),
+        ]:
+            with self.subTest(command=args[0]):
+                full = json.loads(self.cli(*args, "--json", code=code))[0]
+                summary = self.cli(*args, "--json", "--summary", code=code)
+                row = {
+                    key: full[key] for key in ("id", "status", "reasons", "fingerprint")
+                }
+                row["occurrenceCount"] = 2
+                self.assertEqual(json.loads(summary), [row])
+                text = self.cli(*args, "--summary", code=code)
+                self.assertIn("occurrences=2", text)
+                self.assertNotIn("Linux release", text)
+                self.assertNotIn("readme.md", text)
+
+    def test_terminal_controls_are_escaped_only_in_text(self):
+        passage = "Linux \x1b \u202e build"
+        self.doc.write_text(f"// claim[cli.os]\n{passage}")
+        for args in [("scan",), ("find", "Linux")]:
+            with self.subTest(command=args[0]):
+                report = self.cli(*args)
+                self.assertNotIn("\x1b", report)
+                self.assertNotIn("\u202e", report)
+                row = json.loads(self.cli(*args, "--json"))[0]
+                hit = row["occurrences"][0] if args[0] == "scan" else row
+                self.assertEqual(hit["text"], passage)
+
+    def test_git_hook_environment_cannot_redirect_history(self):
+        snapshot(self.root)
+        with tempfile.TemporaryDirectory() as directory:
+            other = Path(directory)
+            (other / self.source.name).write_text('{"os":["bsd"]}')
+            snapshot(other)
+            with patch.dict(
+                os.environ, GIT_DIR=str(other / ".git"), GIT_WORK_TREE=directory
+            ):
+                self.assertEqual(self.cli("affected", "--since", "HEAD"), "")
+
+    def test_check_since(self):
+        snapshot(self.root)
+        gate = ("check", "--since", "HEAD", "--json")
+        self.source.write_text('{"os":["linux"],"color":false}')
+        self.assertEqual(json.loads(self.cli(*gate)), [])
+        self.source.write_text('{"os":["bsd"]}')
+        self.cli("check")
+        self.assertEqual(json.loads(self.cli(*gate, code=1))[0]["id"], "cli.os")
+        for verdict in ("inconclusive", "contradicted"):
+            self.save_review("cli.os", verdict)
+            self.assertEqual(
+                json.loads(self.cli(*gate, code=1))[0]["assessment"], verdict
+            )
+        self.doc.write_text("<!-- claim[cli.os] -->\nSupports BSD.")
+        self.save_review()
+        self.assertEqual(json.loads(self.cli(*gate)), [])
+        self.assertIn("release.json changed", self.cli("affected", "--since", "HEAD"))
+        file = self.root / "cumulus.reviews.json"
+        review = json.loads(file.read_text())
+        review["cli.os"]["date"] = "2000-01-01"
+        file.write_text(json.dumps(review))
+        self.assertIn("review due", json.loads(self.cli(*gate, code=1))[0]["reasons"])
+        self.save_review()
+        self.doc.write_text("<!-- claim[cli.os] -->\nSupports Linux.")
+        self.cli(*gate, code=1)
+        self.cli("check", "--since", "missing", code=2)
+
+    def test_check_since_in_bound_repository(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            upstream = root / self.source.name
+            upstream.write_bytes(self.source.read_bytes())
+            snapshot(root)
+            self.claim["sources"][0]["repository"] = "release"
+            flags = ("--repo", f"release={directory}")
+            gate = ("check", "--since", "HEAD", "--in", "release", *flags)
+            self.cli(*gate)
+            upstream.write_text('{"os":["linux-arm64"]}')
+            self.cli(*gate, code=1)
+            self.save_review("cli.os", "supported", *flags)
+            self.cli(*gate)
+            upstream.unlink()
+            self.cli(*gate, code=1)
+
+    def test_reviewing_a_parent_does_not_renew_child_evidence(self):
+        self.config["claims"]["child"] = dict(
+            statement="Install", review="Read", dependsOn=["cli.os"]
+        )
+        self.doc.write_text(self.doc.read_text() + "\n// watch[child]\nInstall")
+        snapshot(self.root)
+        self.save_review("child")
+        self.source.write_text('{"os":["linux-arm64"]}')
+        gate = ("check", "--since", "HEAD", "--json")
+        rows = json.loads(self.cli(*gate, code=1))
+        self.assertEqual([r["id"] for r in rows], ["cli.os", "child"])
+        self.assertIn("review cli.os", rows[1]["reasons"])
+        self.save_review("cli.os")
+        rows = json.loads(self.cli(*gate, code=1))
+        self.assertEqual([r["id"] for r in rows], ["child"])
+        self.assertIn("evidence inputs changed", rows[0]["reasons"])
+        self.save_review("child")
+        self.cli(*gate)
+
+    def test_failed_source_blocks_support_through_dependencies(self):
+        for key, parent in (("child", "cli.os"), ("leaf", "child")):
+            self.config["claims"][key] = dict(
+                statement="Install", review="Read", dependsOn=[parent]
+            )
+        self.doc.write_text("// watch[leaf]\nInstall")
+        self.source.unlink()
+        rows = json.loads(self.cli("scan", "--json"))
+        self.assertEqual([r["status"] for r in rows], ["failed", "review", "review"])
+        for key in ("child", "leaf"):
+            self.cli("record", key, "supported", "--evidence", "Build 17", code=2)
+        self.save_review("leaf", "inconclusive")
 
     def test_mutations(self):
         rng = random.Random(33)
@@ -195,10 +350,13 @@ class Test(unittest.TestCase):
             target = rng.choice([variant, claim, claim["sources"][0]])
             key = rng.choice(list(target))
             target[key] = rng.choice([None, 1, [], {}, "", ["."], False])
-            try:
-                api["analyze"](self.root, variant)
-            except ValueError:
-                pass
+            code = 2
+            if variant == self.config:
+                code = 0
+            elif key == "documents" and variant[key] == []:
+                code = 1
+            with self.subTest(field=key, value=target[key]):
+                self.cli("check", code=code, raw=json.dumps(variant))
 
 
 if __name__ == "__main__":

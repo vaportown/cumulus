@@ -1,0 +1,550 @@
+use cumulus::{Assessment, Comparison, Project, Status};
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, fs, path::Path, process::Command};
+
+fn git(root: &Path, args: &[&str]) {
+    let result = Command::new("git")
+        .current_dir(root)
+        .args([
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "user.name=Cumulus",
+            "-c",
+            "user.email=ci@example.org",
+        ])
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{:?}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
+
+#[test]
+fn a_reviewed_source_cannot_mask_a_chain_of_unreviewed_claims() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fs::write(root.join("source"), "old").unwrap();
+    git(root, &["init", "-q"]);
+    git(root, &["add", "source"]);
+    git(root, &["commit", "-qm", "initial source"]);
+    fs::write(root.join("source"), "new").unwrap();
+    fs::write(root.join("guide.md"), "// watch[end]\nTry it.").unwrap();
+    fs::write(
+        root.join("cumulus.json"),
+        json!({
+            "version":1, "documents":["guide.md"], "claims":{
+                "end":{"statement":"end","review":"try","dependsOn":["middle"]},
+                "middle":{"statement":"middle","review":"try","dependsOn":["start"]},
+                "start":{"statement":"start","review":"try","sources":[{"path":"source"}]}
+            }
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let project = Project::open(root).unwrap();
+    let day = time::macros::date!(2026 - 12 - 12);
+    let gate = Comparison::Check {
+        since: "HEAD",
+        repository: None,
+    };
+    let ids = ["start", "middle", "end"];
+    for i in 0..=ids.len() {
+        let report = project.analyze(day, gate).unwrap();
+        assert_eq!(
+            report.pending().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+            &ids[i..]
+        );
+        if let Some(id) = ids.get(i) {
+            let records = report
+                .record(id, Assessment::Supported, "Observed build 41")
+                .unwrap();
+            fs::write(
+                root.join("cumulus.reviews.json"),
+                serde_json::to_vec(&records).unwrap(),
+            )
+            .unwrap();
+        }
+    }
+    let report = project
+        .analyze(
+            day,
+            Comparison::Affected {
+                since: "HEAD",
+                repository: None,
+            },
+        )
+        .unwrap();
+    assert_eq!(report.pending().count(), 3);
+}
+
+fn fixture(source: Value, body: &str) -> Project {
+    let config = json!({
+        "version": 1, "documents": ["guide.md"], "claims": {
+            "a": {"statement": "version", "review":"read", "sources":[source]}
+        }
+    });
+    Project::from_files(BTreeMap::from([
+        ("cumulus.json".into(), config.to_string()),
+        ("guide.md".into(), "<!-- claim[a] -->\nInstall.".into()),
+        ("release.json".into(), body.into()),
+    ]))
+    .unwrap()
+}
+
+#[test]
+fn expected_json_is_typed_and_distinguishes_missing_from_null() {
+    let status = |expected, text| {
+        fixture(
+            json!({"path":"release.json","pointer":"/v","equals":expected}),
+            text,
+        )
+        .scan()
+        .unwrap()
+        .row("a")
+        .unwrap()
+        .status
+    };
+    for (expected, text, wanted) in [
+        (Value::Null, r#"{"v":null}"#, Status::Ok),
+        (Value::Null, "{}", Status::Failed),
+        (json!(true), r#"{"v":1}"#, Status::Failed),
+        (json!(1), r#"{"v":1.0}"#, Status::Failed),
+        (json!("true"), r#"{"v":true}"#, Status::Failed),
+        (
+            json!({"a":0,"b":[2]}),
+            r#"{"v":{"b":[2],"a":0}}"#,
+            Status::Ok,
+        ),
+        (json!([1, 2]), r#"{"v":[2,1]}"#, Status::Failed),
+    ] {
+        assert_eq!(status(expected, text), wanted);
+    }
+    for source in [
+        json!({"path":"release.json","equals":false}),
+        json!({"path":"release.json","contains":"true","equals":null}),
+        json!({"path":"release.json","pointer":null}),
+    ] {
+        assert!(fixture(source, "{}").scan().is_err());
+    }
+}
+
+fn scene(text: &str, quote: &str) -> Project {
+    let config = json!({
+        "version": 1, "documents":["clip.json"], "claims":{
+            "a":{"statement":"The caption and speech state the correct platforms.",
+                 "review":"Compare both with the manifest.",
+                 "sources":[{"path":"clip.json","pointer":"/scene","equals":"install"}],
+                 "targets":[
+                     {"path":"clip.json","pointer":"/cue/0/display","quote":quote,"scene":"install"},
+                     {"path":"clip.json","pointer":"/cue/0/speak","quote":quote,"scene":"install"}
+                 ]}
+        }
+    });
+    Project::from_files(BTreeMap::from([
+        ("cumulus.json".into(), config.to_string()),
+        ("clip.json".into(), text.into()),
+    ]))
+    .unwrap()
+}
+
+#[test]
+fn same_caption_and_speech_are_distinct_and_timing_does_not_invalidate_them() {
+    let text = r#"{
+      "cue":[{"display":"Linux\u0020build",
+         "speak":"Linux build",
+         "seconds": 4
+      }],"scene":"install"
+    }"#;
+    let a = scene(text, "Linux").scan().unwrap();
+    let chunks = a.chunks(Some("a")).unwrap();
+    assert_eq!(chunks.len(), 2);
+    assert_eq!(chunks[0].text, "Linux build");
+    assert_eq!(chunks[0].text, chunks[1].text);
+    assert_eq!((chunks[0].line, chunks[1].line), (2, 3));
+    assert_ne!(chunks[0].key, chunks[1].key);
+    assert_eq!(
+        serde_json::to_value(&chunks[1]).unwrap()["pointer"],
+        "/cue/0/speak"
+    );
+
+    let b = scene(&text.replace('4', "9").replace('\n', ""), "Linux")
+        .scan()
+        .unwrap();
+    assert_eq!(
+        a.row("a").unwrap().fingerprint,
+        b.row("a").unwrap().fingerprint
+    );
+    let updated = b.chunks(None).unwrap();
+    assert_eq!(chunks[1].key, updated[1].key);
+    assert_eq!((updated[1].start_line, updated[1].end_line), (1, 1));
+
+    let c = scene(&text.replace("Linux build", "No Linux build"), "Linux")
+        .scan()
+        .unwrap();
+    let changed = c.chunks(None).unwrap();
+    assert_ne!(chunks[1].fingerprint, changed[1].fingerprint);
+    assert_eq!(chunks[0].key, changed[0].key);
+    assert_ne!(chunks[1].key, changed[1].key);
+    for wrong in [
+        text.replace("speak", "other"),
+        text.replace("Linux build", "unavailable"),
+        text.replace("Linux build", "Linux Linux"),
+        text.replace("\"Linux build\"", "false"),
+        text.replace("\"speak\":", "\"speak\":null,\"speak\":"),
+    ] {
+        assert!(scene(&wrong, "Linux").scan().is_err(), "{wrong}");
+    }
+    assert_eq!(
+        scene(&text.replace("install", "closing"), "Linux")
+            .scan()
+            .unwrap()
+            .row("a")
+            .unwrap()
+            .status,
+        Status::Failed
+    );
+}
+
+#[test]
+fn repeated_mentions_reuse_the_context_key_and_keep_locations() {
+    let config = json!({
+        "version":1, "documents":["guide.md"], "claims":{
+            "a":{"statement":"safe", "mentions":["Linux"], "review":"read",
+                 "sources":[{"path":"value"}]}
+        }
+    });
+    let read = |text: &str, data: &str| {
+        Project::from_files(BTreeMap::from([
+            ("cumulus.json".into(), config.to_string()),
+            ("guide.md".into(), text.to_string()),
+            ("value".into(), data.to_string()),
+        ]))
+        .unwrap()
+        .scan()
+        .unwrap()
+    };
+    let first = read("Linux\nLinux\n\nOther", "one");
+    let second = read("Other\n\nLinux\nLinux", "one");
+    let changed = read("Linux\nLinux", "two");
+    let chunks = first.chunks(None).unwrap();
+    assert_eq!(chunks.len(), 2);
+    assert_eq!(chunks[0].key, chunks[1].key);
+    assert_eq!(chunks[0].line, 1);
+    assert_eq!(chunks[1].line, 2);
+    assert_eq!(chunks[0].text, "Linux\nLinux");
+    assert_eq!(chunks[0].key, second.chunks(None).unwrap()[0].key);
+    assert_eq!(chunks[0].key, changed.chunks(None).unwrap()[0].key);
+    assert_eq!(
+        chunks[0].fingerprint,
+        second.chunks(None).unwrap()[0].fingerprint
+    );
+    assert_ne!(
+        chunks[0].fingerprint,
+        changed.chunks(None).unwrap()[0].fingerprint
+    );
+    assert!(first.chunks(Some("absent")).is_err());
+}
+
+#[test]
+fn malicious_or_malformed_registries_do_not_reach_the_filesystem() {
+    let inputs = [
+        r#"{"version":1.0,"documents":[],"claims":{"a":{"statement":"x","review":"x","maxAgeDays":2}}}"#,
+        r#"{"version":1,"documents":[],"claims":{"a":{"statement":"x","review":"x","maxAgeDays":null}}}"#,
+        r#"{"version":1,"documents":[],"claims":{"a":{"statement":"x","review":"x","maxAgeDays":2,"targets":[["file","quote"]]}}}"#,
+        r#"{"version":1,"documents":[],"claims":{"a":{"statement":"x","review":"x","maxAgeDays":2,"sources":[{"path":"file","pointer":"/f","equals":{"$serde_json::private::Number":"1e789"}}]}}}"#,
+        r#"{"version":1,"documents":[".GiT/config"],"claims":{"a":{"statement":"x","review":"x","maxAgeDays":2}}}"#,
+    ];
+    for s in inputs {
+        let project =
+            Project::from_files(BTreeMap::from([("cumulus.json".into(), s.into())])).unwrap();
+        assert!(project.scan().is_err(), "{s}");
+    }
+}
+
+#[test]
+fn huge_integers_and_user_keys_remain_distinct() {
+    let fingerprint = |s: &str| {
+        fixture(json!({"path":"release.json","pointer":"/x"}), s)
+            .scan()
+            .unwrap()
+            .row("a")
+            .unwrap()
+            .fingerprint
+            .clone()
+    };
+    assert_ne!(
+        fingerprint(r#"{"x":1234567891234567891234567890}"#),
+        fingerprint(r#"{"x":1234567891234567891234567891}"#)
+    );
+    assert_ne!(
+        fingerprint(r#"{"x":{"$serde_json::private::Number":"5"}}"#),
+        fingerprint(r#"{"x":5}"#)
+    );
+}
+
+#[test]
+fn descriptor_traversal_refuses_directory_links_and_oversized_files() {
+    let project = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    fs::write(outside.path().join("cumulus.json"), r#"{"version":1}"#).unwrap();
+    std::os::unix::fs::symlink(outside.path(), project.path().join("link")).unwrap();
+    let manifest = project.path().join("cumulus.json");
+    let registry = json!({"version":1,"documents":["link/cumulus.json"],"claims":{
+        "a":{"statement":"x","review":"x","maxAgeDays":1}
+    }});
+    fs::write(&manifest, registry.to_string()).unwrap();
+    let error = Project::open(project.path()).unwrap().scan().err().unwrap();
+    assert!(error.to_string().contains("symlink"));
+    fs::File::create(&manifest)
+        .unwrap()
+        .set_len(8_388_609)
+        .unwrap();
+    let error = Project::open(project.path()).unwrap().scan().err().unwrap();
+    assert!(error.to_string().contains("8 MiB"));
+}
+
+#[test]
+fn overlapping_quotes_and_repeated_context_have_explicit_limits() {
+    assert!(
+        scene(
+            r#"{"scene":"install","cue":[{"speak":"ééé","display":"éé"}]}"#,
+            "éé"
+        )
+        .scan()
+        .is_err()
+    );
+    let config = json!({"version":1,"documents":["words.md"],"claims":{
+        "a":{"statement":"x","review":"x","mentions":["match"],"sources":[{"path":"words.md"}]}
+    }});
+    let words = format!("{}{}", "x".repeat(1 << 20), "\nmatch".repeat(140));
+    let project = Project::from_files(BTreeMap::from([
+        ("cumulus.json".into(), config.to_string()),
+        ("words.md".into(), words),
+    ]))
+    .unwrap();
+    let error = project.scan().err().unwrap();
+    assert!(error.to_string().contains("budget"));
+}
+
+#[test]
+fn trimmed_lines_ignore_layout_and_reject_a_commented_out_rule() {
+    let selector = json!({"path":"release.json","line":"value = 1"});
+    for body in ["value = 1", "x\n  value = 1\t\r\n", "  value = 1   \rnext"] {
+        let report = fixture(selector.clone(), body).scan().unwrap();
+        assert_eq!(report.row("a").unwrap().status, Status::Ok);
+    }
+    for body in [
+        "// value = 1",
+        "value = 10",
+        "value = 2\n# value = 1",
+        "value = 1;",
+    ] {
+        let report = fixture(selector.clone(), body).scan().unwrap();
+        assert_eq!(report.row("a").unwrap().status, Status::Failed);
+    }
+    for bad in [
+        json!({"path":"release.json","line":" "}),
+        json!({"path":"release.json","line":"nested\nrow"}),
+        json!({"path":"release.json","line":" value = 1"}),
+        json!({"path":"release.json","line":"one","pointer":"/value"}),
+        json!({"path":"release.json","line":"one","contains":"one"}),
+    ] {
+        assert!(fixture(bad, "one").scan().is_err());
+    }
+}
+
+#[test]
+fn saved_reviews_cross_leap_day_and_expire_at_the_utc_boundary() {
+    let source = json!({"path":"release.json","pointer":"/v"});
+    let p = fixture(source.clone(), r#"{"v":1}"#);
+    let initial = time::macros::date!(2024 - 02 - 29);
+    let report = p.analyze(initial, Comparison::Current).unwrap();
+    let records = report
+        .record("a", Assessment::Supported, "build 1")
+        .unwrap();
+    assert_eq!(records["a"].date, "2024-02-29");
+    let project = Project::from_files(BTreeMap::from([
+        (
+            "cumulus.json".into(),
+            json!({"version":1, "documents":["guide.md"], "claims":{
+                "a":{"statement":"version","review":"read","sources":[source]}
+            }})
+            .to_string(),
+        ),
+        ("guide.md".into(), "<!-- claim[a] -->\nInstall.".into()),
+        ("release.json".into(), r#"{"v":1}"#.into()),
+        (
+            "cumulus.reviews.json".into(),
+            serde_json::to_string(&records).unwrap(),
+        ),
+    ]))
+    .unwrap();
+    let result = |when| project.analyze(when, Comparison::Current);
+    assert!(result(time::macros::date!(2024 - 02 - 28)).is_err());
+    assert_eq!(
+        result(time::macros::date!(2024 - 03 - 29))
+            .unwrap()
+            .pending()
+            .count(),
+        0
+    );
+    assert_eq!(
+        result(time::macros::date!(2024 - 03 - 30))
+            .unwrap()
+            .row("a")
+            .unwrap()
+            .reasons,
+        ["review due"]
+    );
+}
+
+#[test]
+fn compare_repository_with_local_files_never_loses_the_baseline() {
+    let text = r#"{"v":null}"#;
+    let report = fixture(
+        json!({"path":"release.json","pointer":"/v","equals":null}),
+        text,
+    )
+    .affected_by_files(
+        time::macros::date!(2026 - 12 - 12),
+        BTreeMap::from([("release.json".into(), "{}".into())]),
+    )
+    .unwrap();
+    let row = report.row("a").unwrap();
+    assert_eq!(row.status, Status::Review);
+    assert_eq!(row.reasons, ["release.json#/v changed"]);
+}
+
+#[test]
+fn a_closed_output_cannot_change_the_check_to_success() {
+    use std::{
+        os::{fd::OwnedFd, unix::net::UnixStream},
+        process::Stdio,
+    };
+    let tmp = tempfile::tempdir().unwrap();
+    fs::write(
+        tmp.path().join("cumulus.json"),
+        json!({"version":1, "documents":["words.txt"],
+            "claims":{"a":{"statement":"price","review":"read","mentions":["USD"],"maxAgeDays":5}}
+        })
+        .to_string(),
+    )
+    .unwrap();
+    for count in [1, 3000] {
+        fs::write(tmp.path().join("words.txt"), "USD 10\n\n".repeat(count)).unwrap();
+        for args in [
+            vec!["check"],
+            vec!["check", "--json"],
+            vec!["check", "--summary"],
+        ] {
+            let (sink, peer) = UnixStream::pair().unwrap();
+            drop(peer);
+            let result = Command::new(env!("CARGO_BIN_EXE_cumulus"))
+                .current_dir(tmp.path())
+                .args(&args)
+                .stdout(Stdio::from(OwnedFd::from(sink)))
+                .stderr(Stdio::null())
+                .status()
+                .unwrap();
+            assert_eq!(result.code(), Some(1), "{args:?}");
+        }
+    }
+}
+
+#[test]
+fn loss_of_a_null_value_invalidates_the_whole_evidence_chain() {
+    let config = json!({"version":1,"documents":["doc.txt"],"claims":{
+        "a":{"statement":"flag","review":"inspect","sources":[{"path":"input.json","pointer":"/flag","equals":null}]},
+        "b":{"statement":"download","review":"verify","dependsOn":["a"]}
+    }});
+    let mut files = BTreeMap::from([
+        ("cumulus.json".into(), config.to_string()),
+        (
+            "doc.txt".into(),
+            "# claim[a,b]\nThe setting is unset.".into(),
+        ),
+        ("input.json".into(), r#"{"flag":null}"#.into()),
+    ]);
+    for key in ["a", "b"] {
+        let report = Project::from_files(files.clone()).unwrap().scan().unwrap();
+        let records = report
+            .record(key, Assessment::Supported, "build 42")
+            .unwrap();
+        files.insert(
+            "cumulus.reviews.json".into(),
+            serde_json::to_string(&records).unwrap(),
+        );
+    }
+    let valid = Project::from_files(files.clone()).unwrap().scan().unwrap();
+    assert_eq!(valid.pending().count(), 0);
+    files.insert("input.json".into(), "{}".into());
+    let lost_key = Project::from_files(files.clone()).unwrap().scan().unwrap();
+    files.remove("input.json");
+    let lost_file = Project::from_files(files).unwrap().scan().unwrap();
+    for invalid in [&lost_key, &lost_file] {
+        assert_eq!(invalid.row("a").unwrap().status, Status::Failed);
+        assert_eq!(invalid.row("b").unwrap().status, Status::Review);
+        for chunk in invalid.chunks(None).unwrap() {
+            assert_eq!(chunk.assessment, None);
+            assert_ne!(
+                chunk.fingerprint,
+                valid.row(chunk.claim).unwrap().fingerprint
+            );
+        }
+    }
+    assert_ne!(
+        lost_key.row("a").unwrap().fingerprint,
+        lost_file.row("a").unwrap().fingerprint
+    );
+}
+
+#[test]
+fn a_table_watch_ignores_a_helper_change_and_requires_unique_boundaries() {
+    let source = json!({"path":"release.json","range":{"start":"BEGIN","end":"END"}});
+    let before = "header\n  BEGIN\nlinux = true\nEND\nhelper";
+    let compare = |text: &str| {
+        fixture(source.clone(), text)
+            .affected_by_files(
+                time::macros::date!(2026 - 12 - 12),
+                BTreeMap::from([("release.json".into(), before.into())]),
+            )
+            .unwrap()
+    };
+    assert_eq!(
+        compare(&before.replace("helper", "different"))
+            .pending()
+            .count(),
+        0
+    );
+    assert_eq!(compare(&before.replace('\n', "\r\n")).pending().count(), 0);
+    assert_eq!(
+        compare(&before.replace("true", "false"))
+            .row("a")
+            .unwrap()
+            .status,
+        Status::Review
+    );
+    for broken in [
+        "END\nBEGIN",
+        "BEGIN\nEND\nEND",
+        "BEGIN\nBEGIN\nEND",
+        "// BEGIN\nEND",
+        "BEGIN",
+    ] {
+        assert_eq!(compare(broken).row("a").unwrap().status, Status::Failed);
+    }
+    for bad in [
+        json!({"path":"release.json","range":["BEGIN","END"]}),
+        json!({"path":"release.json","range":{"start":"END","end":"END"}}),
+        json!({"path":"release.json","range":{"start":"BEGIN","end":"END"},"contains":"x"}),
+        json!({"path":"release.json","range":{"start":"BEGIN\nX","end":"END"}}),
+    ] {
+        assert!(fixture(bad, before).scan().is_err());
+    }
+}

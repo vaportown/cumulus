@@ -1,0 +1,191 @@
+use super::*;
+use indexmap::IndexMap;
+use proptest::prelude::*;
+use regex::Regex;
+use serde_json::json;
+use std::sync::LazyLock;
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(192))]
+
+    #[test]
+    fn grammar_matches_independent_regexes(
+        arbitrary in prop::collection::vec(any::<u8>(), 0..1024),
+        plausible in "[a-z0-9._~/A-Z-]{0,150}",
+    ) {
+        static ID: LazyLock<regex::bytes::Regex> = LazyLock::new(|| regex::bytes::Regex::new(
+            r"\A[a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)*\z").unwrap());
+        static POINTER: LazyLock<regex::bytes::Regex> = LazyLock::new(|| regex::bytes::Regex::new(
+            r"(?-u)\A/(?:[^~]|~[01])*\z").unwrap());
+        for bytes in [arbitrary.as_slice(), plausible.as_bytes()] {
+            prop_assert_eq!(policy::valid_id(bytes), ID.is_match(bytes));
+            prop_assert_eq!(policy::valid_pointer(bytes), POINTER.is_match(bytes));
+        }
+    }
+
+    #[test]
+    fn escaped_string_keys_keep_their_values_and_locations(
+        key in ".{0,48}", value in ".{0,48}", spaces in 0usize..24,
+    ) {
+        let pointer = format!("/items/0/{}", key.replace('~',"~0").replace('/',"~1"));
+        let nested = json!({"items": [{(key): value.clone()}]});
+        let source = format!("{}{}", "\n".repeat(spaces), nested);
+        let decoded = json::parse(&source).unwrap();
+        prop_assert_eq!(decoded.pointer(&pointer).unwrap(), &Value::String(value.clone()));
+        let pos = json::string_offset(&source, &pointer, &mut Budget::new(1 << 20)).unwrap();
+        let encoded = serde_json::to_string(&value).unwrap();
+        prop_assert!(source[pos..].starts_with(&encoded));
+    }
+
+    #[test]
+    fn duplicate_keys_are_never_lost(
+        key in ".{0,30}", a in any::<u64>(), b in any::<u64>(),
+    ) {
+        let key = serde_json::to_string(&key).unwrap();
+        let text = format!(r#"[{{{key}:{a},{key}:{b}}}]"#);
+        prop_assert!(json::parse(&text).is_err());
+    }
+
+    #[test]
+    fn deserializers_and_markers_handle_arbitrary_utf8(raw in ".{0,450}") {
+        let _ = json::parse(&raw);
+        let _ = Registry::parse(&raw);
+        let _ = registry::reviews(&raw);
+        let _ = storage::glob(&raw);
+        if storage::validate_path(&raw).is_ok() {
+            prop_assert!(!raw.contains(['\\', ':']));
+            prop_assert!(!raw.chars().any(char::is_control));
+            for part in raw.split('/') {
+                prop_assert!(!matches!(part, ""|"."|".."));
+                prop_assert!(!part.eq_ignore_ascii_case(".git"));
+            }
+        }
+        let registry = json!({"version":1, "documents":["doc.mdx"], "claims":{
+            "a": {"statement":"sample", "review":"read", "sources":[{"path":"data"}],
+                  "mentions":["x"], "terms":["ß"]}
+        }});
+        let project = Project::from_files(BTreeMap::from([
+            ("cumulus.json".into(),registry.to_string()),
+            ("doc.mdx".into(),format!("<!-- claim[a] -->\n{raw}")),
+            ("data".into(),raw)
+        ])).unwrap();
+        if let Ok(analysis) = project.scan() {
+            analysis.chunks(None).unwrap();
+            analysis.candidates().unwrap();
+        }
+    }
+
+    #[test]
+    fn suffix_star_matches_across_slashes(
+        prefix in "[a-z/-]{0,20}", suffix in "[a-z/-]{0,20}", part in "[a-z0-9/.-]{0,40}",
+    ) {
+        let matcher = storage::glob(&format!("{prefix}*{suffix}")).unwrap();
+        let plain = format!("{prefix}{part}{suffix}");
+        prop_assert!(matcher.is_match(&plain));
+        let other = storage::glob("docs/*.[mM][!x]").unwrap();
+        let regex = Regex::new(r"\Adocs/.*\.[mM][^x]\z").unwrap();
+        prop_assert_eq!(other.is_match(&plain),regex.is_match(&plain));
+    }
+
+    #[test]
+    fn ranges_require_one_ordered_pair_of_whole_lines(
+        rows in prop::collection::vec(
+            prop_oneof![Just("BEGIN".to_string()),Just(" END ".to_string()),".{0,20}"],0..24
+        )
+    ) {
+        let text = rows.join("\n");
+        let selector = registry::LineRange { start:"BEGIN".into(), end:"END".into() };
+        let at = |key:&str| rows.iter().enumerate().filter_map(|(i,row)|
+            (crate::trim(row) == key).then_some(i)).collect::<Vec<_>>();
+        let expected = match (&at("BEGIN")[..], &at("END")[..]) {
+            ([i],[j]) if i < j => Some(rows[*i..=*j].join("\n")),
+            _ => None,
+        };
+        prop_assert_eq!(selector.select(&text),expected.as_deref());
+    }
+
+    #[test]
+    fn topological_order_matches_floyd_warshall_cycle_oracle(
+        edges in prop::collection::vec(0u16..1024,1..=10)
+    ) {
+        let n = edges.len();
+        let mut graph = IndexMap::new();
+        let mut paths = vec![vec![false; n]; n];
+        for (i, bits) in edges.iter().enumerate() {
+            let mut deps = Vec::new();
+            for (j, present) in paths[i].iter_mut().enumerate() {
+                if *bits & (1 << j) != 0 {
+                    deps.push(j.to_string());
+                    *present = true;
+                }
+            }
+            graph.insert(i.to_string(), deps);
+        }
+        for via in 0..n {
+            for i in 0..n {
+                for j in 0..n { paths[i][j] |= paths[i][via] && paths[via][j]; }
+            }
+        }
+        let result = registry::sort(&graph);
+        prop_assert_eq!(result.is_err(), (0..n).any(|i| paths[i][i]));
+        if let Ok((order, _)) = result {
+            prop_assert_eq!(order.len(), n);
+            for (i,id) in order.iter().enumerate() {
+                for parent in &graph[id] { prop_assert!(order[..i].contains(parent)); }
+            }
+        }
+    }
+
+    #[test]
+    fn only_reachable_claims_are_invalidated(
+        edges in prop::collection::vec(any::<u16>(),1..=12),
+        changed in any::<usize>(), reviewed in any::<u16>(),
+    ) {
+        let n = edges.len();
+        let changed = changed % n;
+        let mut claims = IndexMap::new();
+        let mut files = BTreeMap::new();
+        let mut prior = BTreeMap::new();
+        for i in (0..n).rev() {
+            let parents: Vec<_> = (0..i).filter(|j| edges[i] & (1 << j) != 0).map(|j| format!("c{j}")).collect();
+            let name = format!("source{i}");
+            claims.insert(format!("c{i}"), json!({"statement":"sample","review":"check",
+                "dependsOn":parents,"mentions":["here"], "sources":[{"path":name}]}));
+            prior.insert(name.clone(), "initial".to_string());
+            files.insert(name, if i == changed { "changed" } else { "initial" }.to_string());
+        }
+        let date = time::macros::date!(2026-12-12);
+        files.insert("words.md".into(),"here".into());
+        files.insert("cumulus.json".into(),json!({"version":1,"documents":["words.md"],"claims":claims}).to_string());
+        let project = Project::from_files(files.clone()).unwrap();
+        let current = project.analyze(date,Comparison::Current).unwrap();
+        let mut records = BTreeMap::new();
+        for i in 0..n {
+            let id = format!("c{i}");
+            if reviewed & (1 << i) != 0 {
+                records.extend(current.record(&id, Assessment::Supported, "verified").unwrap());
+            }
+        }
+        files.insert("cumulus.reviews.json".into(),serde_json::to_string(&records).unwrap());
+        let project = Project::from_files(files).unwrap();
+        let report = project.evaluate(date,project.registry().unwrap(),Some(Base {name:None,files:prior,gate:true})).unwrap();
+        // A work-list oracle travels forward from the changed node. Every
+        // impacted claim without evidence, plus its successors, must wait.
+        let closure = |mut set:u16| {
+            for _ in 0..n {
+                for (i,bits) in edges.iter().enumerate() {
+                    if bits & ((1 << i)-1) & set != 0 { set |= 1 << i; }
+                }
+            }
+            set
+        };
+        let affected = closure(1 << changed);
+        let blocked = closure(affected & !reviewed);
+        for i in 0..n {
+            let row = report.row(&format!("c{i}")).unwrap();
+            prop_assert_eq!(row.affected, affected & (1 << i) != 0);
+            prop_assert_eq!(row.status == Status::Review, blocked & (1 << i) != 0);
+            prop_assert_eq!(row.reasons.is_empty(), row.status == Status::Ok);
+        }
+    }
+}
