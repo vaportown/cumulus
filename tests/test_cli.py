@@ -44,6 +44,15 @@ class Test(unittest.TestCase):
         (self.root / "cumulus.reviews.json").write_text(output)
         self.cli("check")
 
+    def test_documented_demo(self):
+        output = self.cli("demo")
+        self.assertIn(
+            "```text\n" + output + "```", (CLI.parent / "README.md").read_text()
+        )
+        self.assertEqual(
+            len(json.loads(self.cli("demo", "--json"))[0]["occurrences"]), 2
+        )
+
     def test_qualifier(self):
         self.doc.write_text("Supports Linux")
         self.claim["targets"] = [dict(path="readme.md", quote="Supports Linux")]

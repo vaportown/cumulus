@@ -68,6 +68,18 @@ python3 tests/replay.py ../vapor
 
 The [replay](tests/replay.py) checks a known case. An exact quote locates the outdated limit at line 179. A search term finds a narrower description in the agent guide at line 25. When the correction removes the quote, Cumulus asks for a new target.
 
+## Measure unnecessary reviews
+
+Run `python3 tests/controls.py ../vapor` to compare two selectors on three historical edits to the same Rust file.
+
+| Change | Watch the file | Watch the GitHub URL prefix check |
+| --- | --- | --- |
+| Copyright header | Review | Quiet |
+| Enum order | Review | Quiet |
+| Additional forge support | Review | Review |
+
+The narrower selector skipped both unrelated edits in this sample. It looks for one literal expression. A refactor can remove the expression without changing behavior, and a comment can preserve it after the behavior changes. Test your selector against both kinds of mistakes.
+
 ## Review a change across repositories
 
 A website can track a separate CLI checkout. Add `"repository": "cli"` to the source object and supply its directory when you run Cumulus from the website.
