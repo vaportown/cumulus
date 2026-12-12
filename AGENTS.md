@@ -20,3 +20,5 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 For impact analysis, replay the [Vapor history](examples/replay.rs) with `cargo run --locked --example replay -- ../vapor`. Add property tests for parsers and graph changes. For changes to review policy or selector grammar, run `kani src/policy.rs --output-format terse` with Kani 0.68.0. Run `bash packaging/test-release.sh` and ShellCheck for release changes.
 
 Use a draft pull request, independent review of its pushed commit, and a squash merge after CI passes. Publish from a version tag on main. Confirm the signed release and verify the downloaded binaries before updating integrations.
+
+After publication, run `bash packaging/pin-release.sh vX.Y.Z` with the GitHub CLI and jq. Review the tag, commit, and asset digests in `packaging/release-digests.txt` against the signed release. Run `bash packaging/test-setup.sh`. Land the manifest through a reviewed pull request. Use the resulting action commit in consumer workflows.

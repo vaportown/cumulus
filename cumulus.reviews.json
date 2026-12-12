@@ -1,0 +1,8 @@
+{
+  "cli.setup": {
+    "assessment": "supported",
+    "date": "2026-12-12",
+    "evidence": "The signed v0.2.0 manifest resolves to fcc44b50f76f0bd34d43aa5589ba52b391fcae7a. The action installed the matching Apple silicon digest, returned that source commit, tag, and version, and produced both demo passages. The offline tests rejected changed downloads before execution.",
+    "fingerprint": "b673f83efc9e0f3a55ada964207969e8b645317cffdb79deaac8ee365ebe7425"
+  }
+}

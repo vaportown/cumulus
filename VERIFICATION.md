@@ -55,3 +55,9 @@ Build with `cargo build --release --locked`. Run `python3 parity/reference.py` a
 ## Admit a release
 
 Each [package build](packaging/build.sh) checks the version, demo, and project using a binary with an empty executable search path. Linux musl builds also check for a dynamic loader or linked libraries. [Publisher tests](packaging/test-release.sh) exercise upload interruption, retry, tag movement, and digest disagreement. A release tag must resolve to a commit on main. Publication checks the signed tag and every asset digest. Never replace published bytes.
+
+## Install the release in a workflow
+
+The [pin generator](packaging/pin-release.sh) compares the GitHub release statement with the repository, tag object, source commit on main, full asset list, and SHA-256 digests. A maintainer reviews that manifest with the action. The [installer](packaging/setup.sh) uses the digest from the pinned action commit. It needs HTTPS access to the public release and takes no token, download URL, or version input.
+
+Run `bash packaging/test-setup.sh` for the offline cases. They include moved tags, unsigned bytes, a malformed manifest, a changed download, an unsupported runner, and an executable that reports the wrong version. CI also installs the published binary and runs the demo and project checks. Pinning a consumer workflow to the reviewed action commit keeps its installer and manifest together.
