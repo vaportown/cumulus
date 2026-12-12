@@ -22,7 +22,13 @@ The demo runs in memory. Cumulus is a Rust library and a single executable for m
 
 ## Put a change through the checker
 
-Start in a Git repository. Save `{"os":["macOS","Linux"],"color":"blue"}` in `platforms.json`. Put this passage in `README.md`.
+Start in a Git repository. Save the release targets in `platforms.json`.
+
+```json
+{"os":["macOS","Linux"],"color":"blue"}
+```
+
+Put this passage in `README.md`.
 
 ```md
 <!-- claim[cli.platforms] -->
@@ -32,6 +38,8 @@ The CLI runs on macOS and Linux.
 Use the same marker above the download step in `install.md`.
 
 ```md
+# Install
+
 <!-- claim[cli.platforms] -->
 Download the Linux build.
 ```
@@ -53,7 +61,7 @@ Give both passages one review procedure in `cumulus.json`.
 }
 ```
 
-Commit those four files. Edit the color and run the first command. Expect no output. Remove Linux from the list and run it again.
+Commit those four files. Edit the color and run the first command. Expect no output. Remove Linux from the list and run it again. Expect the two passages from the demo.
 
 ```sh
 cumulus affected --since HEAD
@@ -74,7 +82,7 @@ The pointer limits the comparison to the operating systems. The search terms fin
 
 Use `"equals"` with a pointer to test a specific value on every run. For example, `{"path":"package.json","pointer":"/bin/vlint","equals":"./dist/cli.js"}` checks both the field and its value. A pointer alone reports changes relative to a revision or review.
 
-To review a change, inspect every linked passage and the evidence. If the Linux build shipped, record what you examined. This example assumes a build report in the repository.
+Inspect every linked passage and the evidence. If Linux support ended, correct both guides and the statement. If the build shipped and the list was wrong, restore Linux in the list. Cite the build report when you record the review.
 
 ```sh
 cumulus record cli.platforms supported --evidence 'Build 17, reports/linux.txt' > review.next.json
@@ -84,25 +92,30 @@ Inspect the result before replacing `cumulus.reviews.json`. The shell truncates 
 
 ## Check a pull request
 
-Use the [setup action](action.yml) in a job on Linux or an Apple silicon Mac. Pin the action to the full commit you reviewed. The [manifest](packaging/release-digests.txt) in that commit identifies the release and its binary digests. The release tag points to the binary source, which can predate the action.
-
-Place these steps in a `pull_request` workflow with `contents: read`. Replace `ACTION_COMMIT` with the reviewed 40-character commit ID.
+Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a reviewed commit. That commit includes the [manifest](packaging/release-digests.txt) for Cumulus 0.2.0. The release tag identifies the source used to build the binaries.
 
 ```yaml
-steps:
-  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-    with:
-      fetch-depth: 0
-      persist-credentials: false
-  - uses: vaportown/cumulus@ACTION_COMMIT
-  - name: Check the passages affected by this pull request
-    env:
-      BASE: ${{ github.event.pull_request.base.sha }}
-    run: cumulus check --since "$BASE" --summary
+name: Review documentation
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  content:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: vaportown/cumulus@b698067ba6b4e47f7c8be0d29ef7161b4a8dd7c2
+      - name: Check the passages affected by this pull request
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: cumulus check --since "$BASE" --summary
 ```
 
 <!-- claim[cli.setup] -->
-The action downloads one binary, checks its SHA-256 digest before execution, and puts `cumulus` on the path for later steps. Its outputs give the release `tag`, `version`, and source `commit`. The check compares the working tree with the pull request base. Include that revision in the checkout.
+The action downloads one binary, checks its SHA-256 digest before execution, and puts `cumulus` on the path for later steps. Its outputs give the release `tag`, `version`, and source `commit`. The default pull request checkout contains a test merge. A depth of two includes its parents, including the base revision. If you check out the head branch directly, fetch the base commit too.
 
 ## Follow a source across repositories
 

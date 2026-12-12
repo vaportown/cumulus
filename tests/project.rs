@@ -548,3 +548,97 @@ fn a_table_watch_ignores_a_helper_change_and_requires_unique_boundaries() {
         assert!(fixture(bad, before).scan().is_err());
     }
 }
+
+#[test]
+fn copy_readme_project_and_check_a_shallow_pull_request() {
+    // Read the published blocks as data. Never execute a shell command from a document.
+    let guide = include_str!("../README.md");
+    let blocks = |language: &str| {
+        guide
+            .split(&format!("```{language}\n"))
+            .skip(1)
+            .map(|rest| rest.split_once("```").unwrap().0)
+            .collect::<Vec<_>>()
+    };
+    let workflow = blocks("yaml")[0];
+    let uses: Vec<_> = workflow
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("- uses: "))
+        .collect();
+    assert_eq!(uses.len(), 2);
+    for (reference, action) in uses.iter().zip(["actions/checkout", "vaportown/cumulus"]) {
+        let (name, hash) = reference.split_once('@').unwrap();
+        assert_eq!(name, action);
+        assert_eq!(
+            hash.len(),
+            40,
+            "Pin the published workflow to a reviewed commit"
+        );
+        assert!(hash.bytes().all(|b| b.is_ascii_hexdigit()));
+    }
+    assert!(workflow.contains("fetch-depth: 2"));
+    assert!(workflow.contains("run: cumulus check --since \"$BASE\" --summary"));
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let markdown = blocks("md");
+    let examples = blocks("json");
+    fs::write(root.join("README.md"), markdown[0]).unwrap();
+    fs::write(root.join("install.md"), markdown[1]).unwrap();
+    fs::write(root.join("platforms.json"), examples[0]).unwrap();
+    fs::write(root.join("cumulus.json"), examples[1]).unwrap();
+    git(root, &["init", "-q", "-b", "main"]);
+    git(root, &["add", "."]);
+    git(root, &["commit", "-qm", "Sample release"]);
+    git(root, &["checkout", "-qb", "change"]);
+
+    let cli = |dir: &Path, args: &[&str], code| {
+        let output = Command::new(env!("CARGO_BIN_EXE_cumulus"))
+            .current_dir(dir)
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(code),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let mut release: Value = serde_json::from_str(examples[0]).unwrap();
+    release["color"] = json!("green");
+    fs::write(root.join("platforms.json"), release.to_string()).unwrap();
+    assert!(cli(root, &["affected", "--since", "HEAD"], 0).is_empty());
+    release["os"] = json!(["macOS"]);
+    fs::write(root.join("platforms.json"), release.to_string()).unwrap();
+    assert_eq!(
+        cli(root, &["affected", "--since", "HEAD"], 0),
+        blocks("text")[0]
+    );
+    git(root, &["commit", "-qam", "Remove Linux"]);
+    git(root, &["checkout", "-q", "main"]);
+    git(root, &["merge", "--no-ff", "-qm", "Test merge", "change"]);
+
+    let checkout = tempfile::tempdir().unwrap();
+    let dir = checkout.path();
+    git(
+        dir,
+        &[
+            "-c",
+            "protocol.allow=never",
+            "-c",
+            "protocol.file.allow=user",
+            "clone",
+            "--no-local",
+            "--depth=2",
+            "--quiet",
+            root.to_str().unwrap(),
+            ".",
+        ],
+    );
+    assert!(dir.join(".git/shallow").is_file());
+    let summary = cli(dir, &["check", "--since", "HEAD^1", "--summary"], 1);
+    assert!(summary.contains("cli.platforms") && summary.contains("occurrences=2"));
+    assert!(!summary.contains("Download the Linux build."));
+}
