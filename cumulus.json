@@ -30,6 +30,7 @@
         {"path": "packaging/pin-release.sh"},
         {"path": "packaging/release-digests.txt"}
       ],
+      "targets": [{"path": "README.md", "quote": "- uses: vaportown/cumulus@"}],
       "maxAgeDays": 365,
       "review": "Regenerate the manifest from the signed release. Run the installer and its offline rejection cases. Compare the digest, outputs, and demo with that release."
     },

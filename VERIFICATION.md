@@ -26,6 +26,8 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 The [historical replay](examples/replay.rs) reads the Vapor revisions containing the GitLab change, the correction, a copyright edit, and an enum reorder. It compares a file watch with a literal selector, checks the matching lines, then replaces the invalidated anchors. It makes no checkout changes.
 
+The [README integration test](tests/project.rs) copies the four sample files, checks the color change, then removes Linux and compares the two passages with the published output. It creates a local test merge and runs the CI command in a depth-two clone. CI also compiles all targets on the minimum Rust version in `Cargo.toml`.
+
 ## Check the review rule
 
 Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI uses.
