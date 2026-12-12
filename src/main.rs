@@ -1,0 +1,309 @@
+use anyhow::{Context, Result, ensure};
+use clap::{Parser, Subcommand, ValueEnum, error::ErrorKind};
+use cumulus::{Assessment, Comparison, Project, Row, Status};
+use indexmap::IndexMap;
+use serde::Serialize;
+use std::{
+    io::{self, Write},
+    process::ExitCode,
+};
+use time::OffsetDateTime;
+
+#[derive(Parser)]
+#[command(version, about)]
+/// Find passages to review when their sources change
+struct Cli {
+    /// Bind a trusted local checkout. Repeat for each repository.
+    #[arg(long, global = true, value_name = "NAME=PATH")]
+    repo: Vec<String>,
+    /// Print machine-readable output
+    #[arg(long, global = true)]
+    json: bool,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Replay the removal of a Linux build in memory
+    Demo,
+    /// Check sources, passages, and evidence. Exit 1 for pending work.
+    Check {
+        /// Require a current supporting review for every claim
+        #[arg(long)]
+        require_reviews: bool,
+        /// Also require review for inputs changed since this local Git revision
+        #[arg(long)]
+        since: Option<String>,
+        /// Compare a bound repository instead of this checkout
+        #[arg(long = "in", requires = "since", value_name = "NAME")]
+        repository: Option<String>,
+        /// Replace passage text with counts
+        #[arg(long)]
+        summary: bool,
+    },
+    /// List selected changes, including reviewed changes, against a Git revision
+    Affected {
+        #[arg(long)]
+        since: String,
+        #[arg(long = "in", value_name = "NAME")]
+        repository: Option<String>,
+        /// Replace passage text with counts
+        #[arg(long)]
+        summary: bool,
+    },
+    /// List every claim with its occurrences
+    Scan {
+        /// Replace passage text with counts
+        #[arg(long)]
+        summary: bool,
+    },
+    /// Export passages for retrieval, one JSON object per line or an array with --json
+    Chunks {
+        /// Limit the export to one claim
+        id: Option<String>,
+        /// Emit one object per line (default)
+        #[arg(long, conflicts_with = "json")]
+        jsonl: bool,
+    },
+    /// Search registered documents, including unmarked lines
+    Find { text: String },
+    /// Find unmarked lines matching claim terms
+    Candidates,
+    /// Show a claim and its review instructions
+    Explain { id: String },
+    /// Print updated reviews to stdout for inspection
+    Record {
+        id: String,
+        #[arg(value_enum)]
+        assessment: Verdict,
+        #[arg(long)]
+        evidence: String,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Verdict {
+    Supported,
+    Contradicted,
+    Inconclusive,
+}
+
+impl From<Verdict> for Assessment {
+    fn from(v: Verdict) -> Self {
+        match v {
+            Verdict::Supported => Self::Supported,
+            Verdict::Contradicted => Self::Contradicted,
+            Verdict::Inconclusive => Self::Inconclusive,
+        }
+    }
+}
+
+fn safe(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        if (c.is_control() && !matches!(c, '\n' | '\t'))
+            || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+        {
+            out.extend(c.escape_default());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn json(out: &mut impl Write, value: &impl Serialize) -> Result<()> {
+    serde_json::to_writer_pretty(&mut *out, value)?;
+    writeln!(out)?;
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Summary<'a> {
+    id: &'a str,
+    status: Status,
+    reasons: &'a [String],
+    occurrence_count: usize,
+    fingerprint: &'a str,
+}
+
+fn report(out: &mut impl Write, rows: &[&Row], machine: bool, summary: bool) -> Result<()> {
+    if machine && summary {
+        return json(
+            out,
+            &rows
+                .iter()
+                .map(|r| Summary {
+                    id: &r.id,
+                    status: r.status,
+                    reasons: &r.reasons,
+                    occurrence_count: r.occurrences.len(),
+                    fingerprint: &r.fingerprint,
+                })
+                .collect::<Vec<_>>(),
+        );
+    }
+    if machine {
+        return json(out, &rows);
+    }
+    for row in rows {
+        let status = match row.status {
+            Status::Ok => "ok",
+            Status::Review => "review",
+            Status::Failed => "failed",
+        };
+        write!(out, "{status}  {}", row.id)?;
+        for reason in &row.reasons {
+            write!(out, "  {}", safe(reason))?;
+        }
+        if summary {
+            writeln!(out, "  occurrences={}", row.occurrences.len())?;
+            continue;
+        }
+        writeln!(out)?;
+        let mut seen = IndexMap::<_, Vec<String>>::new();
+        for target in &row.occurrences {
+            seen.entry((&target.path, &target.text))
+                .or_default()
+                .push(target.line.to_string());
+        }
+        for ((path, text), lines) in seen {
+            writeln!(out, "  {}:{}  {}", safe(path), lines.join(","), safe(text))?;
+        }
+    }
+    Ok(())
+}
+
+fn run(cli: Cli, out: &mut impl Write) -> Result<u8> {
+    use Command::*;
+    if matches!(cli.command, Demo) {
+        report(
+            out,
+            &cumulus::demo()?.rows().collect::<Vec<_>>(),
+            cli.json,
+            false,
+        )?;
+        return Ok(0);
+    }
+    let mut project = Project::open(".")?.require_reviews(matches!(
+        cli.command,
+        Check {
+            require_reviews: true,
+            ..
+        }
+    ));
+    for binding in &cli.repo {
+        let (name, path) = binding
+            .split_once('=')
+            .context("use --repo NAME=PATH once per repository")?;
+        project.bind(name, path)?;
+    }
+    let mode = match &cli.command {
+        Affected {
+            since, repository, ..
+        } => Comparison::Affected {
+            since,
+            repository: repository.as_deref(),
+        },
+        Check {
+            since: Some(since),
+            repository,
+            ..
+        } => Comparison::Check {
+            since,
+            repository: repository.as_deref(),
+        },
+        _ => Comparison::Current,
+    };
+    let analysis = project.analyze(OffsetDateTime::now_utc().date(), mode)?;
+    match &cli.command {
+        Chunks { id, .. } => {
+            let chunks = analysis.chunks(id.as_deref())?;
+            if cli.json {
+                json(out, &chunks)?;
+            } else {
+                for chunk in chunks {
+                    serde_json::to_writer(&mut *out, &chunk)?;
+                    writeln!(out)?;
+                }
+            }
+        }
+        Find { .. } | Candidates => {
+            let hits = if let Find { text } = &cli.command {
+                analysis.find(text)?
+            } else {
+                analysis.candidates()?
+            };
+            if cli.json {
+                json(out, &hits)?;
+            } else {
+                for hit in hits {
+                    writeln!(out, "{}:{}  {}", safe(&hit.path), hit.line, safe(&hit.text))?;
+                }
+            }
+        }
+        Explain { id } => {
+            let row = analysis.row(id)?;
+            if !cli.json {
+                writeln!(out, "{}", safe(row.claim["statement"].as_str().unwrap()))?;
+            }
+            report(out, &[row], cli.json, false)?;
+            if !cli.json {
+                writeln!(out, "{}", safe(row.claim["review"].as_str().unwrap()))?;
+            }
+        }
+        Record {
+            id,
+            assessment,
+            evidence,
+        } => {
+            ensure!(!cli.json, "record emits JSON by default");
+            json(out, &analysis.record(id, (*assessment).into(), evidence)?)?;
+        }
+        Scan { summary } => report(
+            out,
+            &analysis.rows().collect::<Vec<_>>(),
+            cli.json,
+            *summary,
+        )?,
+        Check { summary, .. } | Affected { summary, .. } => {
+            let pending: Vec<_> = analysis.pending().collect();
+            report(out, &pending, cli.json, *summary)?;
+            if !pending.is_empty() && matches!(cli.command, Check { .. }) {
+                return Ok(1);
+            }
+        }
+        Demo => unreachable!(),
+    }
+    Ok(0)
+}
+
+fn main() -> ExitCode {
+    let cli = Cli::try_parse().unwrap_or_else(|e| {
+        if e.kind() == ErrorKind::DisplayVersion {
+            println!("{}", env!("CARGO_PKG_VERSION"));
+            std::process::exit(0);
+        }
+        e.exit()
+    });
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    match run(cli, &mut out).and_then(|code| {
+        out.flush()?;
+        Ok(code)
+    }) {
+        Ok(code) => ExitCode::from(code),
+        Err(err)
+            if err
+                .downcast_ref::<io::Error>()
+                .is_some_and(|e| e.kind() == io::ErrorKind::BrokenPipe) =>
+        {
+            ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("cumulus: {}", safe(&format!("{err:#}")));
+            ExitCode::from(2)
+        }
+    }
+}

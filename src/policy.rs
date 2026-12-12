@@ -1,0 +1,231 @@
+//! Review decisions. This module also compiles on its own under Kani.
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(kani), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(not(kani), serde(rename_all = "lowercase"))]
+pub enum Assessment {
+    Supported,
+    Contradicted,
+    Inconclusive,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(kani), derive(serde::Serialize))]
+#[cfg_attr(not(kani), serde(rename_all = "lowercase"))]
+pub enum Status {
+    Ok,
+    Review,
+    Failed,
+}
+
+/// A passing review resolves this claim only. Keep source reachability
+/// distinct from the decision, including on paths through approved claims.
+#[derive(Default, Clone, Copy)]
+pub(crate) struct Impact {
+    pub changed: bool,
+    pub pending: bool,
+}
+
+impl Impact {
+    pub fn include(&mut self, parent: Decision) {
+        self.changed |= parent.affected;
+        self.pending |= parent.status != Status::Ok;
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Decision {
+    pub status: Status,
+    pub affected: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Evidence {
+    Optional,
+    FirstDue,
+    Invalidated,
+    Current {
+        assessment: Assessment,
+        expired: bool,
+    },
+}
+
+impl Evidence {
+    pub(crate) fn classify(record: Option<(Assessment, bool, u64)>, interval: Option<u64>) -> Self {
+        match record {
+            None if interval.is_some() => Self::FirstDue,
+            None => Self::Optional,
+            Some((_, false, _)) => Self::Invalidated,
+            Some((assessment, true, age)) => Self::Current {
+                assessment,
+                expired: age >= interval.unwrap_or(30),
+            },
+        }
+    }
+
+    pub(crate) fn supported(self) -> bool {
+        self == Self::Current {
+            assessment: Assessment::Supported,
+            expired: false,
+        }
+    }
+
+    // Historical reports show every difference. A CI check can close a
+    // difference only with matching, in-date support for the current inputs.
+    pub(crate) fn show_change(self, gate: bool) -> bool {
+        !gate || !self.supported()
+    }
+
+    pub(crate) fn decide(self, failed: bool, impact: Impact, gate: bool) -> Decision {
+        let status = if failed {
+            Status::Failed
+        } else if impact.pending
+            || (impact.changed && self.show_change(gate))
+            || (self != Self::Optional && !self.supported())
+        {
+            Status::Review
+        } else {
+            Status::Ok
+        };
+        Decision {
+            status,
+            affected: impact.changed,
+        }
+    }
+}
+
+// Validate the grammar over bytes. A dot starts a nonempty segment, whose
+// first character may be a digit, underscore, or hyphen after the first dot.
+pub(crate) fn valid_id(id: &[u8]) -> bool {
+    if !matches!(id.first(), Some(b'a'..=b'z')) {
+        return false;
+    }
+    let mut dot = false;
+    for &b in id {
+        match b {
+            b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-' => dot = false,
+            b'.' if !dot => dot = true,
+            _ => return false,
+        }
+    }
+    !dot
+}
+
+pub(crate) fn valid_pointer(bytes: &[u8]) -> bool {
+    if bytes.first() != Some(&b'/') {
+        return false;
+    }
+    let mut escaped = false;
+    for &b in bytes {
+        if escaped && b != b'0' && b != b'1' {
+            return false;
+        }
+        escaped = b == b'~';
+    }
+    !escaped
+}
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    #[kani::proof]
+    fn every_review_decision() {
+        let present: bool = kani::any();
+        let required: bool = kani::any();
+        let matches: bool = kani::any();
+        let age: u64 = kani::any();
+        let days: u64 = kani::any();
+        let assessment = match kani::any::<u8>() {
+            0 => Assessment::Supported,
+            1 => Assessment::Contradicted,
+            _ => Assessment::Inconclusive,
+        };
+        let failed: bool = kani::any();
+        let changed: bool = kani::any();
+        let dependency: bool = kani::any();
+        let gate: bool = kani::any();
+        let evidence = Evidence::classify(
+            present.then_some((assessment, matches, age)),
+            required.then_some(days),
+        );
+        let decision = evidence.decide(
+            failed,
+            Impact {
+                changed,
+                pending: dependency,
+            },
+            gate,
+        );
+        let result = decision.status;
+        assert_eq!(decision.affected, changed);
+        let valid = present
+            && matches
+            && age < (if required { days } else { 30 })
+            && assessment == Assessment::Supported;
+        // Independent specification of the complete set of passing cases.
+        let pass = !failed
+            && !dependency
+            && if changed {
+                gate && valid
+            } else {
+                valid || (!present && !required)
+            };
+        assert_eq!(result == Status::Failed, failed);
+        assert_eq!(result == Status::Ok, pass);
+        assert_eq!(evidence.show_change(gate), !(gate && valid));
+    }
+
+    #[kani::proof]
+    #[kani::unwind(4)]
+    fn a_review_cannot_hide_an_affected_descendant() {
+        let local: bool = kani::any();
+        let left: bool = kani::any();
+        let right: bool = kani::any();
+        let reviewed = Evidence::classify(Some((Assessment::Supported, true, 0)), None);
+        let mut child = Impact {
+            changed: local,
+            pending: false,
+        };
+        for changed in [left, right] {
+            let parent = reviewed.decide(
+                false,
+                Impact {
+                    changed,
+                    pending: false,
+                },
+                true,
+            );
+            assert_eq!(parent.status, Status::Ok);
+            child.include(parent);
+        }
+        let middle = reviewed.decide(false, child, true);
+        let mut leaf = Impact::default();
+        leaf.include(middle);
+        let decision = Evidence::Optional.decide(false, leaf, true);
+        assert_eq!(decision.status == Status::Review, local || left || right);
+    }
+
+    #[kani::proof]
+    #[kani::unwind(14)]
+    fn selectors_up_to_twelve_bytes() {
+        let bytes: [u8; 12] = kani::any();
+        let length: usize = kani::any();
+        kani::assume(length <= bytes.len());
+        let s = &bytes[..length];
+        let mut id = !s.is_empty() && s[0].is_ascii_lowercase();
+        let mut pointer = !s.is_empty() && s[0] == b'/';
+        for i in 0..length {
+            let b = s[i];
+            let next = s.get(i + 1);
+            id &= b.is_ascii_lowercase()
+                || b.is_ascii_digit()
+                || b == b'-'
+                || b == b'_'
+                || (b == b'.' && next.is_some() && next != Some(&b'.'));
+            pointer &= b != b'~' || matches!(next, Some(b'0' | b'1'));
+        }
+        assert_eq!(valid_id(s), id);
+        assert_eq!(valid_pointer(s), pointer);
+    }
+}

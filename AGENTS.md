@@ -1,3 +1,22 @@
 # Maintaining Cumulus
 
-Read [the maintenance skill](skills/maintain-content/SKILL.md) for changes to claims or evidence. Keep the executable offline and installable by copying one file. Run `python3 tests/test_cli.py`, `./cumulus check`, and `./cumulus demo` before a pull request. For changes to impact analysis, replay the Vapor history as described in the README. Record missed passages and unnecessary reviews alongside fixes. Use a draft pull request, independent review, and a squash merge after CI passes.
+Cumulus is a stable Rust library and CLI. Keep the released executable offline and installable by copying one file. Git supplies local revision comparisons and tracked globs. The source checkout's `./cumulus` runs the Rust binary through Cargo. Keep `parity/reference.py` frozen at the original release and out of runtime paths.
+
+Read [the maintenance skill](skills/maintain-content/SKILL.md) for changes to claims or evidence. Use `./cumulus affected --since origin/main --summary` and `./cumulus candidates` to find passages to verify. Test the README examples, including their controls. Record missed passages and unnecessary reviews alongside fixes.
+
+Run before a pull request with a current build of the native binary.
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo build --locked
+cargo test --locked
+CUMULUS_BIN=target/debug/cumulus python3 tests/test_cli.py
+CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases 40 --stress
+./cumulus check
+./cumulus demo
+```
+
+For impact analysis, replay the [Vapor history](examples/replay.rs) with `cargo run --locked --example replay -- ../vapor`. Add property tests for parsers and graph changes. For changes to review policy or selector grammar, run `kani src/policy.rs --output-format terse` with Kani 0.68.0. Run `bash packaging/test-release.sh` and ShellCheck for release changes.
+
+Use a draft pull request, independent review of its pushed commit, and a squash merge after CI passes. Publish from a version tag on main. Confirm the signed release and verify the downloaded binaries before updating integrations.

@@ -3,16 +3,74 @@ on:
   pull_request:
   push:
     branches: [main]
+
 permissions:
   contents: read
+concurrency:
+  group: verify-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: 10
+  RUST_BACKTRACE: short
+
 jobs:
-  test:
-    name: Required
+  native:
+    name: Native CLI, library, and compatibility
     runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: python3 tests/test_cli.py
-      - run: ./cumulus check
-      - run: ./cumulus demo
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo build --locked --all-targets
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      - name: Test the native executable against the frozen reference
+        env:
+          CUMULUS_BIN: target/debug/cumulus
+        run: |
+          python3 tests/test_cli.py
+          python3 parity/check.py --seed 20261212 --cases 40 --stress
+      - name: Exclude test interpreters and local bytecode from the package
+        run: |
+          cargo package --locked --list > "$RUNNER_TEMP/contents"
+          if grep -E '(^parity/|__pycache__|\.py[co]?$)' "$RUNNER_TEMP/contents"; then exit 1; fi
+      - name: Check the project and the published example
+        run: |
+          ./cumulus check
+          ./cumulus demo
+          shellcheck cumulus packaging/*.sh
+
+  proofs:
+    name: Verify review decisions and selector bounds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Kani
+        run: |
+          cargo install --locked --version 0.68.0 kani-verifier
+          cargo kani setup
+      - run: kani src/policy.rs --output-format terse
+
+  Required:
+    if: always()
+    needs: [native, proofs]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Verify both results
+        env:
+          NATIVE: ${{ needs.native.result }}
+          PROOFS: ${{ needs.proofs.result }}
+        run: test "$NATIVE" = success && test "$PROOFS" = success

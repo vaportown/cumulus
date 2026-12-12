@@ -6,7 +6,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-CLI = Path(__file__).resolve().parents[1] / "cumulus"
+from cumulus_cli import CLI, snapshot
+
 FEATURE = "61d9761d1ef3acb6be08f668740635957485bf1d"
 FIX = "4cb592244830b0d3f00cb2798da35b1b9f37e9a9"
 GUIDE = "crates/vapor/src/guide.md"
@@ -24,9 +25,7 @@ def replay(repo, root):
             )
 
     def run(*args):
-        return json.loads(
-            subprocess.check_output([sys.executable, CLI, *args, "--json"], cwd=root)
-        )
+        return json.loads(subprocess.check_output([CLI, *args, "--json"], cwd=root))
 
     checkout(FEATURE + "^")
     config = dict(
@@ -43,22 +42,7 @@ def replay(repo, root):
         },
     )
     (root / "cumulus.json").write_text(json.dumps(config))
-    for args in (
-        ["init", "-q"],
-        ["add", "."],
-        [
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.org",
-            "-c",
-            "commit.gpgsign=false",
-            "commit",
-            "-qm",
-            "Before",
-        ],
-    ):
-        subprocess.run(["git", *args], cwd=root, check=True)
+    snapshot(root)
     assert run("affected", "--since", "HEAD") == []
     checkout(FEATURE)
     (row,) = run("affected", "--since", "HEAD")
@@ -66,9 +50,7 @@ def replay(repo, root):
     assert row["occurrences"][0]["line"] == 179 and candidate["line"] == 25
     print(row["reasons"], row["occurrences"], candidate)
     checkout(FIX)
-    result = subprocess.run(
-        [sys.executable, CLI, "check"], cwd=root, capture_output=True, text=True
-    )
+    result = subprocess.run([CLI, "check"], cwd=root, capture_output=True, text=True)
     assert result.returncode == 2 and "quote missing" in result.stderr
     print(result.stderr.strip())
     claim = config["claims"]["land.forges"]

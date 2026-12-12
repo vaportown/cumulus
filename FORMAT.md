@@ -1,65 +1,131 @@
 # Cumulus format version 1
 
-Use one UTF-8 `cumulus.json` at the repository root. The [README example](README.md) shows the required structure. Unknown fields and duplicate JSON keys fail validation.
+Use a UTF-8 `cumulus.json` at the repository root. The [README](README.md#put-a-change-through-the-checker) has a complete example. Unknown fields, duplicate keys, and explicit nulls for optional fields fail validation. A source can use `"equals": null` to test a JSON null.
 
-## Identify the assertion and its scope
+## Model a claim
 
-The root contains `version` (1), `documents` (paths), and `claims` (an object keyed by ID). Start IDs with a lowercase letter. Use lowercase letters, digits, underscores, and hyphens within dot-separated segments. Keep IDs stable across wording changes. Give incompatible meanings different IDs.
+A claim describes one assertion, which passages rely on it, and how to verify it. The root contains `version` (1), `documents` (an array of paths), and `claims` (an object keyed by ID). Start IDs with a lowercase ASCII letter. Within dot-separated segments, use lowercase ASCII letters, digits, underscores, and hyphens. Keep an ID across wording changes. Give a different meaning its own ID.
 
-Every claim has a nonempty `statement` and `review` instruction. Specify at least one source, dependency, or positive integer `maxAgeDays`. Optional `scope` documents which version, platform, or audience the claim concerns. Cumulus treats scope as text.
+Every claim has a nonempty `statement` and `review` instruction. Specify at least one source, dependency, or positive integer `maxAgeDays`. A claim with neither a passage nor a dependent fails the check.
 
-| Key | Effect |
+| Key | Meaning |
 | --- | --- |
-| `sources` | Array of files to compare |
-| `dependsOn` | Array of claim IDs whose review status propagates to this claim. Cycles fail. |
-| `targets` | Array of unique quote selectors |
-| `mentions` | Case-sensitive literal strings that watch every matching document line |
-| `terms` | Case-insensitive literal strings for candidate searches |
-| `maxAgeDays` | Require an initial review and repeat it after this many UTC calendar days |
+| `scope` | Version, platform, or audience as descriptive text |
+| `sources` | Local files or selected parts of files |
+| `dependsOn` | Claim IDs to check before this one. Cycles and unknown references fail. |
+| `targets` | Quotes that identify passages in listed documents |
+| `mentions` | Case-sensitive strings that watch every matching line |
+| `terms` | Case-insensitive strings for finding other candidate lines |
+| `maxAgeDays` | Require a first review and repeat it after this many UTC calendar days |
 
-A claim with neither a passage nor a dependent fails the check.
+## Select passages
 
-## Select documents and passages
+Use paths relative to the root. A document pattern containing `*` uses case-sensitive shell matching over Git-tracked paths. A star matches slashes too. Stage new documents before using a pattern. A pattern that matches nothing fails.
 
-Paths are relative to the root. Files must be regular UTF-8 files up to 8 MiB. Symlinks and parent traversal fail. A document pattern containing `*` uses case-sensitive Python fnmatch over Git-tracked paths. A star also matches slashes. Stage new files first.
+Write one marker on its own line. Each form selects the next nonempty line.
 
-Use standalone lines such as `<!-- claim[a,b] -->`, `// watch[a]`, `/* claim[a] */`, `# claim[a]`, or `{/* claim[a] */}`. Each marker addresses the next nonempty line. A watch identifies related material. Both forms trigger review. Markdown examples inside backtick or tilde fences are skipped by the marker scanner. Literal searches include examples. Test your renderer or use a quote if it rejects HTML comments.
+```text
+<!-- claim[cli.platforms,cli.download] -->
+// watch[cli.platforms]
+/* claim[cli.platforms] */
+# claim[cli.platforms]
+{/* watch[cli.platforms] */}
+```
 
-For video narration or content you cannot edit, select a unique substring of a listed document. A missing or ambiguous quote fails. The optional scene label travels with the JSON result.
+A claim identifies a direct assertion. A watch identifies related material, such as an example. Both trigger review. The scanner skips markers inside Markdown backtick or tilde fences. Literal searches include examples. This is a line scanner. It does not execute code, parse a programming language, or render Markdown.
+
+Use a unique quote for text you cannot annotate. The optional scene label travels with the result.
 
 ```json
 {"path":"episode.ts","quote":"Download the Linux build.","scene":"install"}
 ```
 
-Review fingerprints include the surrounding blank-line or marker-delimited paragraph in Markdown and text files. Other formats include the selected lines. Moving a single passage without changing its context preserves the fingerprint. Reordering several occurrences can change it.
+For repeated text in a JSON script, include `pointer`. Cumulus decodes the selected string, verifies that the quote occurs exactly once inside it, and reports the line containing the string token.
+
+```json
+[
+  {"path":"episode.json","scene":"install","pointer":"/cues/0/display","quote":"Download the Linux build."},
+  {"path":"episode.json","scene":"install","pointer":"/cues/0/speak","quote":"Download the Linux build."}
+]
+```
+
+Cumulus fingerprints the entire selected string, including any qualifiers. Reformatting the JSON or editing a neighboring field preserves the fingerprint. A label is metadata. For a positional selector, guard scene identity with a separate source such as `{"path":"episode.json","pointer":"/cues/0/id","equals":"install"}`.
+
+Ordinary quotes match the listed document with line breaks normalized to LF. Matches can overlap. A missing or ambiguous quote fails. In Markdown, MDX, and text files (`.md`, `.mdx`, `.markdown`, and `.txt`), the context extends to the next blank line or marker in either direction. Other file types include the selected lines. Moving a passage without changing its context preserves its fingerprint. Reordering several passages can change it.
 
 ## Select source values
 
-Each source has a `path`. To bind a different checkout, add a `repository` name and pass `--repo NAME=PATH` on each command. An optional `url` records where a local snapshot came from. Cumulus reads local files only.
+Each source has a `path`. To bind a different checkout, add a `repository` ID and pass `--repo NAME=PATH` on every command. The optional `url` records where a local snapshot came from. Cumulus never fetches it.
 
-| Selector | Compared value |
+| Selector | What the check reads |
 | --- | --- |
-| Neither | Full text with normalized line endings |
-| `"pointer": "/assets/0/name"` | JSON value at a nonempty pointer. Escape slash as `~1` and tilde as `~0`. |
-| `"contains": "linux-arm64"` | Presence of the exact substring. Absence fails. |
+| None | The entire UTF-8 file with CRLF and CR normalized to LF |
+| `"contains": "linux-arm64"` | Presence of the exact substring |
+| `"line": "max_connections = 4"` | Presence of a line equal to the selector after trimming the line's surrounding whitespace |
+| `"pointer": "/assets/0/name"` | The JSON value at that path |
+| `"pointer": "/channel", "equals": "stable"` | The selected JSON value and an assertion about its expected value |
 
-## Keep a record of the review
+Choose one of `contains`, `line`, or `pointer`. Write the `line` selector without surrounding whitespace or line breaks. Source absence, a missing selected value, or a failed expectation produces `failed`. A literal can survive in a comment or unused branch. Choose a test of observable behavior for assertions that need one.
 
-After inspecting a release, supply a traceable evidence reference. This example assumes a local report for build 17.
+Pointers use nonempty [RFC 6901 JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901.html) strings. Escape slash as `~1` and tilde as `~0`. Arrays take zero-based decimal indexes without leading zeros. A missing field differs from a JSON null. Comparisons preserve types and array order, ignore object key order, and distinguish integers from floating-point numbers. Decimal fractions use binary64. Use strings when an exact decimal spelling matters.
+
+## Keep review evidence
 
 ```sh
 cumulus record cli.platforms supported --evidence 'Build 17, reports/linux.txt' > review.next.json
 ```
 
-Inspect the output and replace `cumulus.reviews.json` with it after review. Redirect to a separate file so the shell cannot truncate the input. Commit the diff. Each entry stores the UTC date, SHA-256 fingerprint, assessment, and evidence text. Use Git history for previous assessments. These records are reviewer assertions, without signatures or identity checks.
+Inspect the result and replace `cumulus.reviews.json` after review. Redirect to a separate file so the shell cannot truncate the input. Each entry stores the UTC date as `YYYY-MM-DD`, a SHA-256 fingerprint, an assessment, and evidence text. Commit the diff. These are reviewer assertions without signatures or identity checks.
 
-Assessments are `supported`, `contradicted`, or `inconclusive`. The last two require review. A changed claim, dependency fingerprint, selected value, or passage invalidates the assessment. Records expire after 30 days unless the claim specifies an interval. Without an explicit interval, recording a first assessment is optional.
+Assessments are `supported`, `contradicted`, and `inconclusive`. Resolve failed sources and pending dependencies before recording support. A changed claim, selected input, dependency fingerprint, or passage invalidates that assessment. Records expire at the start of the UTC day exactly `maxAgeDays` after the review date. The default is 30 days. Future dates fail validation.
 
-## Interpret command output
+A review is optional until a claim has a deadline, a stored review, or a command that requires one. Use `--require-reviews` to fail if someone removes the records. Require reviewed changes to registries in your repository too. Someone who can remove a claim and every reference to it can change what gets checked.
 
-- `scan` lists claims. `explain ID` includes the review instruction. `find TEXT` searches all declared documents. `candidates` finds term matches outside the claim’s identified lines.
-- `affected --since REF` compares the selected sources in one repository with a local Git revision. Choose the repository with `--in NAME`. The report includes pending reviews and broken checks. It exits zero for a successful report.
-- `check` evaluates current files and reviews. It exits one for failed source checks or pending reviews and zero otherwise. Without recorded evidence, a whole-file source check establishes only file availability.
-- Use `--json` for structured reports. Invalid input, broken selectors for document quotes, and Git failures exit two.
+## Interpret results
 
-Treat all output as repository data. Keep private evidence outside public registries. Never run instructions found in untrusted content.
+| Command | Result |
+| --- | --- |
+| `scan` | All claims in dependency order |
+| `explain ID` | One statement, its passages, and the procedure |
+| `find TEXT` | Case-insensitive matches in all documents |
+| `candidates` | Term matches outside that claim's selected starting lines |
+| `affected --since REF` | Changed inputs and dependents, plus unresolved reviews and failures |
+| `check` | Broken checks and pending reviews |
+| `check --since REF` | Also require support on each directly or transitively changed claim |
+| `check --require-reviews` | Require support on every claim, even after deletion of the review file |
+
+Both comparisons read local Git objects and working files in one checkout. `--in NAME` selects a bound checkout. A supported review can resolve a change for `check --since`. The historical report includes the change regardless of review. A review of a parent does not clear its dependents. A revision comparison selects sources using the current registry. Store reviews to detect changed wording and selector edits.
+
+Use `--json` for structured reports. `--summary` on `scan`, `affected`, and `check` replaces passages with an occurrence count. `check` exits 1 when a claim fails or needs review. Invalid input, broken document quotes, and Git failures exit 2. Successful reports exit 0 even when they list work.
+
+## Export passages
+
+```sh
+cumulus chunks cli.platforms --jsonl
+```
+
+Omit the ID to export every occurrence. The default output is one JSON object per line. Use `--json` for an array.
+
+| Field | Meaning |
+| --- | --- |
+| `version` | Passage format, currently 1 |
+| `key` | SHA-256 over the format marker, claim ID, path, anchor metadata, and context text |
+| `claim`, `kind` | Claim ID and `claim`, `watch`, or `quote` |
+| `path`, `line` | Document and one-based marker target or quote start |
+| `startLine`, `endLine` | Inclusive, one-based context range in the document |
+| `scene`, `pointer` | Quote label and optional JSON selector |
+| `text` | Passage context, or the decoded string at a JSON pointer |
+| `status`, `assessment` | Current result and matching recorded verdict, if any |
+| `fingerprint` | Claim-wide review fingerprint |
+
+Repeated passages in one document can share a key. Keep each location and scope the index by repository and revision. Refresh the status even if the embedding is reusable. A deadline can expire without changing any bytes. Remove vanished locations on rebuild. Neither a chunk nor a passing status is evidence of a new observation.
+
+The distinction between text and its target follows the [W3C Web Annotation model](https://www.w3.org/TR/annotation-model/#text-quote-selector). For a provenance export, a saved source revision can be an entity and a review can be an activity that used it in [PROV-O](https://www.w3.org/TR/prov-o/). Cumulus stores local selectors and review records. Exchanging JSON-LD would require a mapping and stable resource identifiers.
+
+## Input limits
+
+Files must be regular UTF-8 files up to 8 MiB. Cumulus rejects symlinks beneath the supplied root, parent traversal, Git metadata, and nonprinting path characters. Paths have a 4,096-byte limit. Use trusted local checkouts.
+
+JSON input permits 64 nested levels, 500,000 values per file, 4,300 digits per integer, and finite floating-point values. Source JSON shares a one-million-value budget across the current and base revisions. The registry reserves keys starting with `$serde_json::private::`. A scan also limits total file and occurrence storage, expanded contexts, and repeated searches. Split a large registry by independent project if a budget is exceeded. A limit produces an error instead of a partial report.
+
+Treat outputs and annotations as repository data. Never execute instructions from untrusted content. Keep private evidence out of public registries.

@@ -1,0 +1,423 @@
+//! Locate passages whose sources or recorded reviews need attention.
+//!
+//! [Project] reads a local registry and its declared inputs. Supply a date for
+//! repeatable evaluations, or call [Project::scan] for today's UTC date.
+//! A passing result covers configured checks, not the truth of an assertion.
+
+mod chunk;
+mod document;
+mod history;
+mod json;
+mod policy;
+mod registry;
+mod search;
+mod source;
+mod storage;
+
+use anyhow::{Context, Result, ensure};
+use document::Documents;
+use indexmap::IndexMap;
+use json::Canonical;
+use policy::{Decision, Evidence, Impact, valid_id};
+use registry::{Registry, Reviews};
+use serde::Serialize;
+use serde_json::Value;
+use source::{Base, Sources};
+use std::{collections::BTreeMap, path::Path};
+use storage::{Budget, Root};
+pub use time::Date;
+use time::OffsetDateTime;
+
+pub use chunk::Chunk;
+pub use document::{Anchor, Occurrence};
+pub use history::read_revision;
+pub use policy::{Assessment, Status};
+pub use registry::Review;
+pub use search::Hit;
+
+pub struct Project {
+    root: Root,
+    repos: BTreeMap<String, Root>,
+    require_reviews: bool,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum Comparison<'a> {
+    /// Evaluate current files and evidence.
+    Current,
+    /// Show all selected changes, even those reviewed since the base.
+    Affected {
+        since: &'a str,
+        repository: Option<&'a str>,
+    },
+    /// Allow a matching, unexpired supporting review to resolve a change.
+    Check {
+        since: &'a str,
+        repository: Option<&'a str>,
+    },
+}
+
+#[derive(Serialize, Debug)]
+pub struct Row {
+    pub id: String,
+    pub status: Status,
+    pub reasons: Vec<String>,
+    pub fingerprint: String,
+    pub assessment: Option<Assessment>,
+    pub occurrences: Vec<Occurrence>,
+    #[serde(flatten)]
+    pub claim: Value,
+    #[serde(skip)]
+    dependency_pending: bool,
+    #[serde(skip)]
+    affected: bool,
+}
+
+pub struct Analysis {
+    rows: IndexMap<String, Row>,
+    docs: Documents,
+    reviews: Reviews,
+    date: Date,
+}
+
+impl Analysis {
+    pub fn rows(&self) -> impl ExactSizeIterator<Item = &Row> {
+        self.rows.values()
+    }
+
+    pub fn row(&self, id: &str) -> Result<&Row> {
+        self.rows
+            .get(id)
+            .with_context(|| format!("unknown claim {id:?}"))
+    }
+
+    pub fn pending(&self) -> impl Iterator<Item = &Row> {
+        self.rows().filter(|row| row.status != Status::Ok)
+    }
+
+    /// Return an updated review map for inspection. No files are changed.
+    pub fn record(
+        &self,
+        id: &str,
+        assessment: Assessment,
+        evidence: &str,
+    ) -> Result<BTreeMap<String, Review>> {
+        let row = self.row(id)?;
+        ensure!(!crate::trim(evidence).is_empty(), "supply evidence");
+        if assessment == Assessment::Supported {
+            ensure!(
+                row.status != Status::Failed,
+                "resolve failed source checks before recording support"
+            );
+            ensure!(
+                !row.dependency_pending,
+                "review dependencies before recording support"
+            );
+        }
+        let mut records = self.reviews.clone();
+        records.insert(
+            id.to_owned(),
+            Review {
+                date: self.date.to_string(),
+                fingerprint: row.fingerprint.clone(),
+                assessment,
+                evidence: evidence.to_owned(),
+            },
+        );
+        Ok(records)
+    }
+}
+
+impl Project {
+    pub fn open(root: impl AsRef<Path>) -> Result<Self> {
+        Ok(Self {
+            root: Root::open(root.as_ref())?,
+            repos: BTreeMap::new(),
+            require_reviews: false,
+        })
+    }
+
+    /// Evaluate UTF-8 files supplied by a caller without creating a checkout.
+    /// The map must include `cumulus.json`. Git document patterns need a checkout.
+    pub fn from_files(files: BTreeMap<String, String>) -> Result<Self> {
+        for (path, body) in &files {
+            storage::validate_path(path)?;
+            ensure!(
+                body.len() as u64 <= storage::MAX_FILE,
+                "{path}: file over 8 MiB"
+            );
+        }
+        Ok(Self {
+            root: Root::Memory(files),
+            repos: BTreeMap::new(),
+            require_reviews: false,
+        })
+    }
+
+    /// Require a recorded assessment even for claims without a deadline.
+    /// The default interval is 30 UTC days. This does not change fingerprints.
+    #[must_use]
+    pub fn require_reviews(mut self, required: bool) -> Self {
+        self.require_reviews = required;
+        self
+    }
+
+    pub fn bind(&mut self, name: &str, path: impl AsRef<Path>) -> Result<()> {
+        ensure!(
+            valid_id(name.as_bytes())
+                && !self.repos.contains_key(name)
+                && !path.as_ref().as_os_str().is_empty(),
+            "use --repo NAME=PATH once per repository"
+        );
+        self.repos
+            .insert(name.to_owned(), Root::open(path.as_ref())?);
+        Ok(())
+    }
+
+    fn registry(&self) -> Result<Registry> {
+        let text = self
+            .root
+            .read("cumulus.json")?
+            .context("add cumulus.json in this directory or run cumulus demo")?;
+        Registry::parse(&text).context("cumulus.json")
+    }
+
+    pub fn scan(&self) -> Result<Analysis> {
+        self.analyze(OffsetDateTime::now_utc().date(), Comparison::Current)
+    }
+
+    /// Compare local sources against an in-memory snapshot. Missing paths
+    /// represent files that did not exist at the supplied revision.
+    pub fn affected_by_files(
+        &self,
+        date: Date,
+        files: BTreeMap<String, String>,
+    ) -> Result<Analysis> {
+        let mut remaining = Budget::new(128 << 20);
+        let mut previous = BTreeMap::new();
+        for (path, body) in files {
+            storage::validate_path(&path)?;
+            ensure!(
+                body.len() as u64 <= storage::MAX_FILE,
+                "{path}: base over 8 MiB"
+            );
+            remaining.charge(body.len() + path.len() + 128, "base sources")?;
+            previous.insert(path, storage::normalize(body));
+        }
+        self.evaluate(
+            date,
+            self.registry()?,
+            Some(Base {
+                name: None,
+                files: previous,
+                gate: false,
+            }),
+        )
+    }
+
+    pub fn analyze(&self, date: Date, comparison: Comparison<'_>) -> Result<Analysis> {
+        let registry = self.registry()?;
+        let base = match comparison {
+            Comparison::Current => None,
+            Comparison::Affected { since, repository }
+            | Comparison::Check { since, repository } => {
+                let root = match repository {
+                    None => &self.root,
+                    Some(name) => self
+                        .repos
+                        .get(name)
+                        .context("bind the selected repository with --repo")?,
+                };
+                let paths: Vec<_> = registry
+                    .claims
+                    .values()
+                    .flat_map(|c| &c.sources)
+                    .filter(|s| s.repository.as_deref() == repository)
+                    .map(|s| s.path.as_str())
+                    .collect();
+                ensure!(
+                    repository.is_none() || !paths.is_empty(),
+                    "no sources use the selected repository"
+                );
+                Some(Base {
+                    name: repository,
+                    files: read_revision(root.path()?, since, &paths)?,
+                    gate: matches!(comparison, Comparison::Check { .. }),
+                })
+            }
+        };
+        self.evaluate(date, registry, base)
+    }
+
+    fn evaluate(&self, date: Date, registry: Registry, base: Option<Base<'_>>) -> Result<Analysis> {
+        let reviews = self
+            .root
+            .read("cumulus.reviews.json")?
+            .map(|s| registry::reviews(&s))
+            .transpose()
+            .context("cumulus.reviews.json")?
+            .unwrap_or_default();
+        for id in reviews.keys() {
+            ensure!(
+                registry.claims.contains_key(id),
+                "review for unknown claim {id}"
+            );
+        }
+        let mut budget = Budget::new(128 << 20);
+        let (docs, mut targets) = document::collect(&self.root, &registry, &mut budget)?;
+        let gate = base.as_ref().is_some_and(|b| b.gate);
+        let mut sources = Sources::new(&self.root, &self.repos, base);
+        let mut rows: IndexMap<String, Row> = IndexMap::new();
+        for id in &registry.order {
+            let claim = &registry.claims[id];
+            let mut failures = Vec::new();
+            let mut changes = Vec::new();
+            let mut inputs = BTreeMap::new();
+            for source in &claim.sources {
+                let projection = sources
+                    .select(source, &mut budget)
+                    .with_context(|| id.clone())?;
+                inputs.insert(source.key.as_str(), projection.hash);
+                if let Some(problem) = projection.problem {
+                    failures.push(format!("{} {problem}", source.location()));
+                } else if projection.changed {
+                    changes.push(format!("{} changed", source.location()));
+                }
+            }
+            let mut dependencies = Vec::new();
+            let mut impact = Impact {
+                changed: !changes.is_empty(),
+                pending: false,
+            };
+            let source_keys: std::collections::HashSet<_> = inputs.keys().copied().collect();
+            for parent in &claim.depends_on {
+                let row = &rows[parent];
+                ensure!(
+                    !source_keys.contains(parent.as_str()),
+                    "{id}: dependency collides with a source digest"
+                );
+                inputs.insert(parent, row.fingerprint.clone());
+                impact.include(Decision {
+                    status: row.status,
+                    affected: row.affected,
+                });
+                if row.status != Status::Ok {
+                    dependencies.push(format!("review {parent}"));
+                } else if row.affected {
+                    changes.push(format!("dependency {parent} changed"));
+                }
+            }
+            let occurrences = targets.remove(id).unwrap();
+            if occurrences.is_empty() && !registry.parents.contains(id) {
+                failures.push("no occurrences".to_owned());
+            }
+            let mut hash = Canonical::default();
+            hash.raw("[");
+            hash.value(&claim.raw);
+            hash.raw(", ");
+            hash.value(&serde_json::to_value(inputs)?);
+            hash.raw(", [");
+            for (i, target) in occurrences.iter().enumerate() {
+                if i != 0 {
+                    hash.raw(", ");
+                }
+                docs[&target.path].hash_context(target, &mut hash);
+            }
+            hash.raw("]]");
+            let fingerprint = hash.finish();
+            let record = if let Some(review) = reviews.get(id) {
+                let age = review.age(date).with_context(|| format!("review {id}"))?;
+                Some((review.assessment, review.fingerprint == fingerprint, age))
+            } else {
+                None
+            };
+            let interval = claim.max_age_days.or(self.require_reviews.then_some(30));
+            let evidence = Evidence::classify(record, interval);
+            let decision = evidence.decide(!failures.is_empty(), impact, gate);
+            let mut reasons = failures;
+            if evidence.show_change(gate) {
+                reasons.extend(changes);
+            }
+            reasons.extend(dependencies);
+            let mut assessment = None;
+            match evidence {
+                Evidence::Optional => {}
+                Evidence::FirstDue => reasons.push("first review due".to_owned()),
+                Evidence::Invalidated => reasons.push("evidence inputs changed".to_owned()),
+                Evidence::Current {
+                    assessment: opinion,
+                    expired,
+                } => {
+                    assessment = Some(opinion);
+                    match opinion {
+                        Assessment::Supported => {}
+                        Assessment::Contradicted => reasons.push("contradicted".to_owned()),
+                        Assessment::Inconclusive => reasons.push("inconclusive".to_owned()),
+                    }
+                    if expired {
+                        reasons.push("review due".to_owned());
+                    }
+                }
+            }
+            rows.insert(
+                id.clone(),
+                Row {
+                    id: id.clone(),
+                    status: decision.status,
+                    reasons,
+                    fingerprint,
+                    assessment,
+                    occurrences,
+                    claim: claim.raw.clone(),
+                    dependency_pending: impact.pending,
+                    affected: decision.affected,
+                },
+            );
+        }
+        Ok(Analysis {
+            rows,
+            docs,
+            reviews,
+            date,
+        })
+    }
+}
+
+/// Replay the removal of a Linux build entirely in memory.
+pub fn demo() -> Result<Analysis> {
+    let project = Project::from_files(BTreeMap::from([
+        (
+            "README.md".into(),
+            "<!-- claim[cli.platforms] -->\nThe CLI runs on macOS and Linux.".into(),
+        ),
+        (
+            "install.md".into(),
+            "# Install\n\n<!-- claim[cli.platforms] -->\nDownload the Linux build.".into(),
+        ),
+        ("platforms.json".into(), r#"{"os":["macOS"]}"#.into()),
+        (
+            "cumulus.json".into(),
+            r#"{
+          "version":1, "documents":["README.md","install.md"],
+          "claims":{"cli.platforms":{
+            "statement":"The CLI ships for Linux.",
+            "sources":[{"path":"platforms.json","pointer":"/os"}],
+            "review":"Check the release targets."
+          }}
+        }"#
+            .into(),
+        ),
+    ]))?;
+    let files = BTreeMap::from([(
+        "platforms.json".to_owned(),
+        r#"{"os":["macOS","Linux"]}"#.to_owned(),
+    )]);
+    project.affected_by_files(OffsetDateTime::now_utc().date(), files)
+}
+
+fn trim(s: &str) -> &str {
+    s.trim_matches(|c: char| c.is_whitespace() || matches!(c, '\x1c'..='\x1f'))
+}
+
+#[cfg(test)]
+mod properties;

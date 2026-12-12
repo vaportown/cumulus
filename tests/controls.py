@@ -6,7 +6,8 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-CLI = Path(__file__).resolve().parents[1] / "cumulus"
+from cumulus_cli import CLI, snapshot
+
 FILE = "crates/vapor/src/land_cli.rs"
 CASES = [
     ("Copyright", "d975b48b4545d62193a8f9794742c970d435631f", False),
@@ -21,24 +22,9 @@ def compare(repo, root, ref, selector):
             ["git", "-C", repo, "show", revision + ":" + FILE]
         )
 
-    def git(*args):
-        subprocess.run(["git", *args], cwd=root, check=True)
-
-    git("init", "-q")
     code = root / "cli.rs"
     code.write_bytes(source(ref + "^"))
-    git("add", "cli.rs")
-    git(
-        "-c",
-        "user.name=Test",
-        "-c",
-        "user.email=test@example.org",
-        "-c",
-        "commit.gpgsign=false",
-        "commit",
-        "-qm",
-        "Before",
-    )
+    snapshot(root)
     claim = {
         "statement": "Only GitHub URLs are accepted.",
         "review": "Check URL parsing.",
@@ -54,7 +40,7 @@ def compare(repo, root, ref, selector):
     def affected():
         return json.loads(
             subprocess.check_output(
-                [sys.executable, CLI, "affected", "--since", "HEAD", "--json"], cwd=root
+                [CLI, "affected", "--since", "HEAD", "--json"], cwd=root
             )
         )
 
