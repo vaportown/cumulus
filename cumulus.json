@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "documents": ["README.md", "skills/maintain-content/SKILL.md"],
+  "claims": {
+    "cli.demo": {
+      "statement": "The demo flags two passages when the Linux build disappears.",
+      "sources": [{"path": "cumulus", "contains": "platforms.json"}],
+      "review": "Run ./cumulus demo and compare the output with the README."
+    },
+    "cli.impact": {
+      "statement": "The affected command compares selected values against a Git revision.",
+      "sources": [{"path": "cumulus"}],
+      "mentions": ["affected --since"],
+      "review": "Replay tests/replay.py and check the unrelated field control."
+    }
+  }
+}
