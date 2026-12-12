@@ -88,6 +88,23 @@ proptest! {
     }
 
     #[test]
+    fn ranges_require_one_ordered_pair_of_whole_lines(
+        rows in prop::collection::vec(
+            prop_oneof![Just("BEGIN".to_string()),Just(" END ".to_string()),".{0,20}"],0..24
+        )
+    ) {
+        let text = rows.join("\n");
+        let selector = registry::LineRange { start:"BEGIN".into(), end:"END".into() };
+        let at = |key:&str| rows.iter().enumerate().filter_map(|(i,row)|
+            (crate::trim(row) == key).then_some(i)).collect::<Vec<_>>();
+        let expected = match (&at("BEGIN")[..], &at("END")[..]) {
+            ([i],[j]) if i < j => Some(rows[*i..=*j].join("\n")),
+            _ => None,
+        };
+        prop_assert_eq!(selector.select(&text),expected.as_deref());
+    }
+
+    #[test]
     fn topological_order_matches_floyd_warshall_cycle_oracle(
         edges in prop::collection::vec(0u16..1024,1..=10)
     ) {

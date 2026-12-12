@@ -1,6 +1,6 @@
 use crate::{
     json::{self, Canonical},
-    registry::{Selector, Source},
+    registry::{LineRange, Selector, Source},
     storage::{Budget, Root},
 };
 use anyhow::{Context, Result};
@@ -12,6 +12,25 @@ pub(crate) struct Projection {
     pub hash: String,
     pub problem: Option<&'static str>,
     pub changed: bool,
+}
+
+impl LineRange {
+    // Match complete lines. A second occurrence of either boundary invalidates
+    // the selection even if it appears outside the first pair.
+    pub(crate) fn select<'a>(&self, text: &'a str) -> Option<&'a str> {
+        let (mut start, mut end, mut offset) = (None, None, 0);
+        for line in text.split_terminator('\n') {
+            let trimmed = crate::trim(line);
+            if trimmed == self.start && start.replace(offset).is_some() {
+                return None;
+            }
+            if trimmed == self.end && end.replace(offset + line.len()).is_some() {
+                return None;
+            }
+            offset += line.len() + 1;
+        }
+        text.get(start?..end?)
+    }
 }
 
 struct File {
@@ -45,6 +64,13 @@ impl File {
                         problem = Some("expected line absent");
                     }
                 }
+                Selector::Range(range) => match range.select(text) {
+                    Some(selected) => hash.string(selected),
+                    None => {
+                        hash.raw("\0cumulus/v1/invalid-range");
+                        problem = Some("range missing, reversed, or ambiguous");
+                    }
+                },
                 Selector::Pointer { path: pointer, .. } => {
                     if self.parsed.is_none() {
                         self.parsed = Some(
@@ -55,14 +81,16 @@ impl File {
                     match self.parsed.as_ref().unwrap().pointer(pointer) {
                         Some(v) => hash.value(v),
                         None => {
-                            hash.raw("null");
+                            // No serialized JSON value starts with a NUL byte.
+                            // Keep a missing selector distinct from a present null.
+                            hash.raw("\0cumulus/v1/missing-pointer");
                             problem = Some("pointer missing");
                         }
                     }
                 }
             }
         } else {
-            hash.raw("null");
+            hash.raw("\0cumulus/v1/missing-file");
             problem = Some("missing");
         }
         let hash = hash.finish();

@@ -420,3 +420,131 @@ fn compare_repository_with_local_files_never_loses_the_baseline() {
     assert_eq!(row.status, Status::Review);
     assert_eq!(row.reasons, ["release.json#/v changed"]);
 }
+
+#[test]
+fn a_closed_output_cannot_change_the_check_to_success() {
+    use std::{
+        os::{fd::OwnedFd, unix::net::UnixStream},
+        process::Stdio,
+    };
+    let tmp = tempfile::tempdir().unwrap();
+    fs::write(
+        tmp.path().join("cumulus.json"),
+        json!({"version":1, "documents":["words.txt"],
+            "claims":{"a":{"statement":"price","review":"read","mentions":["USD"],"maxAgeDays":5}}
+        })
+        .to_string(),
+    )
+    .unwrap();
+    for count in [1, 3000] {
+        fs::write(tmp.path().join("words.txt"), "USD 10\n\n".repeat(count)).unwrap();
+        for args in [
+            vec!["check"],
+            vec!["check", "--json"],
+            vec!["check", "--summary"],
+        ] {
+            let (sink, peer) = UnixStream::pair().unwrap();
+            drop(peer);
+            let result = Command::new(env!("CARGO_BIN_EXE_cumulus"))
+                .current_dir(tmp.path())
+                .args(&args)
+                .stdout(Stdio::from(OwnedFd::from(sink)))
+                .stderr(Stdio::null())
+                .status()
+                .unwrap();
+            assert_eq!(result.code(), Some(1), "{args:?}");
+        }
+    }
+}
+
+#[test]
+fn loss_of_a_null_value_invalidates_the_whole_evidence_chain() {
+    let config = json!({"version":1,"documents":["doc.txt"],"claims":{
+        "a":{"statement":"flag","review":"inspect","sources":[{"path":"input.json","pointer":"/flag","equals":null}]},
+        "b":{"statement":"download","review":"verify","dependsOn":["a"]}
+    }});
+    let mut files = BTreeMap::from([
+        ("cumulus.json".into(), config.to_string()),
+        (
+            "doc.txt".into(),
+            "# claim[a,b]\nThe setting is unset.".into(),
+        ),
+        ("input.json".into(), r#"{"flag":null}"#.into()),
+    ]);
+    for key in ["a", "b"] {
+        let report = Project::from_files(files.clone()).unwrap().scan().unwrap();
+        let records = report
+            .record(key, Assessment::Supported, "build 42")
+            .unwrap();
+        files.insert(
+            "cumulus.reviews.json".into(),
+            serde_json::to_string(&records).unwrap(),
+        );
+    }
+    let valid = Project::from_files(files.clone()).unwrap().scan().unwrap();
+    assert_eq!(valid.pending().count(), 0);
+    files.insert("input.json".into(), "{}".into());
+    let lost_key = Project::from_files(files.clone()).unwrap().scan().unwrap();
+    files.remove("input.json");
+    let lost_file = Project::from_files(files).unwrap().scan().unwrap();
+    for invalid in [&lost_key, &lost_file] {
+        assert_eq!(invalid.row("a").unwrap().status, Status::Failed);
+        assert_eq!(invalid.row("b").unwrap().status, Status::Review);
+        for chunk in invalid.chunks(None).unwrap() {
+            assert_eq!(chunk.assessment, None);
+            assert_ne!(
+                chunk.fingerprint,
+                valid.row(chunk.claim).unwrap().fingerprint
+            );
+        }
+    }
+    assert_ne!(
+        lost_key.row("a").unwrap().fingerprint,
+        lost_file.row("a").unwrap().fingerprint
+    );
+}
+
+#[test]
+fn a_table_watch_ignores_a_helper_change_and_requires_unique_boundaries() {
+    let source = json!({"path":"release.json","range":{"start":"BEGIN","end":"END"}});
+    let before = "header\n  BEGIN\nlinux = true\nEND\nhelper";
+    let compare = |text: &str| {
+        fixture(source.clone(), text)
+            .affected_by_files(
+                time::macros::date!(2026 - 12 - 12),
+                BTreeMap::from([("release.json".into(), before.into())]),
+            )
+            .unwrap()
+    };
+    assert_eq!(
+        compare(&before.replace("helper", "different"))
+            .pending()
+            .count(),
+        0
+    );
+    assert_eq!(compare(&before.replace('\n', "\r\n")).pending().count(), 0);
+    assert_eq!(
+        compare(&before.replace("true", "false"))
+            .row("a")
+            .unwrap()
+            .status,
+        Status::Review
+    );
+    for broken in [
+        "END\nBEGIN",
+        "BEGIN\nEND\nEND",
+        "BEGIN\nBEGIN\nEND",
+        "// BEGIN\nEND",
+        "BEGIN",
+    ] {
+        assert_eq!(compare(broken).row("a").unwrap().status, Status::Failed);
+    }
+    for bad in [
+        json!({"path":"release.json","range":["BEGIN","END"]}),
+        json!({"path":"release.json","range":{"start":"END","end":"END"}}),
+        json!({"path":"release.json","range":{"start":"BEGIN","end":"END"},"contains":"x"}),
+        json!({"path":"release.json","range":{"start":"BEGIN\nX","end":"END"}}),
+    ] {
+        assert!(fixture(bad, before).scan().is_err());
+    }
+}

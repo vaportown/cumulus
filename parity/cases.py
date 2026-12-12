@@ -179,9 +179,21 @@ def workflow(compare):
         save(published, {"os/targets": {"~1": [platform]}, "theme": theme})
         compare("affected", "--since", "HEAD", "--in", "release", "--json")
     published.unlink()
-    compare("check", "--json", status=1)
+    compare(
+        "check",
+        "--json",
+        status=1,
+        missing_hashes=("cli.support", "ship.guide", "scene"),
+    )
     compare("record", "cli.support", "supported", "--evidence", "Build 19", status=2)
-    compare("record", "cli.support", "inconclusive", "--evidence", "Missing build")
+    compare(
+        "record",
+        "cli.support",
+        "inconclusive",
+        "--evidence",
+        "Missing build",
+        missing_hashes=("cli.support",),
+    )
     compare(
         "record", "ship.guide", "supported", "--evidence", "Build 19", hardened=True
     )
@@ -358,6 +370,7 @@ def generated(compare, seed, cases):
         compare.case = f"seed {seed}, project {index}"
         names = [f"cli.asset-{i}" for i in range(rng.randint(2, 8))]
         claims, lines = {}, []
+        missing = set()
         save(
             root / "value.json", {"targets": [rng.choice(values), rng.choice(samples)]}
         )
@@ -383,6 +396,12 @@ def generated(compare, seed, cases):
                     )
                 ]
             )
+            # Only the noncanonical array index selects a missing value.
+            # Dependencies are drawn from earlier entries, before shuffling.
+            if any(
+                s.get("pointer") == "/targets/01" for s in sources
+            ) or missing.intersection(deps):
+                missing.add(name)
             claims[name] = claim(
                 sources=sources,
                 dependsOn=deps,
@@ -406,7 +425,7 @@ def generated(compare, seed, cases):
             root / "cumulus.json",
             dict(version=1, documents=["doc.md"], claims={n: claims[n] for n in names}),
         )
-        compare("scan", "--json")
+        compare("scan", "--json", missing_hashes=missing)
         compare("candidates", "--json")
 
 

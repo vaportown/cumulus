@@ -52,9 +52,22 @@ struct SourceFields {
     #[serde(default, deserialize_with = "present")]
     line: Option<String>,
     #[serde(default, deserialize_with = "present")]
+    range: Option<LineRange>,
+    #[serde(default, deserialize_with = "present")]
     pointer: Option<String>,
     #[serde(default, deserialize_with = "present")]
     equals: Option<Value>,
+}
+
+#[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LineRange {
+    pub start: String,
+    pub end: String,
+}
+
+fn trimmed_line(s: &str) -> bool {
+    !s.is_empty() && crate::trim(s) == s && !s.contains(['\n', '\r'])
 }
 
 #[derive(Debug)]
@@ -62,6 +75,7 @@ pub(crate) enum Selector {
     File,
     Contains(String),
     Line(String),
+    Range(LineRange),
     Pointer {
         path: String,
         expected: Option<String>,
@@ -93,6 +107,10 @@ impl TryFrom<Value> for Source {
     type Error = anyhow::Error;
     fn try_from(raw: Value) -> Result<Self> {
         ensure!(raw.is_object(), "expected a source object");
+        ensure!(
+            raw.get("range").is_none_or(Value::is_object),
+            "expected a range object"
+        );
         let key = json::digest(&raw);
         let fields: SourceFields = serde_json::from_value(raw)?;
         validate_path(&fields.path)?;
@@ -114,17 +132,23 @@ impl TryFrom<Value> for Source {
             fields.equals.is_none() || fields.pointer.is_some(),
             "equals requires a JSON pointer"
         );
-        let selector = match (fields.contains, fields.pointer, fields.line) {
-            (None, None, None) => Selector::File,
-            (None, None, Some(line)) => {
+        let selector = match (fields.contains, fields.pointer, fields.line, fields.range) {
+            (None, None, None, None) => Selector::File,
+            (None, None, None, Some(range)) => {
                 ensure!(
-                    !line.is_empty() && crate::trim(&line) == line && !line.contains(['\n', '\r']),
-                    "line expects one trimmed line"
+                    trimmed_line(&range.start)
+                        && trimmed_line(&range.end)
+                        && range.start != range.end,
+                    "range expects two different trimmed lines"
                 );
+                Selector::Range(range)
+            }
+            (None, None, Some(line), None) => {
+                ensure!(trimmed_line(&line), "line expects one trimmed line");
                 Selector::Line(line)
             }
-            (Some(s), None, None) if !crate::trim(&s).is_empty() => Selector::Contains(s),
-            (None, Some(p), None) => {
+            (Some(s), None, None, None) if !crate::trim(&s).is_empty() => Selector::Contains(s),
+            (None, Some(p), None, None) => {
                 ensure!(valid_pointer(p.as_bytes()), "invalid JSON pointer");
                 Selector::Pointer {
                     path: p,

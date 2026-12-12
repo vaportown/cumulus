@@ -14,6 +14,9 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
 | Approve a changed source with two unreviewed dependents | Passing the parent erased the change signal downstream | [A chain of three claims](tests/project.rs) requires each review separately. |
+| Edit a helper below the forge table | Watching the entire file flagged an unrelated change | Select the table by unique boundary lines and compare its contents. |
+| Close the report pipe | A write error changed a pending check into a pass | Both buffered and streamed checks retain exit 1. |
+| Delete a JSON field containing null | Missing values shared the hash of null | A missing file and a missing pointer invalidate the review and dependent evidence. |
 | Remove a review file | A claim without a deadline could pass without evidence | [Strict mode](tests/test_cli.py) rejects missing, empty, and partially populated review files. |
 | Preserve an old assignment in a line comment | A substring survived the edit | An exact `line` rejects the comment while ignoring indentation. A block comment can preserve a whole line. |
 | Put identical words in speech and captions | An unscoped quote matched twice | Two JSON pointers select separate strings. A qualifier changes the affected key. Timing edits preserve both. |

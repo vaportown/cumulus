@@ -62,10 +62,11 @@ Each source has a `path`. To bind a different checkout, add a `repository` ID an
 | None | The entire UTF-8 file with CRLF and CR normalized to LF |
 | `"contains": "linux-arm64"` | Presence of the exact substring |
 | `"line": "max_connections = 4"` | Presence of a line equal to the selector after trimming the line's surrounding whitespace |
+| `"range": {"start": "BEGIN", "end": "END"}` | Text between two unique, ordered boundary lines, including those lines |
 | `"pointer": "/assets/0/name"` | The JSON value at that path |
 | `"pointer": "/channel", "equals": "stable"` | The selected JSON value and an assertion about its expected value |
 
-Choose one of `contains`, `line`, or `pointer`. Write the `line` selector without surrounding whitespace or line breaks. Source absence, a missing selected value, or a failed expectation produces `failed`. A literal can survive in a comment or unused branch. Choose a test of observable behavior for assertions that need one.
+Choose one of `contains`, `line`, `range`, or `pointer`. Write line selectors and range boundaries without surrounding whitespace or line breaks. The range matches trimmed lines, then compares the selected text including indentation. A missing, reversed, or repeated boundary fails. Source absence, a missing selected value, or a failed expectation produces `failed`. A literal can survive in a comment or unused branch. Choose a test of observable behavior for assertions that need one.
 
 Pointers use nonempty [RFC 6901 JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901.html) strings. Escape slash as `~1` and tilde as `~0`. Arrays take zero-based decimal indexes without leading zeros. A missing field differs from a JSON null. Comparisons preserve types and array order, ignore object key order, and distinguish integers from floating-point numbers. Decimal fractions use binary64. Use strings when an exact decimal spelling matters.
 

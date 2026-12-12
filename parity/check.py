@@ -4,6 +4,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -77,7 +78,7 @@ class Compare:
         elif result.stderr:
             raise AssertionError("Unexpected stderr on a successful report")
 
-    def __call__(self, *args, status=0, hardened=False):
+    def __call__(self, *args, status=0, hardened=False, missing_hashes=()):
         self.count += 1
         statuses = (status,) if isinstance(status, int) else status
         try:
@@ -114,6 +115,24 @@ class Compare:
             elif "--json" in args or args[0] == "record":
                 expected = json.loads(old.stdout, object_pairs_hook=unique)
                 actual = json.loads(new.stdout, object_pairs_hook=unique)
+                if missing_hashes:
+                    # Missing files and pointers deliberately break the old
+                    # missing/null collision. All other fields must still match.
+                    def by_id(report):
+                        if isinstance(report, list):
+                            return {row["id"]: row for row in report}
+                        return report
+
+                    for key in missing_hashes:
+                        left = by_id(expected)[key]
+                        right = by_id(actual)[key]
+                        if left["fingerprint"] == right[
+                            "fingerprint"
+                        ] or not re.fullmatch(r"[0-9a-f]{64}", right["fingerprint"]):
+                            raise AssertionError(
+                                "Expected a distinct missing-input hash"
+                            )
+                        left["fingerprint"] = right["fingerprint"]
                 if where := difference(expected, actual):
                     raise AssertionError(f"Different JSON at {where}")
                 return actual

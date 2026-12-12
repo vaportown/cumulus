@@ -176,7 +176,7 @@ fn report(out: &mut impl Write, rows: &[&Row], machine: bool, summary: bool) -> 
     Ok(())
 }
 
-fn run(cli: Cli, out: &mut impl Write) -> Result<u8> {
+fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
     use Command::*;
     if matches!(cli.command, Demo) {
         report(
@@ -185,7 +185,7 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<u8> {
             cli.json,
             false,
         )?;
-        return Ok(0);
+        return Ok(());
     }
     let mut project = Project::open(".")?.require_reviews(matches!(
         cli.command,
@@ -270,14 +270,16 @@ fn run(cli: Cli, out: &mut impl Write) -> Result<u8> {
         )?,
         Check { summary, .. } | Affected { summary, .. } => {
             let pending: Vec<_> = analysis.pending().collect();
-            report(out, &pending, cli.json, *summary)?;
+            // Establish the decision before writing either buffered or streamed
+            // output. A closed reader cannot turn a failed check into a pass.
             if !pending.is_empty() && matches!(cli.command, Check { .. }) {
-                return Ok(1);
+                *status = 1;
             }
+            report(out, &pending, cli.json, *summary)?;
         }
         Demo => unreachable!(),
     }
-    Ok(0)
+    Ok(())
 }
 
 fn main() -> ExitCode {
@@ -289,21 +291,16 @@ fn main() -> ExitCode {
         e.exit()
     });
     let mut out = io::BufWriter::new(io::stdout().lock());
-    match run(cli, &mut out).and_then(|code| {
-        out.flush()?;
-        Ok(code)
-    }) {
-        Ok(code) => ExitCode::from(code),
-        Err(err)
-            if err
-                .downcast_ref::<io::Error>()
-                .is_some_and(|e| e.kind() == io::ErrorKind::BrokenPipe) =>
-        {
-            ExitCode::SUCCESS
-        }
-        Err(err) => {
-            eprintln!("cumulus: {}", safe(&format!("{err:#}")));
-            ExitCode::from(2)
+    let mut status = 0;
+    if let Err(err) = run(cli, &mut out, &mut status).and_then(|()| Ok(out.flush()?)) {
+        let _ = writeln!(
+            io::stderr().lock(),
+            "cumulus: {}",
+            safe(&format!("{err:#}"))
+        );
+        if status == 0 {
+            status = 2;
         }
     }
+    ExitCode::from(status)
 }
