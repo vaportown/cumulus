@@ -85,6 +85,50 @@
         "cli.literals"
       ]
     },
+    "literals.start": {
+      "path": "src/policy.rs",
+      "before": "self.0[usize::from(byte / 64)] |=",
+      "after": "self.0[usize::from(byte / 64)] =",
+      "expect": [
+        "cli.cases",
+        "cli.discovery",
+        "cli.literals",
+        "cli.passages",
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "literals.cutoff": {
+      "path": "src/literal.rs",
+      "before": "if !found {",
+      "after": "if found {",
+      "expect": [
+        "cli.cases",
+        "cli.discovery",
+        "cli.literals",
+        "cli.passages",
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "literals.docs-leading": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "The initial set is empty.",
+      "after": "The initial set contains every byte.",
+      "expect": [
+        "cli.literals"
+      ]
+    },
+    "literals.docs-short": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "three-byte tags.",
+      "after": "two-byte tags.",
+      "expect": [
+        "cli.literals"
+      ]
+    },
     "literals.ownership": {
       "path": "src/literal.rs",
       "before": "if !self.seen[id] {",

@@ -1,12 +1,12 @@
 //! Literal watches and folded candidate terms share a per-line matcher.
 //! Keep registry order even when several terms or claims overlap.
 use crate::{
-    policy::{finish_matches, phrase_at, search_key, suffix_width},
+    policy::{LeadingBytes, finish_matches, phrase_at, search_key, suffix_width},
     storage::Budget,
 };
 use aho_corasick::{AhoCorasick, AhoCorasickKind};
 use anyhow::Result;
-use indexmap::{IndexMap, IndexSet};
+use indexmap::IndexMap;
 use std::collections::HashSet;
 
 const MAX_KEYS: usize = 2048;
@@ -51,8 +51,8 @@ const FILTER_BYTES: usize = 5;
 
 #[derive(Default)]
 struct Bucket<'a> {
-    lengths: IndexSet<usize>,
-    filtered: IndexMap<&'a [u8], IndexSet<usize>>,
+    lengths: IndexMap<usize, LeadingBytes>,
+    filtered: IndexMap<&'a [u8], IndexMap<usize, LeadingBytes>>,
 }
 
 impl<'a> Bucket<'a> {
@@ -64,25 +64,21 @@ impl<'a> Bucket<'a> {
         } else {
             &mut self.lengths
         };
-        lengths.insert(word.len());
+        lengths.entry(word.len()).or_default().insert(word[0]);
     }
 
     fn candidates(
         &self,
         prefix: &[u8],
         work: &mut Budget,
-    ) -> Result<impl Iterator<Item = usize> + '_> {
+    ) -> Result<impl Iterator<Item = (&usize, &LeadingBytes)> + '_> {
         let extra = if !self.filtered.is_empty() && prefix.len() >= FILTER_BYTES {
             work.charge(FILTER_BYTES, "literal filter")?;
             self.filtered.get(search_key(prefix, FILTER_BYTES))
         } else {
             None
         };
-        Ok(self
-            .lengths
-            .iter()
-            .chain(extra.into_iter().flatten())
-            .copied())
+        Ok(self.lengths.iter().chain(extra.into_iter().flatten()))
     }
 }
 
@@ -153,37 +149,35 @@ impl<'a> Index<'a> {
         for m in self.matcher.find_overlapping_iter(line) {
             work.charge(1, "overlapping matches")?;
             let pattern = m.pattern().as_usize();
-            let lengths = if let Some(buckets) = &self.buckets {
-                let mut candidates = buckets[pattern]
-                    .candidates(&line[..m.end()], work)?
-                    .peekable();
-                if candidates.peek().is_none() {
+            if let Some(buckets) = &self.buckets {
+                let mut found = false;
+                for (&length, starts) in buckets[pattern].candidates(&line[..m.end()], work)? {
+                    work.charge(1, "literal length")?;
+                    let Some(word) = phrase_at(line, m.end(), length) else {
+                        continue;
+                    };
+                    work.charge(1, "literal first byte")?;
+                    if !starts.contains(word[0]) {
+                        continue;
+                    }
+                    work.charge(word.len(), "literal lookup")?;
+                    if let Some(id) = self.phrases.get_index_of(word) {
+                        mark(id, work)?;
+                        found = true;
+                    }
+                }
+                if !found {
                     continue;
                 }
-                Some(candidates)
             } else {
-                None
-            };
-            // Count a position once, regardless of how many lengths
-            // survived the filter. Recheck unresolved groups on overflow.
+                mark(pattern, work)?;
+            }
+            // Count a confirmed position once, regardless of the number
+            // of lengths. Short keys alone must never force direct scans.
             if positions == self.phrases.len() {
                 return Ok(0);
             }
             positions += 1;
-            let Some(lengths) = lengths else {
-                mark(pattern, work)?;
-                continue;
-            };
-            for length in lengths {
-                work.charge(1, "literal length")?;
-                let Some(word) = phrase_at(line, m.end(), length) else {
-                    continue;
-                };
-                work.charge(word.len(), "literal lookup")?;
-                if let Some(id) = self.phrases.get_index_of(word) {
-                    mark(id, work)?;
-                }
-            }
         }
         Ok(self.tail_start)
     }
@@ -498,6 +492,38 @@ mod tests {
         assert_eq!(check(&groups, &"a".repeat(10100), 32 << 10).unwrap(), [0]);
     }
 
+    fn two_byte_endings(prefix: &str) -> Vec<String> {
+        let chars = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        (0..2048)
+            .map(|i| format!("{prefix}{}{}", chars[i / 62] as char, chars[i % 62] as char))
+            .collect()
+    }
+
+    #[test]
+    fn short_tags_do_not_force_a_direct_scan_for_every_letter() {
+        let mut words = two_byte_endings("#");
+        words.push(format!("{}anchor.html", "x".repeat(2048)));
+        let groups = [words, vec!["#aa".into()]];
+        let noise = "readme.html ".repeat(450);
+        assert!(check(&groups, &noise, 128 << 10).unwrap().is_empty());
+        assert_eq!(check(&groups, &(noise + "#aa"), 128 << 10).unwrap(), [0, 1]);
+    }
+
+    #[test]
+    fn unrelated_links_skip_long_phrases_with_the_same_extension() {
+        let mut words = two_byte_endings("unique-id=");
+        words.extend((2048..2096).map(|i| format!("{}anchor.html", "x".repeat(i))));
+        let groups = [words, vec!["☁".repeat(684) + "anchor.html"]];
+        // Both words of length 2,063 share a suffix with
+        // the noise. Keep every leading byte for each length.
+        let noise = "readme.html ".repeat(900);
+        assert!(check(&groups, &noise, 256 << 10).unwrap().is_empty());
+        for (group, term) in [(0, 2048), (0, 2052), (1, 0)] {
+            let line = format!("{noise}{}", groups[group][term]);
+            assert_eq!(check(&groups, &line, 512 << 10).unwrap(), [group]);
+        }
+    }
+
     #[test]
     fn one_byte_keys_can_reject_noise_before_probing_long_phrases() {
         let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -544,7 +570,7 @@ mod tests {
             vec!["k0012".into(), late.clone()],
         ];
         let mut search = Literals::new(groups.iter().map(Vec::as_slice));
-        let line = format!("k0012 {} {late}", "012 ".repeat(4100));
+        let line = format!("k0012 {} {late}", "k0012 ".repeat(4100));
         // This stops after the first confirmed hit. The next line must
         // start with all the flags unset and retain both owners.
         assert!(

@@ -139,6 +139,21 @@ pub(crate) fn suffix_width(max: usize, mut fits: impl FnMut(usize) -> bool) -> u
     yes
 }
 
+/// Leading bytes of phrases with one length and ending. Testing a bit
+/// rejects a mismatched candidate before hashing a long slice of text.
+#[derive(Default)]
+pub(crate) struct LeadingBytes([u64; 4]);
+
+impl LeadingBytes {
+    pub fn insert(&mut self, byte: u8) {
+        self.0[usize::from(byte / 64)] |= 1 << (byte % 64);
+    }
+
+    pub fn contains(&self, byte: u8) -> bool {
+        self.0[usize::from(byte / 64)] & (1 << (byte % 64)) != 0
+    }
+}
+
 pub(crate) fn phrase_at(line: &[u8], end: usize, length: usize) -> Option<&[u8]> {
     line.get(end.checked_sub(length)?..end)
 }
@@ -460,6 +475,17 @@ mod proofs {
         if search_key(a, wide) == search_key(b, wide) {
             assert_eq!(search_key(a, short), search_key(b, short));
         }
+    }
+
+    #[kani::proof]
+    fn leading_bytes_keep_exactly_the_inserted_values() {
+        let mut set = LeadingBytes(kani::any());
+        let probe = kani::any();
+        let added = kani::any();
+        let present = set.contains(probe);
+        set.insert(added);
+        assert_eq!(set.contains(probe), present || probe == added);
+        assert!(!LeadingBytes::default().contains(probe));
     }
 
     #[kani::proof]

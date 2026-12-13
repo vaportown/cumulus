@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Replayed 238 cases. The README examples detected the removed install marker and passed again after recovery. On a 2,099-phrase site registry, one 1,431-case replay agreed with eight runs of signed 0.10.0 by ID, including the same unrelated navigation hit. The narrower watch passed all 1,431. Compared 44 edits on disk with probes, including source and document controls. The grouped range, broken assertion, JSON, and reversed ordering tests passed.",
-    "fingerprint": "4177ac956785b3a1aa4bafbfe1f3241771f3fcf328e8791bbbd71863aee097ad"
+    "evidence": "Replayed 242 cases. The README examples detected the removed install marker and passed again after recovery. On a 2,099-phrase site registry, one 1,431-case replay agreed with eight runs of signed 0.10.0 by ID, including the same unrelated navigation hit. The narrower watch passed all 1,431. Compared 48 edits on disk with probes, including source and document controls. The grouped range, broken assertion, JSON, and reversed ordering tests passed.",
+    "fingerprint": "240fd120f29de53bcf686136fa6363979ac7eeaf38c54522896bfca620b6eed3"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -27,7 +27,7 @@
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The old and new binaries returned the same five candidates and three uncovered rows. The site candidate report also matched byte for byte. The neighboring caption and paragraph properties passed. Checked that matches on the same line remain eligible when their JSON string lies outside the selected passage.",
-    "fingerprint": "d31ef593de2410f130a324dc4c5e9ddb753cc40ba68c09c897af0a022d012a62"
+    "fingerprint": "acf263e388fb9be4cda8e77035de0ce73dd0b9a7a762ea91644a05905f40088f"
   },
   "cli.evidence": {
     "assessment": "supported",
@@ -50,14 +50,14 @@
   "cli.literals": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Compared adaptive endings with one direct substring test per phrase and group, including split Unicode, duplicate owners, interruptions, short hits, overlap, and a 16,385th phrase. The 2,099-phrase replay used 1,001,743,502 work units. Two runs with 12,000 extra references preserved every result. A 25,000-phrase scan beyond the limit exited 2 with empty output. The same registry with a shorter guide found the last phrase. Kani verified suffix selection, monotonicity, exact comparisons, and group completion within the stated bounds.",
-    "fingerprint": "d7538e14fe78e80a6c517bd779de15b0f320b8636dc397aa4d1db09f3a350b4d"
+    "evidence": "Compared adaptive endings with one direct substring test per phrase and group, including split Unicode, duplicate owners, interruptions, short hits, overlap, and a 16,385th phrase. The 2,099-phrase replay used 1,000,393,969 work units. Two runs with 12,000 extra references preserved every result. A 25,000-phrase scan beyond the limit exited 2 with empty output. The same registry with a shorter guide found the last phrase. Three review fixtures with common .html endings, long URLs, and short tags completed with the same reports as 0.10.0. Kani verified leading-byte membership, suffix selection, monotonicity, exact comparisons, and group completion within the stated bounds.",
+    "fingerprint": "964100b7c82a4d44b848bcf614aec1fdc83f328e7d9b0b3579d8675758977de3"
   },
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "Compared 3,113 source chunks, 9,719 rendered site chunks, and 45 video chunks byte for byte with signed 0.10.0. Decoded 15 display, speech, and narration pointers against the original strings. Replayed paragraph boundaries, line targets, edits, expiry, and missing dependency reviews in the Rust tests.",
-    "fingerprint": "dd2e8f1fee03b2df1360fc0755a675c13631a8f4a3bc9a9b912f1d25bd8c4340"
+    "fingerprint": "eccbe6f0f1350b17212718eb9e0ba837e4cc98d84e898a1e4c27151a749ac624"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -68,8 +68,8 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Ran 2,914 saved edits through both flags and standard input against their expected reports across 14 registries. Compared 44 probes with changed fingerprints on disk and ran both install commands on a copy. The malformed input, bound checkout, mixed-role, removal, duplicate key, and quiet-control tests passed.",
-    "fingerprint": "60cdcbb42ba46dd13a165324f44ba75ede21333583ff51aaa38d11393915b4b9"
+    "evidence": "Ran 2,914 saved edits through both flags and standard input against their expected reports across 14 registries. Compared 48 probes with changed fingerprints on disk and ran both install commands on a copy. The malformed input, bound checkout, mixed-role, removal, duplicate key, and quiet-control tests passed.",
+    "fingerprint": "6e183598b2342ad3429115e774c84142fe0419a8a70de5f07b2085e3d199885d"
   },
   "cli.references": {
     "assessment": "supported",
