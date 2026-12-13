@@ -9,7 +9,8 @@
         "cli.cases",
         "cli.discovery",
         "cli.literals",
-        "cli.passages"
+        "cli.passages",
+        "cli.probe"
       ],
       "expectBroken": []
     },
@@ -21,7 +22,8 @@
         "cli.cases",
         "cli.discovery",
         "cli.literals",
-        "cli.passages"
+        "cli.passages",
+        "cli.probe"
       ],
       "expectBroken": [
         "cli.cases",
@@ -58,7 +60,7 @@
       "path": "README.md",
       "before": "Use Cumulus 0.7 or later",
       "after": "Use Cumulus 0.6 or later",
-      "expect": ["cli.cases"]
+      "expect": ["cli.cases", "cli.probe"]
     },
     "report.drop-failures": {
       "path": "src/lib.rs",
@@ -82,14 +84,15 @@
       "path": "src/policy.rs",
       "before": "self.last_marker.is_some_and(|i| i > file)",
       "after": "false",
-      "expect": ["cli.cases"]
+      "expect": ["cli.cases", "cli.probe"]
     },
     "cases.document-hit": {
       "path": "src/policy.rs",
       "before": "changed[i] = if before[i] != after[i] {",
       "after": "changed[i] = if false {",
       "expect": [
-        "cli.cases"
+        "cli.cases",
+        "cli.probe"
       ]
     },
     "cases.watch-owner": {
@@ -99,7 +102,8 @@
       "expect": [
         "cli.cases",
         "cli.literals",
-        "cli.passages"
+        "cli.passages",
+        "cli.probe"
       ]
     },
     "cases.window": {
@@ -107,7 +111,8 @@
       "before": "if document::has_marker(&next) {",
       "after": "if false {",
       "expect": [
-        "cli.cases"
+        "cli.cases",
+        "cli.probe"
       ]
     },
     "cases.skip-quote": {
@@ -116,7 +121,8 @@
       "after": "!doc.markers",
       "expect": [
         "cli.cases",
-        "cli.passages"
+        "cli.passages",
+        "cli.probe"
       ]
     },
     "cases.message-control": {
@@ -210,20 +216,21 @@
       "path": "src/exercise.rs",
       "before": " && broken == case.expect_broken,",
       "after": ",",
-      "expect": ["cli.cases"]
+      "expect": ["cli.cases", "cli.probe"]
     },
     "cases.inherit-failures": {
       "path": "src/policy.rs",
       "before": "changed[index].observe(inherited, false);",
       "after": "changed[index].observe(inherited, inherited);",
-      "expect": ["cli.cases"]
+      "expect": ["cli.cases", "cli.probe"]
     },
     "cases.weaken-comparison": {
       "path": "src/exercise.rs",
       "before": "passed: affected == case.expect && broken == case.expect_broken,",
       "after": "passed: affected.len() == case.expect.len() && broken == case.expect_broken,",
       "expect": [
-        "cli.cases"
+        "cli.cases",
+        "cli.probe"
       ]
     },
     "cases.skip-parent": {
@@ -231,7 +238,8 @@
       "before": "changed[index].observe(inherited, false);",
       "after": "changed[index].observe(false, false);",
       "expect": [
-        "cli.cases"
+        "cli.cases",
+        "cli.probe"
       ]
     },
     "cases.closed-reader": {
@@ -239,7 +247,8 @@
       "before": "if failed != 0 {",
       "after": "if failed == 0 {",
       "expect": [
-        "cli.cases"
+        "cli.cases",
+        "cli.probe"
       ]
     },
     "impact.skip-change": {
@@ -263,8 +272,9 @@
       "after": "hash.raw(\"null\");",
       "expect": [
         "cli.cases",
-        "cli.selectors",
-        "cli.impact"
+        "cli.impact",
+        "cli.probe",
+        "cli.selectors"
       ]
     },
     "demo.skip-cli": {
@@ -300,21 +310,21 @@
       "path": "README.md",
       "before": "\"after\": \"green\"",
       "after": "\"after\": \"blue\"",
-      "expect": ["cli.cases"]
+      "expect": ["cli.cases", "cli.probe"]
     },
     "cases.command": {
       "kind": "document",
       "path": "README.md",
       "before": "Which edits reach the wrong claims?",
       "after": "Which files change on disk?",
-      "expect": ["cli.cases"]
+      "expect": ["cli.cases", "cli.probe"]
     },
     "cases.command-result": {
       "kind": "document",
       "path": "FORMAT.md",
       "before": "Cases whose affected or broken claim IDs differ",
       "after": "Cases whose affected claim IDs differ",
-      "expect": ["cli.cases"]
+      "expect": ["cli.cases", "cli.probe"]
     },
     "cases.command-header": {
       "kind": "document",
@@ -545,14 +555,14 @@
       "path": "skills/maintain-content/SKILL.md",
       "before": "the union of both sets",
       "after": "only the source set",
-      "expect": ["cli.cases"]
+      "expect": ["cli.cases", "cli.probe"]
     },
     "cases.skill-omission": {
       "kind": "document",
       "path": "skills/maintain-content/SKILL.md",
       "before": "skips the file",
       "after": "checks every file",
-      "expect": ["cli.cases"]
+      "expect": ["cli.cases", "cli.probe"]
     },
     "cases.skill-citation": {
       "kind": "document",
@@ -629,7 +639,7 @@
       "path": "README.md",
       "before": "run: cumulus test\n",
       "after": "run: cumulus test || true\n",
-      "expect": ["cli.cases", "cli.setup"]
+      "expect": ["cli.cases", "cli.probe", "cli.setup"]
     },
     "evidence.ignore-input": {
       "path": "src/lib.rs",
@@ -711,7 +721,7 @@
       "path": "src/main.rs",
       "before": "if matches!(cli.command, Test) {",
       "after": "if false {",
-      "expect": ["cli.cases"],
+      "expect": ["cli.cases", "cli.probe"],
       "expectBroken": ["cli.cases"]
     },
     "cases.review-separation": {
@@ -719,7 +729,7 @@
       "path": "FORMAT.md",
       "before": "Case definitions do not enter review fingerprints unless",
       "after": "Case definitions always enter review fingerprints unless",
-      "expect": ["cli.cases", "cli.evidence"]
+      "expect": ["cli.cases", "cli.evidence", "cli.probe"]
     },
     "reference.discard": {
       "path": "src/registry.rs",
@@ -1327,6 +1337,7 @@
       "expect": [
         "cli.cases",
         "cli.impact",
+        "cli.probe",
         "cli.selectors"
       ],
       "expectBroken": []
@@ -1338,6 +1349,7 @@
       "expect": [
         "cli.cases",
         "cli.impact",
+        "cli.probe",
         "cli.selectors"
       ],
       "expectBroken": []
@@ -1349,6 +1361,7 @@
       "expect": [
         "cli.cases",
         "cli.impact",
+        "cli.probe",
         "cli.selectors"
       ],
       "expectBroken": []
@@ -1360,6 +1373,7 @@
       "expect": [
         "cli.cases",
         "cli.impact",
+        "cli.probe",
         "cli.selectors"
       ],
       "expectBroken": []
@@ -1371,6 +1385,7 @@
       "expect": [
         "cli.cases",
         "cli.impact",
+        "cli.probe",
         "cli.selectors"
       ],
       "expectBroken": []
@@ -1388,7 +1403,8 @@
       "before": "including the longest selected range",
       "after": "excluding all selected ranges",
       "expect": [
-        "cli.cases"
+        "cli.cases",
+        "cli.probe"
       ]
     },
     "lines.prose-filter": {
@@ -1434,7 +1450,8 @@
       "before": "every six-row sequence",
       "after": "one six-row sequence",
       "expect": [
-        "cli.cases"
+        "cli.cases",
+        "cli.probe"
       ]
     },
     "lines.range-proof": {
@@ -1443,7 +1460,8 @@
       "before": "four arbitrary machine-sized lengths",
       "after": "a single length",
       "expect": [
-        "cli.cases"
+        "cli.cases",
+        "cli.probe"
       ]
     },
     "lines.proof-control": {
@@ -1459,7 +1477,8 @@
       "before": "both selector orders at the exact limit",
       "after": "one selector order at the exact limit",
       "expect": [
-        "cli.cases"
+        "cli.cases",
+        "cli.probe"
       ]
     },
     "lines.table-control": {
@@ -1486,6 +1505,285 @@
       "expect": [
         "cli.batch"
       ]
+    },
+    "probe.role": {
+      "path": "src/exercise/probe.rs",
+      "before": "let document = names.contains(path);",
+      "after": "let document = false;",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.union": {
+      "path": "src/exercise/probe.rs",
+      "before": "probe.affected.dedup();",
+      "after": "probe.affected.clear();",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.unregistered": {
+      "path": "src/exercise/probe.rs",
+      "before": "source || document,",
+      "after": "true,",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.status": {
+      "path": "src/probe_cli.rs",
+      "before": "*status = u8::from(result.affected.is_empty());",
+      "after": "*status = 0;",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.before": {
+      "path": "src/probe_cli.rs",
+      "before": "/// Text that occurs exactly once",
+      "after": "/// Text that appears anywhere",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.input": {
+      "path": "src/probe_cli.rs",
+      "before": "self.repository.as_deref()",
+      "after": "None",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.broken": {
+      "path": "src/probe_cli.rs",
+      "before": "if result.broken.binary_search(id).is_ok()",
+      "after": "if false",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.fixture": {
+      "path": "tests/probe_cli.rs",
+      "before": "cumulus test\\ncumulus check",
+      "after": "cumulus test\\ncumulus review",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.readme": {
+      "path": "README.md",
+      "before": "--before 'Download the Linux build.'",
+      "after": "--before 'Download for Linux.'",
+      "expect": [
+        "cli.probe"
+      ],
+      "kind": "document"
+    },
+    "probe.quiet": {
+      "path": "README.md",
+      "before": "--after '# Download'",
+      "after": "--after '# Install'",
+      "expect": [
+        "cli.probe"
+      ],
+      "kind": "document"
+    },
+    "probe.format": {
+      "path": "FORMAT.md",
+      "before": "Exit 1 means none would.",
+      "after": "Exit 0 means none would.",
+      "expect": [
+        "cli.probe"
+      ],
+      "kind": "document"
+    },
+    "probe.skill": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Check the expected ID in",
+      "after": "Skip the expected ID in",
+      "expect": [
+        "cli.probe"
+      ],
+      "kind": "document"
+    },
+    "probe.agents": {
+      "path": "AGENTS.md",
+      "before": "Check the expected ID for each command",
+      "after": "Check the first ID for each command",
+      "expect": [
+        "cli.probe"
+      ],
+      "kind": "document"
+    },
+    "probe.unrelated": {
+      "path": "README.md",
+      "before": "## Try an edit without changing a file",
+      "after": "## Try an edit in memory",
+      "expect": [],
+      "kind": "document"
+    },
+    "checks.test": {
+      "path": "AGENTS.md",
+      "before": "\n./cumulus test\n",
+      "after": "\n./cumulus test --bad-option\n",
+      "expect": [
+        "cli.cases",
+        "cli.probe",
+        "project.checks"
+      ],
+      "kind": "document"
+    },
+    "checks.check": {
+      "path": "AGENTS.md",
+      "before": "\n./cumulus check --require-reviews\n",
+      "after": "\n./cumulus check --require-reviews --bad-option\n",
+      "expect": [
+        "project.checks"
+      ],
+      "kind": "document"
+    },
+    "checks.demo": {
+      "path": "AGENTS.md",
+      "before": "\n./cumulus demo\n",
+      "after": "\n./cumulus demo --bad-option\n",
+      "expect": [
+        "project.checks"
+      ],
+      "kind": "document"
+    },
+    "checks.cargo": {
+      "path": "AGENTS.md",
+      "before": "\ncargo test --locked\n",
+      "after": "\ncargo test --locked --bad-option\n",
+      "expect": [
+        "project.checks"
+      ],
+      "kind": "document"
+    },
+    "checks.stress": {
+      "path": "AGENTS.md",
+      "before": "\nCUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases 40 --stress\n",
+      "after": "\nCUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases 40 --stress --bad-option\n",
+      "expect": [
+        "project.checks"
+      ],
+      "kind": "document"
+    },
+    "checks.near": {
+      "path": "AGENTS.md",
+      "before": "Run before a pull request with a current build",
+      "after": "Run before opening a pull request with a current build",
+      "expect": [],
+      "kind": "document"
+    },
+    "checks.workflow": {
+      "path": ".github/workflows/ci.yml",
+      "before": "./cumulus check --require-reviews\n",
+      "after": "./cumulus check\n",
+      "expect": [
+        "project.checks"
+      ],
+      "expectBroken": []
+    },
+    "checks.order": {
+      "path": ".github/workflows/ci.yml",
+      "before": "- name: Check the project and the published example",
+      "after": "- name: Run a different check",
+      "expect": [
+        "project.checks"
+      ],
+      "expectBroken": [
+        "project.checks"
+      ]
+    },
+    "checks.control": {
+      "path": ".github/workflows/ci.yml",
+      "before": "- name: Install the signed release through the action",
+      "after": "- name: Install the published release",
+      "expect": [],
+      "expectBroken": []
+    },
+    "probe.dispatch": {
+      "path": "src/main.rs",
+      "before": "return args.run(&project, cli.json, out, status);",
+      "after": "return Ok(());",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": [
+        "cli.probe"
+      ]
+    },
+    "probe.limit": {
+      "path": "src/exercise/probe.rs",
+      "before": "before.len() as u64 <= MAX_FILE",
+      "after": "before.len() as u64 < MAX_FILE",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.stdin-parser": {
+      "path": "src/probe_cli.rs",
+      "before": "#[serde(deny_unknown_fields)]",
+      "after": "",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.stdin-cap": {
+      "path": "src/probe_cli.rs",
+      "before": "input.take(Self::LIMIT + 1)",
+      "after": "input.take(Self::LIMIT)",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.quote-reason": {
+      "path": "src/exercise/probe.rs",
+      "before": "error.downcast_ref::<QuoteProblem>()",
+      "after": "None",
+      "expect": [
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "probe.stdin": {
+      "path": "FORMAT.md",
+      "before": "Both fields must be strings.",
+      "after": "Both fields must be numbers.",
+      "expect": [
+        "cli.probe"
+      ],
+      "kind": "document"
+    },
+    "probe.private": {
+      "path": "README.md",
+      "before": "probe PATH --stdin --json",
+      "after": "probe PATH --from-file",
+      "expect": [
+        "cli.probe"
+      ],
+      "kind": "document"
+    },
+    "probe.redirect": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "and the destination of a redirect",
+      "after": "except for redirects",
+      "expect": [
+        "cli.probe"
+      ],
+      "kind": "document"
     }
   }
 }

@@ -84,6 +84,26 @@ Pointers use [RFC 6901 JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901.html
 
 Cumulus 0.7 and later accept `"pointer":""`, the [root JSON pointer](https://www.rfc-editor.org/rfc/rfc6901#section-5). For a source this selects the complete JSON value, including the length and order of an array. For a quote the root must be a string. The pointer `"/"` selects an object member whose name is empty. Omit the selector to compare file text. Earlier versions reject the empty pointer.
 
+## Probe a proposed edit
+
+<!-- claim[cli.probe] -->
+In Cumulus 0.10 or later, run `cumulus probe PATH --before TEXT --after TEXT` from the repository root. Supply a registered path and one literal edit. For a source in another checkout, add `--in NAME --repo NAME=PATH`.
+
+<!-- watch[cli.probe] -->
+For a multiline edit or text that should stay out of process arguments, run `cumulus probe PATH --stdin --json`. Send one JSON object on standard input, for example `{"before":"Run the tool.\nSave the report.","after":"Save the report."}`. Both fields must be strings. The object, including whitespace, must fit in 8 MiB. Unknown fields, duplicate keys, trailing values, or combining `--stdin` with either text flag cause an error. The path and claim IDs can appear in output. Keep private text out of shell history and logs.
+
+<!-- watch[cli.probe] -->
+The probe uses the [case rules](#exercise-a-source-selector) for matching, line endings, and input limits. The old text must occur once, including overlaps. Use neighboring text to distinguish repeated commands. An empty replacement deletes the match. Use `--before=--flag` for a value that starts with a hyphen. Keep secrets out of command arguments and shell history.
+
+<!-- watch[cli.probe] -->
+Cumulus checks both roles of a local file. A `source` result includes dependents. A `broken` result marks a claim whose own selector failed after the edit. A `document` result means a passage changed for that claim or a prerequisite. A claim can appear in both roles. The probe writes no files and needs neither a case file nor previous reviews.
+
+<!-- watch[cli.probe] -->
+With `--json` the fields are `path`, `repository` (null for local paths), `source`, `document`, `broken`, and `affected`. The last four hold sorted, unique claim IDs. For `source` and `document`, null means the path has no such role and an empty list means the role was checked and reached no claim. The `affected` list combines both roles.
+
+<!-- watch[cli.probe] -->
+Exit 0 means at least one claim would reopen. Exit 1 means none would. Exit 2 means the probe could not run, for example because the path is unregistered or the edit is ambiguous. If a required quote disappears or becomes ambiguous, the diagnostic names its file and claim. Compare the IDs to the intended reviews before saving a case. An unrelated hit can hide a missing watch.
+
 ## Exercise a source selector
 
 With Cumulus 0.6 or later, `cumulus test` reads the optional file `cumulus.tests.json`. See the [two source cases](README.md#test-what-the-selector-catches). The root has exactly two fields, integer `version` (1) and a nonempty object `cases`. Each key follows the claim ID grammar. Each value is an object.
@@ -172,6 +192,7 @@ Use `record` for a single decision about the files at invocation. Use `prepare` 
 | `candidates --uncovered` | Term matches outside the full lines in that claim's selected passages |
 | `affected --since REF` | Changed inputs and dependents, plus unresolved reviews and failures |
 | `affected --since REF --changes-only` | Changed source selections and every claim that depends on them |
+| `probe PATH --before TEXT --after TEXT` | Claims affected by a proposed edit, grouped by file role |
 | `test` | Cases whose affected or broken claim IDs differ from the expected sets |
 | `check` | Broken checks and pending reviews |
 | `check --since REF` | Also require support on each directly or transitively changed claim |

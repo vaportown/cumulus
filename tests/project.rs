@@ -703,6 +703,30 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         );
         String::from_utf8(output.stdout).unwrap()
     };
+    let probes: Vec<_> = blocks("sh")
+        .into_iter()
+        .filter(|block| block.starts_with("cumulus probe "))
+        .collect();
+    assert_eq!(probes.len(), 2);
+    for (block, code, expected) in [
+        (probes[0], 0, "document  cli.platforms"),
+        (probes[1], 1, "No claim would reopen for this edit."),
+    ] {
+        let (before, after) = block
+            .trim()
+            .strip_prefix("cumulus probe install.md --before '")
+            .unwrap()
+            .strip_suffix('\'')
+            .unwrap()
+            .split_once("' --after '")
+            .unwrap();
+        let args = ["probe", "install.md", "--before", before, "--after", after];
+        assert_eq!(cli(root, &args, code).trim(), expected);
+        assert_eq!(
+            fs::read_to_string(root.join("install.md")).unwrap(),
+            markdown[1]
+        );
+    }
     fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
     assert_eq!(cli(root, &["test"], 0).trim(), "2 of 2 cases passed");
     let mut suite: Value = serde_json::from_str(examples[2]).unwrap();

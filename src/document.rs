@@ -28,6 +28,17 @@ pub enum Anchor {
     },
 }
 
+// This diagnostic contains only information from the registry. A probe may
+// show it even when the proposed document contains private replacement text.
+#[derive(Debug)]
+pub(crate) struct QuoteProblem(String);
+
+impl std::fmt::Display for QuoteProblem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
 impl Anchor {
     pub fn kind(&self) -> &'static str {
         match self {
@@ -193,7 +204,9 @@ impl Document {
                 let first = t.quote.chars().next().unwrap().len_utf8();
                 !text[i + first..].contains(&t.quote)
             })
-            .with_context(|| format!("{}: {id} quote missing or ambiguous", t.path))?;
+            .with_context(|| {
+                QuoteProblem(format!("{}: {id} quote missing or ambiguous", t.path))
+            })?;
         Ok(line.unwrap_or_else(|| self.starts.partition_point(|offset| *offset <= position)))
     }
 

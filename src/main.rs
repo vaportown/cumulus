@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod cli_properties;
+mod probe_cli;
 mod reference_cli;
 
 use anyhow::{Result, ensure};
@@ -68,6 +69,8 @@ struct ReportView {
 enum Command {
     /// Replay the removal of a Linux build in memory
     Demo,
+    /// Try one literal edit in memory. Exit 1 if it would reopen no claims.
+    Probe(probe_cli::ProbeArgs),
     /// Replay source and document edits from cumulus.tests.json and check the exact affected claims
     Test,
     /// Check sources, passages, and evidence. Exit 1 for pending work.
@@ -291,6 +294,9 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
     for (name, path) in bindings {
         project.bind(name, path)?;
     }
+    if let Probe(args) = &cli.command {
+        return args.run(&project, cli.json, out, status);
+    }
     if matches!(cli.command, Test) {
         let rows = project.test_cases()?;
         let failed = rows.iter().filter(|row| !row.passed).count();
@@ -440,7 +446,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             }
             report(out, &pending, cli.json, *view)?;
         }
-        Demo | RecordBatch | Test | References(_) => unreachable!(),
+        Demo | RecordBatch | Test | Probe(_) | References(_) => unreachable!(),
     }
     Ok(())
 }
