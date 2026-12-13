@@ -12,6 +12,7 @@ mod history;
 mod json;
 mod literal;
 mod policy;
+mod reference;
 mod registry;
 mod search;
 mod source;
@@ -37,6 +38,7 @@ pub use document::{Anchor, Occurrence};
 pub use exercise::{CaseKind, CaseResult};
 pub use history::read_revision;
 pub use policy::{Assessment, Status};
+pub use reference::{Citation, ReferenceImpact, ReferenceMode, References};
 pub use registry::{QuoteContext, Review};
 pub use search::Hit;
 

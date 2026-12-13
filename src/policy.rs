@@ -281,9 +281,41 @@ pub(crate) fn valid_pointer(bytes: &[u8]) -> bool {
     !escaped
 }
 
+// RFC 3986 section 3.5 separates a fragment with a literal '#'. Never
+// decode the input or collapse distinct fragment-only references to "".
+pub(crate) fn reference_key(url: &[u8], exact: bool) -> &[u8] {
+    if !exact && url.first() != Some(&b'#') {
+        for (i, &byte) in url.iter().enumerate() {
+            if byte == b'#' {
+                return &url[..i];
+            }
+        }
+    }
+    url
+}
+
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    #[kani::unwind(14)]
+    fn references_drop_only_a_named_resources_fragment() {
+        let bytes: [u8; 12] = kani::any();
+        let size: usize = kani::any();
+        kani::assume(size <= bytes.len());
+        let exact: bool = kani::any();
+        let input = &bytes[..size];
+        let key = reference_key(input, exact);
+        assert!(input.starts_with(key));
+        assert_eq!(key.is_empty(), input.is_empty());
+        if exact || input.first() == Some(&b'#') {
+            assert_eq!(input, key);
+        } else {
+            assert!(!key.contains(&b'#'));
+            assert!(key.len() == size || input[key.len()] == b'#');
+        }
+    }
 
     #[kani::proof]
     #[kani::unwind(10)]

@@ -1,6 +1,6 @@
 # Cumulus
 
-Find the passages a code change puts in doubt. Cumulus follows a file, a JSON field, or a literal string to the docs, examples, and scripts that depend on it.
+Find the passages to review when code or an outside reference changes. Cumulus follows a file, a JSON field, or a literal string to the docs, examples, and scripts that depend on it.
 
 ```sh
 brew install vaportown/tap/cumulus
@@ -144,6 +144,7 @@ Run `cumulus test`. Expect `4 of 4 cases passed`. Delete the marker above the do
 
 | Question | Command |
 | --- | --- |
+| Which guides depend on a vendor page? | `cumulus references URL --summary` |
 | Which edits reach the wrong claims? | `cumulus test` |
 | Are any checks broken or reviews due? | `cumulus check` |
 | Which sources changed, and what else needs review? | `cumulus affected --since origin/main --summary` |
@@ -232,6 +233,31 @@ cumulus affected --repo cli=../cli --in cli --since origin/main --changes-only -
 A removed flag shows up even if the watch fails. A review due on an unrelated page stays in `cumulus check`. Keep the full check in CI. If the JSON you compare is malformed at the base revision, the command can exit 2 even when the current pointer is missing. Inspect the base file before trusting the comparison.
 
 The revision and working files come from `../cli`. Cumulus never fetches a revision or visits a URL. For a service or outside reference, save a permitted snapshot and document how to refresh it, or set a review interval.
+
+### Start with a release notice
+
+A vendor changes its downloads page. Both guides quote the list you saved last week. Searching for the vendor URL misses both passages because neither guide prints it.
+
+With Cumulus 0.8 or later, put the URL on the source. In the four-file example, replace the entry in `sources` with this object.
+
+```json
+{"path":"platforms.json","pointer":"/os","url":"https://example.org/downloads#linux"}
+```
+
+```sh
+cumulus references 'https://example.org/downloads' --summary
+```
+
+```text
+cli.platforms  occurrences=2
+  sources[0]  https://example.org/downloads#linux  platforms.json
+```
+
+Omit `--summary` to read the passages and review procedure. Add `--exact` when the notice applies only to a named fragment. A claim that relies on another claim lists that parent under `via`. A claim reached twice appears once.
+
+The lookup works offline. Visit the primary source, compare the saved list, and update the evidence before recording a decision. A URL match alone says nothing about whether Linux support changed.
+
+For many notices, run `cumulus references --graph --json` once. Process the rows in order. Keep a row if a URL in `direct` matches or an ID in `via` was kept. The [report format](FORMAT.md#trace-outside-references) describes matching, output fields, and exit codes.
 
 ### Find the selector that changed
 

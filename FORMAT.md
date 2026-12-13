@@ -67,7 +67,7 @@ Changing the context setting invalidates the review and the passage key even if 
 
 ## Select source values
 
-Each source has a `path`. To bind a different checkout, add a `repository` ID and pass `--repo NAME=PATH` on every command. The optional `url` records where a local snapshot came from. Cumulus never fetches it.
+Each source has a `path`. To bind a different checkout, add a `repository` ID and pass `--repo NAME=PATH` to commands that read its files. The optional `url` names the external reference for the local evidence. Cumulus never fetches it.
 
 | Selector | What the check reads |
 | --- | --- |
@@ -157,6 +157,9 @@ Use `record` for a single decision about the files at invocation. Use `prepare` 
 | Command | Result |
 | --- | --- |
 | `scan` | All claims in dependency order |
+| `references` | Source URLs grouped by direct claim, in dependency order |
+| `references URL` | Matching citations, dependent claims, passages, and review instructions |
+| `references --graph` | Every claim reachable from any cited URL, with its immediate links |
 | `explain ID` | One statement, its passages, and the procedure |
 | `find TEXT` | Case-insensitive matches in all documents |
 | `candidates` | Term matches outside that claim's selected starting lines |
@@ -175,6 +178,20 @@ Both comparisons read local Git objects and working files in one checkout. `--in
 With `--changes-only` (Cumulus 0.5 or later), a selector that starts or stops matching counts as a change. A missing file, a missing pointer, and a present JSON null are distinct. Two values that both violate `equals` count as a change if the values differ. A selector that returns the same failure on both sides stays out of this report. Reading an invalid document or revision can stop the comparison. Use `check` for unresolved failures, deadlines, and reviews invalidated by edits to passages. In Rust, `Analysis::changes()` iterates over the same claims in dependency order, including changes with current support.
 
 Use `--json` for structured reports. `--summary` on `scan`, `affected`, and `check` replaces passages with an occurrence count. `check` exits 1 when a claim fails or needs review. Invalid input, broken document quotes, and Git failures exit 2. Successful reports exit 0 even when they list work.
+
+### Trace outside references
+
+Use `cumulus references` in Cumulus 0.8 or later to list the URLs in `sources`. The inventory reads only `cumulus.json`. A URL in a guide, statement, or review note does not register a citation.
+
+Use `cumulus references URL` to follow a notice through the claim graph. The default compares the exact spelling before the first literal `#` on each side. This follows the [fragment separator in RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-3.5). Case, trailing slashes, query strings, and `%23` count. There is no decoding, redirect handling, or base URI resolution. A reference starting with `#` requires a complete match. Use `--exact` to require a complete match for every reference.
+
+The JSON inventory has one row per citing claim. Each row has an `id` and a `direct` array in source order. Each entry contains the zero-based `index` in `sources`, the original `url`, the project-relative `path`, and `repository` when specified. Keep credentials and private query parameters out of URLs.
+
+A URL query returns matching entries in `direct`, immediate affected parent IDs in `via`, and the `statement`, `review` instruction, and `occurrences`. A dependency can have no passage. A row can have both a citation and an affected parent. Each ID appears once, after its parents. With `--summary` the last three fields become `occurrenceCount`. Use `--json` for structured output.
+
+Use `cumulus references --graph --json` to export the union of these reports in one pass. For each notice, filter each row's `direct` entries by URL and its `via` IDs by the rows retained so far. Keep rows with either list nonempty. The graph omits claims with no path from a citation. Rebuild the export when the registry or documents change.
+
+Both lookups read registered documents when a citation matches. They skip source checkouts and review files. They return leads without a status or verdict. A URL with no hits exits 1 and prints `[]` in JSON. An empty inventory or graph exits 0. Input errors exit 2. Use `cumulus check` for a review gate.
 
 ### Identify changed and broken sources
 
