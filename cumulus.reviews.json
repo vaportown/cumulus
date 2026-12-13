@@ -2,32 +2,38 @@
   "cli.batch": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The batch tests changed a selected passage, a source, and a prior map independently. Each stale submission exited 2 without output. An omitted pending middle claim blocked support for its descendant. Kani verified the three-claim case.",
-    "fingerprint": "473c4ea60dfc037516af90107ed19044dd4a1c178a54010e6ffa4d1c828981e6"
+    "evidence": "The Rust batch tests rejected stale source, passage, and review inputs. A generated graph checked approval order and the missing middle dependency. The nine Kani proofs included the pending-ancestor property. Registry validation rejects a dependency that would shadow a source digest.",
+    "fingerprint": "6c6935d2d61c91b75dc7924be07d6e205737bcafe3ea6972794accb909ae9ca6"
+  },
+  "cli.cases": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "The README replay caught a missing pointer and a pointer to the wrong field. Independent snapshots matched the edit runner on 192 generated graphs. Six CLI tests covered alias isolation, ambiguity, partial results, failed selectors, and invalid input. The 90 website cases included ten quiet controls. Kani passed the span proof and the four-claim reachability proof.",
+    "fingerprint": "6dd5b23c0d3169a5205ccc592f20bd534393e8d15ee4b8bd4e1f8982f07abeff"
   },
   "cli.demo": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The native demo reported cli.platforms after removing Linux, with README.md line 2 and install.md line 4. The README integration test reproduced the two passages and kept a color change quiet.",
-    "fingerprint": "d320ac126baa537d46d0960a6fe005e22f842ed2094a4fd97faddfdea3c82414"
+    "evidence": "The demo reported the Linux claim at README.md line 2 and install.md line 4. Replacing the release list on both sides of the comparison bypassed the original filename watch. The function range caught that edit and ignored the preceding comment.",
+    "fingerprint": "7d58bd6df77b3cc8098a6050ef361422e5acfff0b7e7d3071e0ab17142125df3"
   },
   "cli.discovery": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The CLI tests and coverage properties kept neighboring examples searchable, coalesced overlapping paragraph spans, and retained the other caption on the same JSON line. The site scan kept 600 lower-priority groups in view.",
-    "fingerprint": "a9c59cb1a6ee0eb909962cdbfe0c09716eb8d1b43a867154edf511e2e052a472"
+    "evidence": "The uncovered-line property preserved neighboring examples and joined overlapping spans. The integration tests kept an unmarked caption searchable beside its marked speech. The frozen reference suite passed 204 command comparisons.",
+    "fingerprint": "f8fd79a1f85431cd56515664f1082f54d712a7676b3263524db1714fd1e95a3a"
   },
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The reviewed setup action installs Cumulus 0.5.0. The Git chain test required separate approvals for each dependent. The strict project check rejected missing reviews. An invalid base for a missing JSON pointer stopped check --since with exit 2 and no report.",
-    "fingerprint": "e4056e83310fb32df6b225026879340adbe6f00b526353a2b724453026a00851"
+    "evidence": "In the Git comparison, an approved ancestor left its unreviewed dependents pending. The strict command rejected absent reviews and kept its failure code on a closed pipe. The suite exercises selector coverage independently from approval and expiry.",
+    "fingerprint": "301a1a1531e421c5701f17b1f740137caeec64e226f49205882c740ef75ff7c4"
   },
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Compared Browser 0.9.1 to 0.9.2 with the signed CLI. The filter reported two claims across 116 published occurrences. Both affected modes exited 2 with empty stdout for malformed base JSON and a missing current pointer. The Vapor replay caught the forge change and ignored copyright and enum order.",
-    "fingerprint": "95310cfa9d7c3789fbcd4751d8a6fa00c692725ad850ac21571b143ac4ede1da"
+    "evidence": "The Vapor history replay stayed quiet on the copyright and order controls and caught added forge support. The generated snapshot comparisons and selected changes test retained broken pointers and depended only on reachable changes. The 0.7.24 to 0.7.25 site comparison reached twelve claims, including dispatch and landing.",
+    "fingerprint": "135bd697dc89e3cc4d0b1d81554db3acc406027f9b9b9815722b39d245df4242"
   },
   "cli.literals": {
     "assessment": "supported",
@@ -38,8 +44,8 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The scene fixture kept distinct keys for speech and captions after timing edits. The generated passage tests preserved keys on a move and unrelated bullet edits. Changing a qualifier in the selected line invalidated the review and changed its key.",
-    "fingerprint": "2b31f040d6ff9f6013d5458b3c7c8ac3a760173824a902f5b259456f2570279d"
+    "evidence": "The scene fixture kept timing edits separate from speech and caption text. Line context preserved moved rows, ignored edits to adjacent bullets, and caught changed conditions on the same row. The bounded proof checked the context of every span in up to six lines.",
+    "fingerprint": "a327c88d1d84668383355f9900b8a40265b8e0240a94bb888de08709c0e49f76"
   },
   "cli.setup": {
     "assessment": "supported",

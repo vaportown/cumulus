@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "cases": {
+    "demo.drop-control": {
+      "path": "src/lib.rs",
+      "before": "{\"os\":[\"macOS\",\"Linux\"]}",
+      "after": "{\"os\":[\"macOS\"]}",
+      "expect": [
+        "cli.demo"
+      ]
+    },
+    "demo.unrelated-comment": {
+      "path": "src/lib.rs",
+      "before": "entirely in memory.",
+      "after": "from an in-memory release.",
+      "expect": []
+    },
+    "impact.break-dependency": {
+      "path": "src/policy.rs",
+      "before": "self.changed |= parent.affected;",
+      "after": "self.changed = false;",
+      "expect": [
+        "cli.impact",
+        "cli.evidence",
+        "cli.batch",
+        "cli.passages"
+      ]
+    },
+    "cases.weaken-comparison": {
+      "path": "src/exercise.rs",
+      "before": "passed: affected == case.expect,",
+      "after": "passed: affected.len() == case.expect.len(),",
+      "expect": [
+        "cli.cases"
+      ]
+    },
+    "cases.skip-parent": {
+      "path": "src/policy.rs",
+      "before": "changed[index] |= changed[parent];",
+      "after": "changed[index] = false;",
+      "expect": [
+        "cli.cases",
+        "cli.passages"
+      ]
+    },
+    "cases.closed-reader": {
+      "path": "src/main.rs",
+      "before": "if failed != 0 {",
+      "after": "if failed == 0 {",
+      "expect": [
+        "cli.cases"
+      ]
+    },
+    "impact.skip-change": {
+      "path": "src/lib.rs",
+      "before": "impact.changed |= projection.changed;",
+      "after": "impact.changed = false;",
+      "expect": [
+        "cli.impact"
+      ]
+    },
+    "impact.unrelated-error": {
+      "path": "src/lib.rs",
+      "before": "add cumulus.json in this directory",
+      "after": "create cumulus.json here",
+      "expect": []
+    },
+    "source.null-is-missing": {
+      "path": "src/source.rs",
+      "before": "hash.raw(\"\\0cumulus/v1/missing-pointer\");",
+      "after": "hash.raw(\"null\");",
+      "expect": [
+        "cli.cases",
+        "cli.impact"
+      ]
+    }
+  }
+}

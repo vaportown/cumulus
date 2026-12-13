@@ -82,6 +82,34 @@ Choose one of `contains`, `line`, `range`, or `pointer`. Write line selectors an
 
 Pointers use nonempty [RFC 6901 JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901.html) strings. Escape slash as `~1` and tilde as `~0`. Arrays take zero-based decimal indexes without leading zeros. A missing field differs from a JSON null. Comparisons preserve types and array order, ignore object key order, and distinguish integers from floating-point numbers. Decimal fractions use binary64. Use strings when an exact decimal spelling matters.
 
+## Exercise a source selector
+
+With Cumulus 0.6 or later, `cumulus test` reads the optional file `cumulus.tests.json`. See the [two runnable cases](README.md#test-what-the-selector-catches). The root has exactly two fields, integer `version` (1) and a nonempty object `cases`. Each key follows the claim ID grammar. Each value is an object.
+
+| Field | Meaning |
+| --- | --- |
+| `path` | Exact registered source path |
+| `repository` | Registered alias for an external source. Omit for a local source |
+| `before` | Nonempty literal string found exactly once, counting overlaps |
+| `after` | Literal replacement string. Use `""` to delete the match |
+| `expect` | Array of distinct claim IDs including all affected dependents. Use `[]` for a control |
+
+Run `cumulus test --repo cli=../cli` for cases with `"repository":"cli"`. Only targets used by cases require bindings. No shell, network, or Git command runs. The runner normalizes CRLF and CR to LF in the source and both strings, then applies one edit per case to the original text. It reads each tested file once. Changes to other files while the suite runs can affect later cases on those files.
+
+Every selector on the addressed source must pass before the edit. Cumulus compares selected values with the same rules as `affected --changes-only`. A removed line or missing pointer counts as a change. An edit that breaks JSON syntax for a pointer makes the case invalid. A whole-file watch can track files of any UTF-8 text format.
+
+`cumulus test --json` returns an array in case ID order. Each row has `id`, `path`, `repository` when supplied, sorted claim lists `expect` and `affected`, and a Boolean `passed`. The library exposes the same rows through `Project::test_sources()`. A single shared selector can affect many claims. A claim with multiple passages appears once.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Every result matches its expectation |
+| 1 | At least one expected claim is missing or an extra claim appeared |
+| 2 | Invalid input or an unreadable source. The runner discards partial results |
+
+An unknown field, explicit null, duplicate key, unknown claim, broken baseline, missing or ambiguous match, or identical replacement invalidates the suite. The 8 MiB file limit also applies to edited text. Cases share a 128 MiB budget for file content and reported hits, a 2 GiB work budget, and a million decoded source JSON values.
+
+Case definitions do not enter review fingerprints unless a claim selects the suite file itself. Run `cumulus check --require-reviews` separately for missing passages, failed assertions on other sources, and expired evidence. Test coverage depends on which changes the author thought to model.
+
 ## Keep review evidence
 
 ```sh
@@ -123,6 +151,7 @@ Use `record` for a single decision about the files at invocation. Use `prepare` 
 | `candidates --uncovered` | Term matches outside the full lines in that claim's selected passages |
 | `affected --since REF` | Changed inputs and dependents, plus unresolved reviews and failures |
 | `affected --since REF --changes-only` | Changed source selections and every claim that depends on them |
+| `test` | Source cases whose affected claim IDs differ from the expected set |
 | `check` | Broken checks and pending reviews |
 | `check --since REF` | Also require support on each directly or transitively changed claim |
 | `check --require-reviews` | Require support on every claim, even after deletion of the review file |

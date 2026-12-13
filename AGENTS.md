@@ -4,6 +4,8 @@ Cumulus is a stable Rust library and CLI. Keep the released executable offline a
 
 Read [the maintenance skill](skills/maintain-content/SKILL.md) for changes to claims or evidence. Use `./cumulus affected --since origin/main --summary` and `./cumulus candidates` to find passages to verify. To isolate a revision, add `--changes-only` to the historical report. Keep the full CI check. Test the README examples, including their controls. Record missed passages and unnecessary reviews alongside fixes.
 
+When changing a selector, keep an example of the edit it should catch and a nearby control in `cumulus.tests.json`. Run `./cumulus test` before and after the change. Test the affected passages separately.
+
 Run before a pull request with a current build of the native binary.
 
 ```sh
@@ -14,6 +16,7 @@ cargo test --locked
 CUMULUS_BIN=target/debug/cumulus python3 tests/test_cli.py
 CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases 40 --stress
 ./cumulus check --require-reviews
+./cumulus test
 ./cumulus demo
 ```
 

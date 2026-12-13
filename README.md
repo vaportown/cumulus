@@ -73,6 +73,40 @@ The pointer limits the comparison to the operating systems. The search terms fin
 
 If a search keeps pointing at lines in a paragraph you already track, use `cumulus candidates --uncovered` with Cumulus 0.4 or later. It skips the whole selected passage for that claim. In a video script, a JSON pointer can cover the narration and leave a caption on the same line untracked. The search keeps that line visible.
 
+## Test what the selector catches
+
+Would a Linux removal reach both guides? Would a color edit waste a review? With Cumulus 0.6 or later, save these two cases beside the original four files as `cumulus.tests.json`. Use the original `platforms.json` with both operating systems and the color blue.
+
+```json
+{
+  "version": 1,
+  "cases": {
+    "drop-linux": {
+      "path": "platforms.json",
+      "before": ",\"Linux\"",
+      "after": "",
+      "expect": ["cli.platforms"]
+    },
+    "recolor": {
+      "path": "platforms.json",
+      "before": "blue",
+      "after": "green",
+      "expect": []
+    }
+  }
+}
+```
+
+```sh
+cumulus test
+```
+
+Expect `2 of 2 cases passed`. Each case starts from the file on disk and edits a private copy in memory. The two passages share one claim ID, so `drop-linux` expects one result. Run `cumulus explain cli.platforms` to check that both passages are attached.
+
+Try removing `, "pointer": "/os"` from the source in `cumulus.json`. The whole file becomes evidence. The color case reports `unexpected cli.platforms`. Restore the pointer and try `"/color"`. The Linux case reports `missed cli.platforms`. Put `"/os"` back and keep both tests in CI.
+
+When the product changes, check the source and update the example edit with it. A test whose old text disappeared stops with an error. See [source cases](FORMAT.md#exercise-a-source-selector) for dependency chains and cross-repository examples.
+
 ## Decide what should block a change
 
 | Question | Command |

@@ -27,6 +27,8 @@ struct Cli {
 enum Command {
     /// Replay the removal of a Linux build in memory
     Demo,
+    /// Replay source edits from cumulus.tests.json and check the exact affected claims
+    Test,
     /// Check sources, passages, and evidence. Exit 1 for pending work.
     Check {
         /// Require a current supporting review for every claim
@@ -212,6 +214,40 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             .context("use --repo NAME=PATH once per repository")?;
         project.bind(name, path)?;
     }
+    if matches!(cli.command, Test) {
+        let rows = project.test_sources()?;
+        let failed = rows.iter().filter(|row| !row.passed).count();
+        if failed != 0 {
+            *status = 1;
+        }
+        if cli.json {
+            return json(out, &rows);
+        }
+        for row in rows.iter().filter(|row| !row.passed) {
+            let location = match &row.repository {
+                Some(name) => format!("{name}/{}", row.path),
+                None => row.path.clone(),
+            };
+            writeln!(out, "{}  {}", row.id, safe(&location))?;
+            for id in &row.expect {
+                if row.affected.binary_search(id).is_err() {
+                    writeln!(out, "  missed {id}")?;
+                }
+            }
+            for id in &row.affected {
+                if row.expect.binary_search(id).is_err() {
+                    writeln!(out, "  unexpected {id}")?;
+                }
+            }
+        }
+        writeln!(
+            out,
+            "{} of {} cases passed",
+            rows.len() - failed,
+            rows.len()
+        )?;
+        return Ok(());
+    }
     if matches!(cli.command, RecordBatch) {
         ensure!(!cli.json, "record-batch emits JSON by default");
         let batch = cumulus::ReviewBatch::read(io::stdin().lock())?;
@@ -317,7 +353,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             }
             report(out, &pending, cli.json, *summary)?;
         }
-        Demo | RecordBatch => unreachable!(),
+        Demo | RecordBatch | Test => unreachable!(),
     }
     Ok(())
 }

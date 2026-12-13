@@ -23,6 +23,12 @@ Keep paragraph context if another sentence can qualify the claim. For an indepen
 
 Use `equals` for a specific JSON value, `line` for a complete literal line, `range` for text between two unique lines, or a JSON pointer for a value that can change. A substring can survive in a comment. Test the selection against one breaking change and one harmless change in disposable files. Add a regression for each false alarm or miss.
 
+## Test the selector
+
+With Cumulus 0.6 or later, write two cases in `cumulus.tests.json` for a risky change. Pick a specific edit to the implementation and an adjacent edit that should leave the claim alone. Predict the exact IDs before running `cumulus test --json`. Include claims that rely on other claims. If the test misses a change, trace the call to the code that makes the decision. If an extra ID appears, inspect that claim before narrowing its selector. Keep both cases.
+
+Check the passages separately with `cumulus explain ID`. One case can pass even when one of two guides has lost its marker. If the edit no longer matches, read the new source and choose an equivalent edit. A passing suite cannot establish that the claim is true.
+
 ## Record the decision
 
 For a review that spans edits, start with `cumulus prepare > decisions.json` in Cumulus 0.4 or later. Inspect the sources and passages before filling in `assessment` and `evidence`. Remove any IDs you did not assess. Preserve the base and fingerprints. Run `cumulus record-batch < decisions.json > review.next.json`. If the batch fails, inspect the new inputs and prepare fresh decisions. Never copy a verdict onto a new fingerprint without checking the change.

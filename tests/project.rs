@@ -606,6 +606,19 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         );
         String::from_utf8(output.stdout).unwrap()
     };
+    fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
+    assert_eq!(cli(root, &["test"], 0).trim(), "2 of 2 cases passed");
+    let mut registry: Value = serde_json::from_str(examples[1]).unwrap();
+    let source = &mut registry["claims"]["cli.platforms"]["sources"][0];
+    source.as_object_mut().unwrap().remove("pointer");
+    fs::write(root.join("cumulus.json"), registry.to_string()).unwrap();
+    let output = cli(root, &["test"], 1);
+    assert!(output.contains("unexpected cli.platforms") && !output.contains("missed"));
+    registry["claims"]["cli.platforms"]["sources"][0]["pointer"] = json!("/color");
+    fs::write(root.join("cumulus.json"), registry.to_string()).unwrap();
+    let output = cli(root, &["test"], 1);
+    assert!(output.contains("unexpected cli.platforms") && output.contains("missed cli.platforms"));
+    fs::write(root.join("cumulus.json"), examples[1]).unwrap();
     let mut release: Value = serde_json::from_str(examples[0]).unwrap();
     release["color"] = json!("green");
     fs::write(root.join("platforms.json"), release.to_string()).unwrap();

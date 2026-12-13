@@ -12,7 +12,9 @@ use time::{Date, macros::format_description};
 
 // In v1 optional means omitted. An explicit null must never turn a selector
 // into a whole-file watch or remove a review deadline.
-fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(de: D) -> Result<Option<T>, D::Error> {
+pub(crate) fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    de: D,
+) -> Result<Option<T>, D::Error> {
     T::deserialize(de).map(Some)
 }
 
@@ -350,6 +352,15 @@ impl Registry {
                             .as_ref()
                             .is_none_or(|s| !crate::trim(s).is_empty()),
                     "{id}: target needs a unique quote and nonempty scene label"
+                );
+            }
+            if !c.depends_on.is_empty() {
+                let keys: HashSet<_> = c.sources.iter().map(|s| s.key.as_str()).collect();
+                ensure!(
+                    c.depends_on
+                        .iter()
+                        .all(|parent| !keys.contains(parent.as_str())),
+                    "{id}: dependency collides with a source digest"
                 );
             }
             graph.insert(id.clone(), c.depends_on.clone());
