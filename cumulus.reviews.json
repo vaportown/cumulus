@@ -86,7 +86,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "GitHub signed tag 5d151ad for v0.10.1 at 3c78e85. Both the four executables and SHA256SUMS matched the signed digests. The action returned the commit, tag, and version. The installed Mac binary matched the release byte for byte. It rehearsed the restriction and the quiet heading without a write, passed four README edits, and caught restrict-download alone after removal of its marker. The offline setup rejection suite passed. The README action example stays at 0.10.0 until this manifest has an action commit.",
+    "evidence": "The signed GitHub release attestation identifies tag object 5d151ad for v0.10.1 at 3c78e85. All four executables and SHA256SUMS matched the signed digests. The action returned the commit, tag, and version. The installed Mac binary matched the release byte for byte. Both README probes left the files unchanged. All four cases passed. Removing the download marker failed only restrict-download. The offline setup rejection suite passed. The README uses 0.10.0 until the action has a commit for this release.",
     "fingerprint": "ad68ccdcc167fbde8e6de64accc5415f78a60b3801857013c2a78f44665ae0b1"
   },
   "project.checks": {
