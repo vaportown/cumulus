@@ -25,8 +25,8 @@
   },
   "cli.setup": {
     "assessment": "supported",
-    "date": "2026-12-12",
-    "evidence": "Action b698067 installed the signed v0.2.0 binary from fcc44b50 on Linux and Apple silicon. The manifest matches all five signed digests. The installer refused altered bytes. The README workflow passed actionlint, and the example flagged both passages in a depth-two test merge.",
-    "fingerprint": "640e734308f34f9a2a666138b1fa0389f583aa7de53be4abaedce44ae3140023"
+    "date": "2026-12-13",
+    "evidence": "The verified v0.3.0 release resolves to b5d42be. The manifest matches all five attested asset digests. Running the action in a temporary Apple silicon runner produced the attested executable and the expected commit, tag, and version. It passed the demo and both Vapor and Trail checks. The installer rejected altered downloads. The README workflow pins the prior signed release.",
+    "fingerprint": "f92452c73a1bd07c75c5540798567531e7d7043932d5caf57a2621771f985dc7"
   }
 }
