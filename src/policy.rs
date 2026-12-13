@@ -113,6 +113,12 @@ pub(crate) fn admit(verdict: Assessment, matches: bool, status: Status) -> Admis
     }
 }
 
+/// A byte key and its preceding bytes identify one exact phrase. The
+/// split can cut through a UTF-8 character. Neither half is decoded.
+pub(crate) fn search_parts(word: &[u8], key_bytes: usize) -> (&[u8], &[u8]) {
+    word.split_at(word.len().saturating_sub(key_bytes))
+}
+
 /// Complete a partial literal search. A hit covers only its own group.
 /// If the index was interrupted, the caller passes every term again.
 pub(crate) fn finish_matches<T: Copy, E>(
@@ -274,6 +280,27 @@ pub(crate) fn valid_pointer(bytes: &[u8]) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    #[kani::unwind(10)]
+    fn split_keys_match_exactly_the_full_phrase() {
+        // All byte values, including invalid UTF-8. Consider every possible
+        // end position and both shorter and longer keys than the phrase.
+        let line: [u8; 8] = kani::any();
+        let word: [u8; 6] = kani::any();
+        let end: usize = kani::any();
+        let size: usize = kani::any();
+        let width: usize = kani::any();
+        kani::assume(end <= line.len());
+        kani::assume(size > 0 && size <= word.len());
+        kani::assume(width > 0 && width <= word.len() + 1);
+        let word = &word[..size];
+        let (prefix, key) = search_parts(word, width);
+        assert!(!key.is_empty() && key.len() <= width);
+        let candidate = line[..end].ends_with(key);
+        let matched = candidate && line[..end - key.len()].ends_with(prefix);
+        assert_eq!(matched, line[..end].ends_with(word));
+    }
 
     #[kani::proof]
     #[kani::unwind(6)]
