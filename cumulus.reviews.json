@@ -56,7 +56,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Installed 0.6.0 with the locked Cargo command and the verified Apple silicon download into separate temporary prefixes. Both ran the demo and nine source cases. Commit 7baa4ac7 installed an identical binary and reported tag v0.6.0 and source 9a8c2ee0. The workflow test compared the three release tags.",
-    "fingerprint": "d4ae861ed8c12106eebe1a7afd5a9bf0e86675b4f8c4292b4fab44bb01d1b5e2"
+    "evidence": "The 0.6.1 manifest matches the GitHub release attestation for tag object c1494e5 and source d29ee20. Checked all five asset digests. A temporary runner reported the matching commit, tag, and version. The installed executable matched the verified Apple silicon asset, ran the demo, and passed 13 source cases. Offline tests covered all three installer targets and rejected altered downloads. The README workflow remains pinned to the reviewed 0.6.0 example.",
+    "fingerprint": "b72fb9668b6514f17c435ca2e7f9b462af614b4c3fce62ac54971053aaa5626a"
   }
 }
