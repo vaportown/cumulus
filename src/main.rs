@@ -23,6 +23,16 @@ struct Cli {
     command: Command,
 }
 
+#[derive(clap::Args, Clone, Copy, Default)]
+struct ReportView {
+    /// Replace passage text with counts
+    #[arg(long)]
+    summary: bool,
+    /// Summarize with source indices for changed or broken selectors
+    #[arg(long)]
+    selectors: bool,
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Replay the removal of a Linux build in memory
@@ -40,9 +50,8 @@ enum Command {
         /// Compare a bound repository instead of this checkout
         #[arg(long = "in", requires = "since", value_name = "NAME")]
         repository: Option<String>,
-        /// Replace passage text with counts
-        #[arg(long)]
-        summary: bool,
+        #[command(flatten)]
+        view: ReportView,
     },
     /// List changed inputs, their dependents, and other pending reviews
     Affected {
@@ -53,15 +62,13 @@ enum Command {
         changes_only: bool,
         #[arg(long = "in", value_name = "NAME")]
         repository: Option<String>,
-        /// Replace passage text with counts
-        #[arg(long)]
-        summary: bool,
+        #[command(flatten)]
+        view: ReportView,
     },
     /// List every claim with its occurrences
     Scan {
-        /// Replace passage text with counts
-        #[arg(long)]
-        summary: bool,
+        #[command(flatten)]
+        view: ReportView,
     },
     /// Export passages for retrieval, one JSON object per line or an array with --json
     Chunks {
@@ -139,10 +146,13 @@ struct Summary<'a> {
     status: Status,
     reasons: &'a [String],
     occurrence_count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    source_findings: Option<&'a [cumulus::SourceFinding]>,
     fingerprint: &'a str,
 }
 
-fn report(out: &mut impl Write, rows: &[&Row], machine: bool, summary: bool) -> Result<()> {
+fn report(out: &mut impl Write, rows: &[&Row], machine: bool, view: ReportView) -> Result<()> {
+    let summary = view.summary || view.selectors;
     if machine && summary {
         return json(
             out,
@@ -153,6 +163,7 @@ fn report(out: &mut impl Write, rows: &[&Row], machine: bool, summary: bool) -> 
                     status: r.status,
                     reasons: &r.reasons,
                     occurrence_count: r.occurrences.len(),
+                    source_findings: view.selectors.then_some(&r.source_findings),
                     fingerprint: &r.fingerprint,
                 })
                 .collect::<Vec<_>>(),
@@ -168,12 +179,38 @@ fn report(out: &mut impl Write, rows: &[&Row], machine: bool, summary: bool) -> 
             Status::Failed => "failed",
         };
         write!(out, "{status}  {}", row.id)?;
+        if summary {
+            let mut counts = IndexMap::<_, usize>::new();
+            for reason in &row.reasons {
+                *counts.entry(reason).or_default() += 1;
+            }
+            for (reason, n) in counts {
+                write!(out, "  {}", safe(reason))?;
+                if n > 1 {
+                    write!(out, " ×{n}")?;
+                }
+            }
+            writeln!(out, "  occurrences={}", row.occurrences.len())?;
+            if view.selectors {
+                for hit in &row.source_findings {
+                    write!(out, "  sources[{}]  {}  ", hit.index, hit.kind)?;
+                    if let Some(name) = &hit.repository {
+                        write!(out, "{name}:")?;
+                    }
+                    write!(out, "{}", safe(&hit.path))?;
+                    if hit.changed {
+                        write!(out, "  changed")?;
+                    }
+                    if let Some(problem) = hit.problem {
+                        write!(out, "  {problem}")?;
+                    }
+                    writeln!(out)?;
+                }
+            }
+            continue;
+        }
         for reason in &row.reasons {
             write!(out, "  {}", safe(reason))?;
-        }
-        if summary {
-            writeln!(out, "  occurrences={}", row.occurrences.len())?;
-            continue;
         }
         writeln!(out)?;
         let mut seen = IndexMap::<_, Vec<String>>::new();
@@ -196,7 +233,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             out,
             &cumulus::demo()?.rows().collect::<Vec<_>>(),
             cli.json,
-            false,
+            ReportView::default(),
         )?;
         return Ok(());
     }
@@ -311,7 +348,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             if !cli.json {
                 writeln!(out, "{}", safe(row.claim["statement"].as_str().unwrap()))?;
             }
-            report(out, &[row], cli.json, false)?;
+            report(out, &[row], cli.json, ReportView::default())?;
             if !cli.json {
                 writeln!(out, "{}", safe(row.claim["review"].as_str().unwrap()))?;
             }
@@ -331,14 +368,9 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                 evidence,
             )?)?)?;
         }
-        Scan { summary } => report(
-            out,
-            &analysis.rows().collect::<Vec<_>>(),
-            cli.json,
-            *summary,
-        )?,
+        Scan { view } => report(out, &analysis.rows().collect::<Vec<_>>(), cli.json, *view)?,
         Affected {
-            summary,
+            view,
             changes_only: true,
             ..
         } => {
@@ -346,17 +378,17 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                 out,
                 &analysis.changes().collect::<Vec<_>>(),
                 cli.json,
-                *summary,
+                *view,
             )?;
         }
-        Check { summary, .. } | Affected { summary, .. } => {
+        Check { view, .. } | Affected { view, .. } => {
             let pending: Vec<_> = analysis.pending().collect();
             // Establish the decision before writing either buffered or streamed
             // output. A closed reader cannot turn a failed check into a pass.
             if !pending.is_empty() && matches!(cli.command, Check { .. }) {
                 *status = 1;
             }
-            report(out, &pending, cli.json, *summary)?;
+            report(out, &pending, cli.json, *view)?;
         }
         Demo | RecordBatch | Test => unreachable!(),
     }

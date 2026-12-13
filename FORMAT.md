@@ -173,6 +173,23 @@ With `--changes-only` (Cumulus 0.5 or later), a selector that starts or stops ma
 
 Use `--json` for structured reports. `--summary` on `scan`, `affected`, and `check` replaces passages with an occurrence count. `check` exits 1 when a claim fails or needs review. Invalid input, broken document quotes, and Git failures exit 2. Successful reports exit 0 even when they list work.
 
+### Identify changed and broken sources
+
+With Cumulus 0.7 or later, `--selectors` on `scan`, `affected`, and `check` gives a summary with the direct source findings for each reported claim. It leaves the choice of claims and the exit status unchanged. A text summary groups identical reasons and prints their count. The full text report and the JSON `reasons` array retain repetitions.
+
+The `--selectors --json` report adds a `sourceFindings` array to each summary row. Look up each entry in the same revision of `cumulus.json`.
+
+| Field | Meaning |
+| --- | --- |
+| `index` | Zero-based position in the claim's `sources` array |
+| `repository` | Bound repository name, omitted for local sources |
+| `path` | File name relative to that checkout |
+| `kind` | `file`, `line`, `contains`, `range`, or `pointer` |
+| `changed` | Whether the selected value changed against the requested base. Always false without a base |
+| `problem` | Current selector failure, omitted when the selection passes |
+
+A source appears once per index when `changed` is true or `problem` is present. This includes a broken selector that stayed broken. With `--changes-only` such an entry can appear on a claim reached through a different change. Filter entries on `changed` for a list of direct changes. Review deadlines, changed passages, and inherited changes can produce an empty array. The Rust library exposes `Row::source_findings` on every analysis.
+
 ## Export passages
 
 ```sh

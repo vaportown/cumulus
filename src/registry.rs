@@ -94,6 +94,16 @@ pub(crate) struct Source {
 }
 
 impl Source {
+    pub fn kind(&self) -> &'static str {
+        match self.selector {
+            Selector::File => "file",
+            Selector::Line(_) => "line",
+            Selector::Contains(_) => "contains",
+            Selector::Range(_) => "range",
+            Selector::Pointer { .. } => "pointer",
+        }
+    }
+
     pub fn location(&self) -> String {
         match &self.selector {
             Selector::Pointer {

@@ -13,6 +13,8 @@ Start with one change. Read the diff and identify what a reader might do differe
 4. Inspect the primary evidence for the stated release, plan, platform, and date. A historical observation can remain accurate after behavior changes. Distinguish a contradiction from a narrower example or an unrelated edit.
 5. Correct affected passages together. Keep research private. For Vapor marketing copy, consult fresh Ahrefs and Search Console data before editing. Verify product assertions against the product or a dated public source.
 
+When several selectors share a path, add `--selectors --json` to `affected` with Cumulus 0.7 or later. For each `sourceFindings` entry, open `sources[index]` on that claim in the current registry. Check `changed` and `problem` independently. For an empty array, inspect the claim's dependencies, passages, and review deadline.
+
 ## Choose what to watch
 
 <!-- watch[cli.paths] -->

@@ -30,7 +30,7 @@ The replay compares `scan`, `check`, `explain`, `find`, `candidates`, and `affec
 
 ## What the comparison enforces
 
-Text reports for printable input and exit codes must match. The native terminal output escapes controls such as ESC and bidirectional overrides. JSON preserves the passage text. The runner compares JSON values, types, and array order, including every reason, occurrence, scene, and fingerprint. It ignores object key order and indentation. Invalid input must exit 2 with a diagnostic on stderr and empty stdout. Help must list each command. The native version must match `Cargo.toml`.
+The shared commands must match on text reports for printable input and on exit codes. [Selector report tests](../tests/selector_report.rs) cover the native summary modes and preserve the default JSON shape. The native terminal output escapes controls such as ESC and bidirectional overrides. JSON preserves the passage text. The runner compares JSON values, types, and array order, including every reason, occurrence, scene, and fingerprint. It ignores object key order and indentation. Invalid input must exit 2 with a diagnostic on stderr and empty stdout. Help must list each command. The native version must match `Cargo.toml`.
 
 For a deleted source or a generated missing pointer, the suite requires a different fingerprint for precisely the affected claim and its dependents. The original CLI hashed an absent file or pointer as JSON null. Rust gives those failures distinct hashes and preserves the hashes for all present values. Every other field in that fixture must match.
 

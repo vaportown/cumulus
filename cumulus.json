@@ -32,6 +32,21 @@
       "mentions": ["affected --since", "--changes-only", "A removed flag shows up"],
       "review": "Run cargo run --locked --example replay -- ../vapor. Check the two controls and the forge support change. Run the selected_changes test. Compare a release with and without --changes-only. Check a failing selector, an unrelated deadline, and a dependent."
     },
+    "cli.selectors": {
+      "maxAgeDays": 365,
+      "statement": "Selector summaries identify each changed or broken source by its index in the current registry, including duplicate selectors and changes with a current failure.",
+      "dependsOn": ["cli.impact"],
+      "sources": [
+        {"path": "src/lib.rs", "range": {"start": "pub struct SourceFinding {", "end": "pub struct Row {"}},
+        {"path": "src/lib.rs", "range": {"start": "let mut source_findings = Vec::new();", "end": "let mut dependencies = Vec::new();"}},
+        {"path": "src/main.rs", "range": {"start": "struct ReportView {", "end": "enum Command {"}},
+        {"path": "src/main.rs", "range": {"start": "struct Summary<'a> {", "end": "fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {"}},
+        {"path": "src/registry.rs", "range": {"start": "pub fn kind(&self) -> &'static str {", "end": "pub fn location(&self) -> String {"}}
+      ],
+      "mentions": ["--selectors", "sourceFindings", "sources[0]  pointer", "A source appears once per index"],
+      "targets": [{"path": "FORMAT.md", "quote": "Zero-based position in the claim's `sources` array"}],
+      "review": "Replay a revision with multiple changes to one file and an unrelated failure. Check index order and every changed flag. Compare an ordinary JSON summary with the expanded report and verify the default reasons stay intact."
+    },
     "cli.cases": {
       "maxAgeDays": 365,
       "statement": "The test command applies independent source and document edits in memory and checks the exact set of affected claims, including dependents.",

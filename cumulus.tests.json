@@ -1,6 +1,24 @@
 {
   "version": 1,
   "cases": {
+    "report.drop-failures": {
+      "path": "src/lib.rs",
+      "before": "if projection.changed || projection.problem.is_some() {",
+      "after": "if projection.changed {",
+      "expect": ["cli.selectors"]
+    },
+    "report.shift-index": {
+      "path": "src/main.rs",
+      "before": "hit.index, hit.kind",
+      "after": "hit.index + 1, hit.kind",
+      "expect": ["cli.selectors"]
+    },
+    "report.control": {
+      "path": "src/main.rs",
+      "before": "Replay the removal of a Linux build",
+      "after": "Remove a Linux build",
+      "expect": []
+    },
     "cases.skip-reordering": {
       "path": "src/policy.rs",
       "before": "self.last_marker.is_some_and(|i| i > file)",
@@ -96,7 +114,7 @@
       "path": "src/history.rs",
       "before": "core.precomposeUnicode=false",
       "after": "core.precomposeUnicode=true",
-      "expect": ["cli.impact", "cli.paths"]
+      "expect": ["cli.impact", "cli.paths", "cli.selectors"]
     },
     "paths.glob-control": {
       "path": "src/storage.rs",
@@ -123,6 +141,7 @@
       "before": "self.changed |= parent.affected;",
       "after": "self.changed = false;",
       "expect": [
+        "cli.selectors",
         "cli.impact",
         "cli.evidence",
         "cli.batch",
@@ -159,6 +178,7 @@
       "before": "impact.changed |= projection.changed;",
       "after": "impact.changed = false;",
       "expect": [
+        "cli.selectors",
         "cli.impact"
       ]
     },
@@ -174,6 +194,7 @@
       "after": "hash.raw(\"null\");",
       "expect": [
         "cli.cases",
+        "cli.selectors",
         "cli.impact"
       ]
     }

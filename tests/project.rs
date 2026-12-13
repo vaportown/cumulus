@@ -727,6 +727,20 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         cli(root, &["affected", "--since", "HEAD"], 0),
         blocks("text")[0]
     );
+    assert_eq!(
+        cli(
+            root,
+            &[
+                "affected",
+                "--since",
+                "HEAD",
+                "--changes-only",
+                "--selectors"
+            ],
+            0
+        ),
+        blocks("text")[1]
+    );
     git(root, &["commit", "-qam", "Remove Linux"]);
     git(root, &["checkout", "-q", "main"]);
     git(root, &["merge", "--no-ff", "-qm", "Test merge", "change"]);

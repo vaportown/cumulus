@@ -13,6 +13,7 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
+| Compare two Vapor releases against a profile | Four changed selectors on one file printed the same reason four times | [Selector reports](tests/selector_report.rs) identify the exact indices and distinguish a changed value from a broken check. |
 | Append a ninth project slot | Eight element pointers missed it and a text watch flagged three formatting edits | [A root pointer](tests/root_pointer.rs) catches array changes and permits object key reordering and whitespace edits. |
 | Remove a marker from one of two guides | Both source tests passed because they exercised the release file | [The README test](tests/project.rs) checks whether the download sentence reaches the intended claim. |
 | Edit every watched passage in a combined manual | Repeated scans of the entire manual exhausted the work budget | [Document cases](tests/document_cases.rs) compare 2,048 independent edits within the same limit. A retained blank line bounds each side of a local comparison. Markers and targeted quotes require a full scan. |
