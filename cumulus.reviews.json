@@ -80,7 +80,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Action 82e37f0 pins the signed v0.9.0 release at 086a13f. All four assets and SHA256SUMS matched. The installed Apple silicon binary matched the release bytes and the action exported the expected commit, tag, and version. Actionlint accepted the README workflow and the shallow checkout test passed. Both the locked Cargo install and the downloaded CLI ran the examples. Offline rejection paths passed.",
-    "fingerprint": "3b1e9de6762e58073939d3e1432e032ea144fc56ea9e08a3309d966fad699c6e"
+    "evidence": "GitHub signed tag 67942b6 for v0.9.1 at 98a0b97. Both the four executables and SHA256SUMS matched the signed digests. The action returned the commit, tag, and version. The installed Mac binary matched the release byte for byte. It passed four README edits and caught restrict-download alone after removal of its marker. The offline setup rejection suite passed. The README action example stays at 0.9.0 until this manifest has an action commit.",
+    "fingerprint": "06a513e05bba44eff50e93084f06e6ae197d75ba11898957a8a553ab48a53861"
   }
 }
