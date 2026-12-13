@@ -80,7 +80,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README pins action 1449786, with the signed manifest for Cumulus v0.8.0 at 4f82099. Installed Apple silicon bytes matched the release. The action exported the tag, commit, and version. Actionlint accepted the extracted workflow. The GitHub asset checks, locked Cargo installation from the tag in a temporary prefix, demo, and 123 project cases passed.",
-    "fingerprint": "dd01157bd7747ff4b770f22cd23bae510397b11e44a7b8508e399f5a8b220d1d"
+    "evidence": "GitHub signed tag af7522f for v0.9.0 at 086a13f. Both the four executables and SHA256SUMS matched the signed digests. The action returned the commit, tag, and version. The installed Mac binary matched the release byte for byte. It passed four README edits and caught restrict-download alone after removal of its marker. The offline setup rejection suite passed. The README action example stays at 0.8.0 until this manifest has an action commit.",
+    "fingerprint": "73035d6d55245073b403276a0e52b2dc60e18056d9e881845bd313c260f4cca1"
   }
 }
