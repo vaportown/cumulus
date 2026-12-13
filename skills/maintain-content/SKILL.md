@@ -9,7 +9,7 @@ Start with one change. Read the diff and identify what a reader might do differe
 
 1. Run `cumulus affected --since origin/main --summary`. Choose a local revision that predates the change. Bind trusted sibling checkouts with `--repo NAME=PATH`. Use `--in NAME` to compare that checkout. Repeat for each changed repository.
 2. Run `cumulus explain ID --json`. Inspect the entire passage and its prerequisites. Use `cumulus chunks ID --jsonl` to retrieve each paragraph, caption, or speech cue with its source location. Check the full context when a qualifier can reverse the meaning.
-3. Run `cumulus candidates` and `cumulus find TEXT` for alternative wording. Include guides, metadata, code examples, captions, and scenes. Compare rendered output with its source.
+3. Run `cumulus candidates` and `cumulus find TEXT` for alternative wording. With Cumulus 0.4 or later, `cumulus candidates --uncovered` skips complete passages for each claim and keeps lines with JSON pointer matches searchable. Include guides, metadata, code examples, captions, and scenes. Compare rendered output with its source.
 4. Inspect the primary evidence for the stated release, plan, platform, and date. A historical observation can remain accurate after behavior changes. Distinguish a contradiction from a narrower example or an unrelated edit.
 5. Correct affected passages together. Keep research private. For Vapor marketing copy, consult fresh Ahrefs and Search Console data before editing. Verify product assertions against the product or a dated public source.
 
@@ -24,6 +24,8 @@ Keep paragraph context if another sentence can qualify the claim. For an indepen
 Use `equals` for a specific JSON value, `line` for a complete literal line, `range` for text between two unique lines, or a JSON pointer for a value that can change. A substring can survive in a comment. Test the selection against one breaking change and one harmless change in disposable files. Add a regression for each false alarm or miss.
 
 ## Record the decision
+
+For a review that spans edits, start with `cumulus prepare > decisions.json` in Cumulus 0.4 or later. Inspect the sources and passages before filling in `assessment` and `evidence`. Remove any IDs you did not assess. Preserve the base and fingerprints. Run `cumulus record-batch < decisions.json > review.next.json`. If the batch fails, inspect the new inputs and prepare fresh decisions. Never copy a verdict onto a new fingerprint without checking the change.
 
 Review dependencies first. If the evidence is conflicting or insufficient, record `contradicted` or `inconclusive` with the outstanding question. Record `supported` only after verifying every linked passage. Give a reproducible reference and the result.
 

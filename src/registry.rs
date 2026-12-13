@@ -209,6 +209,22 @@ pub struct Review {
 
 pub(crate) type Reviews = BTreeMap<String, Review>;
 
+pub(crate) fn validate_evidence(text: &str) -> Result<()> {
+    // A field made solely of whitespace or invisible formatting is empty.
+    static VISIBLE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"[[\pL\pN\pP\pS]--[\p{Default_Ignorable_Code_Point}\x{2800}]]")
+            .expect("visible evidence pattern")
+    });
+    ensure!(
+        VISIBLE.is_match(text)
+            && !text
+                .chars()
+                .any(|c| c.is_control() && !matches!(c, '\t' | '\n' | '\r')),
+        "supply evidence with visible text and no control characters"
+    );
+    Ok(())
+}
+
 impl Review {
     pub(crate) fn age(&self, today: Date) -> Result<u64> {
         let date = Date::parse(&self.date, format_description!("[year]-[month]-[day]"))
@@ -225,7 +241,7 @@ impl Review {
                     .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)),
             "expected a SHA-256 fingerprint"
         );
-        ensure!(!crate::trim(&self.evidence).is_empty(), "supply evidence");
+        validate_evidence(&self.evidence)?;
         (today - date)
             .whole_days()
             .try_into()
@@ -234,10 +250,11 @@ impl Review {
 }
 
 pub(crate) fn reviews(text: &str) -> Result<Reviews> {
-    let raw = json::parse(text)?;
+    let raw = json::registry(text)?;
     ensure!(
-        raw.as_object()
-            .is_some_and(|map| map.values().all(Value::is_object)),
+        raw.as_object().is_some_and(|map| map
+            .values()
+            .all(|item| item.is_object() && item["assessment"].is_string())),
         "expected reviews keyed by claim ID"
     );
     Ok(serde_json::from_value(raw)?)

@@ -13,6 +13,9 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
+| Quote one method in a playback example and search for the others | Unmarked lines in the same selected passage kept appearing as leads | [Search by covered lines](src/search.rs) checks interval membership against a linear union. The [CLI test](tests/project.rs) keeps a second example and a sibling JSON field visible. |
+| Change a qualifier after an editor reads the page | A later single record can describe different text | [Guarded decisions](tests/reviews.rs) reject the whole batch on a stale passage, source, or review map. |
+| Supply a verdict as a JSON object or write a review near 8 MiB | A decoder accepted an object as a verdict, and formatting could produce a file over the read limit | Tests require string verdicts and reject oversized output before writing any bytes. |
 | Edit the rotation bullet next to a forge count in the Vapor README | Paragraph review reopened the unrelated count | [A line target](tests/project.rs) ignores adjacent rows and catches a qualifier on its own line. |
 | Approve a changed source with two unreviewed dependents | Passing the parent erased the change signal downstream | [A chain of three claims](tests/project.rs) requires each review separately. |
 | Edit a helper below the forge table | Watching the entire file flagged an unrelated change | Select the table by unique boundary lines and compare its contents. |
@@ -37,6 +40,7 @@ Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI use
 kani src/policy.rs --output-format terse
 ```
 
+- `a_batch_cannot_hide_a_pending_ancestor` checks the parent and leaf submissions in a chain of three claims with a retained middle record. It varies verdicts, fingerprint matches, hard failures, and the middle record's presence, age, and interval.
 - `every_review_decision` checks all combinations of review presence, fingerprint match, verdict, 64-bit ages and intervals, hard failures, dependency state, changed sources, and comparison mode against a separate pass condition.
 - `a_review_cannot_hide_an_affected_descendant` checks two reviewed parents, a reviewed intermediate claim, and an unreviewed descendant. Each incoming change can originate independently.
 - `passage_bounds_preserve_the_quote_and_only_its_context` compares the production binary search with a linear scan over every nonempty span and every pattern of paragraph breaks in up to six lines. It also checks that selection without expansion preserves the exact span.
@@ -46,7 +50,7 @@ These checks cover the named functions. They do not prove Git, the JSON decoder,
 
 ## Generate inputs
 
-[Property tests](src/properties.rs) compare cycle detection with a transitive closure algorithm and changed-claim propagation with an independent reachability calculation. Random lists and Unicode separators test that moving a line target preserves its key and review fingerprint while changing text on either side of the quote changes both. Generated strings exercise selector syntax, escaped JSON fields, duplicates, arbitrary UTF-8, paths, globs, markers, and passage export.
+[Property tests](src/properties.rs) compare cycle detection with a transitive closure algorithm and changed-claim propagation with an independent reachability calculation. The batch property compares submitted decisions with a separate reachability calculation on graphs of up to eight claims, reverses submission order, and reopens the emitted reviews. Random lists and Unicode separators test that moving a line target preserves its key and review fingerprint while changing text on either side of the quote changes both. Generated strings exercise selector syntax, escaped JSON fields, duplicates, arbitrary UTF-8, paths, globs, markers, and passage export.
 
 [CLI tests](tests/test_cli.py) run Git comparisons in disposable repositories and check exit codes, record expiry, source binding, and terminal escaping. The [differential suite](parity/README.md) compares reports and review fingerprints with a frozen copy of the original Python release. Its stress cases cover Unicode case folding and finite binary64 values. The suite documents the stricter input handling.
 
@@ -55,6 +59,10 @@ Version 1 hashes the claim definition, source and dependency hashes, and ordered
 ## Compare performance locally
 
 Build with `cargo build --release --locked`. Run `python3 parity/reference.py` and `target/release/cumulus` against identical working files, repository bindings, and a fixed local revision. Check the JSON results before comparing timings. A run of `affected` resolves the revision, lists selected blobs, and streams their contents through one Git process. Large path lists require additional tree queries. Tracked document globs use an additional file listing.
+
+On an Apple silicon Mac, a site build with 652 documents, 50 claims, and 3,118 matches produced byte-identical `scan --json` reports with the signed 0.3.0 binary and the 0.4.0 release build. Across three pairs of runs, median CPU time fell from 986 ms to 166 ms. One `record-batch` call for 50 inconclusive decisions took 164 ms of CPU at the median. All 50 remained due. Editing one selected passage or changing the prior map rejected the batch without printing a new map. These figures describe that build and machine.
+
+The [literal matcher](src/document.rs) groups 8 to 512 terms totaling up to 32 KiB on inputs of at least 32 KiB. It keeps overlapping matches and charges the same search budget as the per-term scan. If a line generates more matches than terms, it checks the remaining groups with literal searches. A property test compares both paths with one substring search per term on Unicode strings, repeated prefixes, and terms shared by several claims.
 
 ## Admit a release
 

@@ -94,6 +94,25 @@ impl Evidence {
     }
 }
 
+/// Decide a submitted assessment after evaluating the complete proposed
+/// map, including failed checks and ancestors omitted from the submission.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Admission {
+    Accept,
+    Changed,
+    Blocked,
+}
+
+pub(crate) fn admit(verdict: Assessment, matches: bool, status: Status) -> Admission {
+    if !matches {
+        Admission::Changed
+    } else if verdict == Assessment::Supported && status != Status::Ok {
+        Admission::Blocked
+    } else {
+        Admission::Accept
+    }
+}
+
 /// Expand a matched span to the nearest outside paragraph boundaries.
 /// Breaks are sorted zero-based line indices. None keeps the match's lines.
 pub(crate) fn passage_span(
@@ -189,6 +208,66 @@ mod proofs {
         assert_eq!(result == Status::Failed, failed);
         assert_eq!(result == Status::Ok, pass);
         assert_eq!(evidence.show_change(gate), !(gate && valid));
+    }
+
+    #[kani::proof]
+    fn a_batch_cannot_hide_a_pending_ancestor() {
+        // Change a parent, retain an intermediate review, and submit the
+        // leaf. Inputs include a stale or missing middle record and any
+        // 64-bit age. A non-supporting verdict must also match its inputs.
+        fn opinion(choice: u8) -> Assessment {
+            match choice {
+                0 => Assessment::Supported,
+                1 => Assessment::Contradicted,
+                _ => Assessment::Inconclusive,
+            }
+        }
+        let parent = opinion(kani::any());
+        let parent_matches: bool = kani::any();
+        let parent_failed: bool = kani::any();
+        let root = Evidence::classify(Some((parent, parent_matches, 0)), Some(30)).decide(
+            parent_failed,
+            Impact::default(),
+            false,
+        );
+        let mut path = Impact::default();
+        path.include(root);
+        let present: bool = kani::any();
+        let middle = opinion(kani::any());
+        let middle_matches: bool = kani::any();
+        let age: u64 = kani::any();
+        let days: u64 = kani::any();
+        let middle_failed: bool = kani::any();
+        let retained =
+            Evidence::classify(present.then_some((middle, middle_matches, age)), Some(days))
+                .decide(middle_failed, path, false);
+        let mut last = Impact::default();
+        last.include(retained);
+        let leaf = opinion(kani::any());
+        let leaf_matches: bool = kani::any();
+        let leaf_failed: bool = kani::any();
+        let result = Evidence::classify(Some((leaf, leaf_matches, 0)), Some(30)).decide(
+            leaf_failed,
+            last,
+            false,
+        );
+        let accepted = admit(parent, parent_matches, root.status) == Admission::Accept
+            && admit(leaf, leaf_matches, result.status) == Admission::Accept;
+        let supported = parent == Assessment::Supported
+            && !parent_failed
+            && present
+            && middle_matches
+            && middle == Assessment::Supported
+            && age < days
+            && !middle_failed
+            && !leaf_failed;
+        assert_eq!(
+            accepted,
+            parent_matches
+                && leaf_matches
+                && (parent != Assessment::Supported || !parent_failed)
+                && (leaf != Assessment::Supported || supported)
+        );
     }
 
     #[kani::proof]

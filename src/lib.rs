@@ -4,6 +4,7 @@
 //! repeatable evaluations, or call [Project::scan] for today's UTC date.
 //! A passing result covers configured checks, not the truth of an assertion.
 
+mod batch;
 mod chunk;
 mod document;
 mod history;
@@ -28,6 +29,7 @@ use storage::{Budget, Root};
 pub use time::Date;
 use time::OffsetDateTime;
 
+pub use batch::{ReviewBatch, review_json};
 pub use chunk::Chunk;
 pub use document::{Anchor, Occurrence};
 pub use history::read_revision;
@@ -109,7 +111,7 @@ impl Analysis {
         evidence: &str,
     ) -> Result<BTreeMap<String, Review>> {
         let row = self.row(id)?;
-        ensure!(!crate::trim(evidence).is_empty(), "supply evidence");
+        registry::validate_evidence(evidence)?;
         if assessment == Assessment::Supported {
             ensure!(
                 row.status != Status::Failed,
@@ -218,6 +220,7 @@ impl Project {
                 files: previous,
                 gate: false,
             }),
+            None,
         )
     }
 
@@ -252,17 +255,26 @@ impl Project {
                 })
             }
         };
-        self.evaluate(date, registry, base)
+        self.evaluate(date, registry, base, None)
     }
 
-    fn evaluate(&self, date: Date, registry: Registry, base: Option<Base<'_>>) -> Result<Analysis> {
-        let reviews = self
+    fn evaluate(
+        &self,
+        date: Date,
+        registry: Registry,
+        base: Option<Base<'_>>,
+        batch: Option<&ReviewBatch>,
+    ) -> Result<Analysis> {
+        let mut reviews = self
             .root
             .read("cumulus.reviews.json")?
             .map(|s| registry::reviews(&s))
             .transpose()
             .context("cumulus.reviews.json")?
             .unwrap_or_default();
+        if let Some(batch) = batch {
+            batch.overlay(date, &mut reviews)?;
+        }
         for id in reviews.keys() {
             ensure!(
                 registry.claims.contains_key(id),
@@ -337,7 +349,9 @@ impl Project {
             } else {
                 None
             };
-            let interval = claim.max_age_days.or(self.require_reviews.then_some(30));
+            let interval = claim
+                .max_age_days
+                .or((self.require_reviews || batch.is_some()).then_some(30));
             let evidence = Evidence::classify(record, interval);
             let decision = evidence.decide(!failures.is_empty(), impact, gate);
             let mut reasons = failures;

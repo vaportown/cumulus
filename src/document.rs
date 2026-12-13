@@ -4,6 +4,7 @@ use crate::{
     registry::{QuoteContext, Registry, Target},
     storage::{Budget, Root},
 };
+use aho_corasick::{AhoCorasick, AhoCorasickKind};
 use anyhow::{Context, Result, ensure};
 use regex::Regex;
 use serde::Serialize;
@@ -231,6 +232,67 @@ impl Document {
     }
 }
 
+// Match a line once across claims. Bound the optimization itself: large
+// dictionaries and small inputs keep using the original contains checks.
+struct Watches<'a> {
+    matcher: AhoCorasick,
+    owners: Vec<usize>,
+    groups: Vec<(&'a str, &'a [String])>,
+    hits: Vec<bool>,
+}
+
+impl<'a> Watches<'a> {
+    fn new(groups: impl Iterator<Item = (&'a str, &'a [String])>) -> Option<Self> {
+        let mut watches = Vec::new();
+        let mut owners = Vec::new();
+        let mut patterns = Vec::new();
+        let mut bytes = 0;
+        for (id, terms) in groups.filter(|(_, terms)| !terms.is_empty()) {
+            for term in terms {
+                bytes += term.len();
+                if patterns.len() == 512 || bytes > 32 * 1024 {
+                    return None;
+                }
+                owners.push(watches.len());
+                patterns.push(term);
+            }
+            watches.push((id, terms));
+        }
+        if patterns.len() < 8 {
+            return None;
+        }
+        let matcher = AhoCorasick::builder()
+            .kind(Some(AhoCorasickKind::ContiguousNFA))
+            .build(patterns)
+            .ok()?;
+        Some(Self {
+            matcher,
+            owners,
+            hits: vec![false; watches.len()],
+            groups: watches,
+        })
+    }
+
+    fn matching(&mut self, line: &str) -> impl Iterator<Item = &'a str> + '_ {
+        self.hits.fill(false);
+        for (i, m) in self.matcher.find_overlapping_iter(line).enumerate() {
+            // Repeated prefixes can produce many matches for the same claim.
+            // Finish with a bounded single contains check per remaining term.
+            if i == self.owners.len() {
+                for (hit, (_, terms)) in self.hits.iter_mut().zip(&self.groups) {
+                    *hit = *hit || terms.iter().any(|s| line.contains(s));
+                }
+                break;
+            }
+            self.hits[self.owners[m.pattern().as_usize()]] = true;
+        }
+        self.groups
+            .iter()
+            .zip(&self.hits)
+            .filter_map(|(&(id, _), &hit)| hit.then_some(id))
+    }
+}
+
 pub(crate) fn collect(
     root: &Root,
     registry: &Registry,
@@ -278,6 +340,16 @@ pub(crate) fn collect(
         }
         docs.insert(name, doc);
     }
+    let watches = if docs.values().map(|d| d.text.len()).sum::<usize>() >= 32 * 1024 {
+        Watches::new(
+            registry
+                .claims
+                .iter()
+                .map(|(id, c)| (id.as_str(), c.mentions.as_slice())),
+        )
+    } else {
+        None
+    };
     for (id, claim) in &registry.claims {
         let out = targets.get_mut(id).unwrap();
         for t in &claim.targets {
@@ -307,9 +379,29 @@ pub(crate) fn collect(
                 (doc.text.len() + 1).saturating_mul(claim.mentions.len()),
                 "literal search",
             )?;
+            // Keep the same search budget and append watches after quotes.
+            if watches.is_some() {
+                continue;
+            }
             for (i, line) in doc.lines().enumerate() {
                 if claim.mentions.iter().any(|term| line.contains(term)) {
                     add(out, budget, path, i + 1, Anchor::Watch, crate::trim(line))?;
+                }
+            }
+        }
+    }
+    if let Some(mut watches) = watches {
+        for (path, doc) in &docs {
+            for (i, line) in doc.lines().enumerate() {
+                for id in watches.matching(line) {
+                    add(
+                        targets.get_mut(id).unwrap(),
+                        budget,
+                        path,
+                        i + 1,
+                        Anchor::Watch,
+                        crate::trim(line),
+                    )?;
                 }
             }
         }
@@ -324,4 +416,47 @@ pub(crate) fn collect(
         )?;
     }
     Ok((docs, targets))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Watches;
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn watch_matches_equal_one_contains_per_claim(
+            random in prop::collection::vec(prop::collection::vec(".{1,12}", 0..5), 0..6),
+            line in ".{0,96}",
+        ) {
+            let mut groups = vec![
+                vec!["a".to_owned(), "aba".into(), "a".into()],
+                vec!["aba".to_owned(), "ba".into(), "☁a".into()],
+                vec!["☁".to_owned(), "tail".into()],
+            ];
+            groups.extend(random);
+            let names: Vec<_> = (0..groups.len()).map(|i| i.to_string()).collect();
+            let pairs = || names.iter().zip(&groups).map(|(id, terms)| (id.as_str(), terms.as_slice()));
+            let mut index = Watches::new(pairs()).unwrap();
+            for text in [
+                line, "☁ababa".into(), "a".repeat(128) + "tail",
+                groups.iter().flatten().cloned().collect(), String::new(),
+            ] {
+                let expected: Vec<_> = pairs().filter(|(_, terms)| terms.iter().any(|s| text.contains(s)))
+                    .map(|(id, _)| id).collect();
+                prop_assert_eq!(index.matching(&text).collect::<Vec<_>>(), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn tiny_or_large_dictionaries_keep_literal_matching() {
+        for terms in [
+            vec!["a".to_owned(); 7],
+            vec!["a".to_owned(); 513],
+            vec!["a".repeat(4097); 8],
+        ] {
+            assert!(Watches::new(std::iter::once(("id", terms.as_slice()))).is_none());
+        }
+    }
 }

@@ -92,6 +92,24 @@ Assessments are `supported`, `contradicted`, and `inconclusive`. Resolve failed 
 
 A review is optional until a claim has a deadline, a stored review, or a command that requires one. Use `--require-reviews` to fail if someone removes the records. Require reviewed changes to registries in your repository too. Someone who can remove a claim and every reference to it can change what gets checked.
 
+### Review a batch
+
+With Cumulus 0.4 or later, `cumulus prepare [ID ...]` prints a JSON object. With no IDs it lists the claims due under `check --require-reviews`. Named IDs can include reviewed claims. An empty `decisions` object means there is nothing to fill in.
+
+| Field | Meaning |
+| --- | --- |
+| `version` | Integer `1` |
+| `base` | SHA-256 of the prior review map using the version 1 canonical JSON encoding. An absent file is an empty map. |
+| `decisions` | Claim IDs mapped to objects with `fingerprint`, `assessment`, and `evidence` |
+
+Keep each ID and its fingerprint together. Different claims can share a fingerprint. Each entry starts with a null assessment and an empty evidence string. Fill in a verdict and a reason for each claim you reviewed. Remove any remaining entries. The fields and verdicts are case sensitive. Evidence needs a Unicode letter, number, punctuation mark, or symbol other than a default ignorable character or the blank braille pattern. Tabs and line breaks are allowed. Other control characters fail validation.
+
+`cumulus record-batch` reads one completed object from standard input. It checks the prior map, assigns the current UTC date, and evaluates the proposed map in dependency order. It rejects empty batches, unknown fields or IDs, duplicate keys, malformed values, stale fingerprints for any verdict, and support for a failed claim or one with pending dependencies. A proposed parent verdict can change a descendant's status through an omitted intermediate claim. Dependencies without an explicit interval need evidence within 30 days.
+
+The command prints the complete new map only after all decisions pass. It preserves omitted records. Both input and formatted output have an 8 MiB limit. The command never writes a project file, locks the checkout, or replaces a review. Compare the original file again before installing the result. A concurrent edit after the scan needs another check. The hashes detect changes to selected inputs, and supply neither a signature nor proof of a claim.
+
+Use `record` for a single decision about the files at invocation. Use `prepare` and `record-batch` when you need to detect edits between inspection and recording.
+
 ## Interpret results
 
 | Command | Result |
@@ -100,10 +118,13 @@ A review is optional until a claim has a deadline, a stored review, or a command
 | `explain ID` | One statement, its passages, and the procedure |
 | `find TEXT` | Case-insensitive matches in all documents |
 | `candidates` | Term matches outside that claim's selected starting lines |
+| `candidates --uncovered` | Term matches outside the full lines in that claim's selected passages |
 | `affected --since REF` | Changed inputs and dependents, plus unresolved reviews and failures |
 | `check` | Broken checks and pending reviews |
 | `check --since REF` | Also require support on each directly or transitively changed claim |
 | `check --require-reviews` | Require support on every claim, even after deletion of the review file |
+
+Candidate searches use case-folded substring matches on document lines. With `--uncovered` (Cumulus 0.4 or later), paragraph targets exclude their full spans and line targets exclude one row. A JSON pointer covers one decoded string, so its physical line remains searchable for other fields. Review these hits as leads. Use `chunks` to inspect the selected text and its status.
 
 Both comparisons read local Git objects and working files in one checkout. `--in NAME` selects a bound checkout. A supported review can resolve a change for `check --since`. The historical report includes the change regardless of review. A review of a parent does not clear its dependents. A revision comparison selects sources using the current registry. Store reviews to detect changed wording and selector edits.
 

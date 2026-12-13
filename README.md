@@ -71,6 +71,8 @@ cumulus candidates
 
 The pointer limits the comparison to the operating systems. The search terms find other lines to inspect. An agent can use `--json` on any of these commands to read the paths, line numbers, and matching text.
 
+If a search keeps pointing at lines in a paragraph you already track, use `cumulus candidates --uncovered` with Cumulus 0.4 or later. It skips the whole selected passage for that claim. In a video script, a JSON pointer can cover the narration and leave a caption on the same line untracked. The search keeps that line visible.
+
 ## Decide what should block a change
 
 | Question | Command |
@@ -89,6 +91,25 @@ cumulus record cli.platforms supported --evidence 'Build 17, reports/linux.txt' 
 ```
 
 Inspect the result before replacing `cumulus.reviews.json`. The shell truncates a redirect destination before Cumulus reads it. Assessments can also be `contradicted` or `inconclusive`. A changed input or passage invalidates the review. A review expires after 30 UTC days by default.
+
+## Review several claims together
+
+When the same release changes a guide, a pricing page, and a video script, collect the pending claims before you start reading. With Cumulus 0.4 or later, run these steps from the project root.
+
+```sh
+cumulus prepare > decisions.json
+cumulus chunks cli.platforms
+```
+
+Open `decisions.json`. An empty `decisions` object means every review is current. To revisit a specific claim, run `cumulus prepare cli.platforms > decisions.json`. Keep only the IDs you can assess. For each one, fill in `assessment` and `evidence`. Use `inconclusive` if the release report is missing. Keep `base` and each `fingerprint` as Cumulus supplied them.
+
+```sh
+cumulus record-batch < decisions.json > review.next.json
+```
+
+Cumulus reads the project once for the batch. If a selected passage, its sources, or the saved reviews changed while you were reading, the command stops without printing a review map. Prepare a fresh file and recheck the affected decisions. A supported claim needs current support for its dependencies, including any you left out.
+
+On success, compare `review.next.json` with `cumulus.reviews.json`, check that the original file has stayed the same, and replace it. Run `cumulus check --require-reviews`. [Read the batch contract](FORMAT.md#review-a-batch).
 
 ## Check a pull request
 

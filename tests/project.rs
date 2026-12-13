@@ -679,6 +679,7 @@ fn copy_the_readme_row_into_a_list() {
         .map(|rest| serde_json::from_str::<Value>(rest.split_once("```").unwrap().0).unwrap())
         .find(|target| target.get("context").is_some())
         .unwrap();
+    assert_eq!(target["path"], "README.md");
     let quote = target["quote"].as_str().unwrap();
     let row = "- **Shepherds pull requests across 10 Git forge families.**";
     let watch = |doc: &str, reviews: &str| quoted_row(quote, doc, target.clone(), reviews).unwrap();
@@ -786,4 +787,69 @@ fn line_context_requires_a_unique_single_line_quote_outside_json_pointers() {
         let err = quoted_row("xx", text, line.clone(), "{}").err().unwrap();
         assert!(format!("{err:#}").contains("missing or ambiguous"));
     }
+}
+
+#[test]
+fn term_search_can_skip_entire_passages_without_hiding_siblings() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    fs::write(
+        dir.join("docs.md"),
+        "playback.load()\nplayback.play()\nplayback.extend()\n\nplayback.extra()",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("scene.json"),
+        r#"{"voice":"playback.load", "caption":"playback.extra"}"#,
+    )
+    .unwrap();
+    let claim = |target: Value| {
+        json!({
+            "statement":"API","maxAgeDays":30,"terms":["PLAYBACK."],"review":"Compare with source","targets":[target]
+        })
+    };
+    fs::write(dir.join("cumulus.json"),json!({
+        "version":1,"documents":["docs.md","scene.json"],
+        "claims":{
+            "all":claim(json!({"path":"docs.md","quote":"playback.extend()"})),
+            "row":claim(json!({"path":"docs.md","quote":"playback.play()","context":"line"})),
+            "voice":claim(json!({"path":"scene.json","pointer":"/voice","quote":"playback.load"}))
+        }
+    }).to_string()).unwrap();
+    let matches = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_cumulus"))
+            .current_dir(dir)
+            .args(["candidates", "--json"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let hits: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+        hits.into_iter()
+            .map(|h| {
+                (
+                    h["path"].as_str().unwrap().to_owned(),
+                    h["line"].as_u64().unwrap(),
+                    h["matches"].clone(),
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let prior = matches(&[]);
+    assert_eq!(prior[0].2, json!(["all", "row", "voice"]));
+    assert_eq!(prior.last().unwrap().2, json!(["all", "row"]));
+    assert_eq!(
+        matches(&["--uncovered"]),
+        vec![
+            ("docs.md".into(), 1, json!(["row", "voice"])),
+            ("docs.md".into(), 2, json!(["voice"])),
+            ("docs.md".into(), 3, json!(["row", "voice"])),
+            ("docs.md".into(), 5, json!(["all", "row", "voice"])),
+            ("scene.json".into(), 1, json!(["all", "row", "voice"]))
+        ]
+    );
 }

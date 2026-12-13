@@ -68,10 +68,18 @@ enum Command {
     },
     /// Search registered documents, including unmarked lines
     Find { text: String },
-    /// Find unmarked lines matching claim terms
-    Candidates,
+    /// Find lines matching claim terms outside their starting lines
+    Candidates {
+        /// Skip complete passages. A JSON pointer leaves its line searchable.
+        #[arg(long)]
+        uncovered: bool,
+    },
     /// Show a claim and its review instructions
     Explain { id: String },
+    /// Print blank decisions for the named claims, or all pending reviews
+    Prepare { ids: Vec<String> },
+    /// Read completed decisions on stdin. Print the full review map on success.
+    RecordBatch,
     /// Print updated reviews to stdout for inspection
     Record {
         id: String,
@@ -189,16 +197,24 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
     }
     let mut project = Project::open(".")?.require_reviews(matches!(
         cli.command,
-        Check {
-            require_reviews: true,
-            ..
-        }
+        Prepare { .. }
+            | Check {
+                require_reviews: true,
+                ..
+            }
     ));
     for binding in &cli.repo {
         let (name, path) = binding
             .split_once('=')
             .context("use --repo NAME=PATH once per repository")?;
         project.bind(name, path)?;
+    }
+    if matches!(cli.command, RecordBatch) {
+        ensure!(!cli.json, "record-batch emits JSON by default");
+        let batch = cumulus::ReviewBatch::read(io::stdin().lock())?;
+        let reviews = project.record_batch(OffsetDateTime::now_utc().date(), batch)?;
+        out.write_all(&cumulus::review_json(&reviews)?)?;
+        return Ok(());
     }
     let mode = match &cli.command {
         Affected {
@@ -230,9 +246,11 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                 }
             }
         }
-        Find { .. } | Candidates => {
+        Find { .. } | Candidates { .. } => {
             let hits = if let Find { text } = &cli.command {
                 analysis.find(text)?
+            } else if matches!(cli.command, Candidates { uncovered: true }) {
+                analysis.uncovered_candidates()?
             } else {
                 analysis.candidates()?
             };
@@ -254,13 +272,20 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                 writeln!(out, "{}", safe(row.claim["review"].as_str().unwrap()))?;
             }
         }
+        Prepare { ids } => {
+            out.write_all(&cumulus::review_json(&analysis.prepare(ids)?)?)?;
+        }
         Record {
             id,
             assessment,
             evidence,
         } => {
             ensure!(!cli.json, "record emits JSON by default");
-            json(out, &analysis.record(id, (*assessment).into(), evidence)?)?;
+            out.write_all(&cumulus::review_json(&analysis.record(
+                id,
+                (*assessment).into(),
+                evidence,
+            )?)?)?;
         }
         Scan { summary } => report(
             out,
@@ -277,7 +302,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             }
             report(out, &pending, cli.json, *summary)?;
         }
-        Demo => unreachable!(),
+        Demo | RecordBatch => unreachable!(),
     }
     Ok(())
 }

@@ -1,0 +1,313 @@
+use cumulus::{Assessment, Comparison, Project};
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::Write,
+    path::Path,
+    process::{Command, Output, Stdio},
+};
+use time::macros::date;
+const DAY: time::Date = date!(2026 - 12 - 13);
+
+fn setup() -> BTreeMap<String, String> {
+    BTreeMap::from([
+        ("cumulus.json".into(),json!({
+           "version":1, "documents":["guide.md"], "claims":{
+              "leaf":{"statement":"Linux","review":"Check scope","dependsOn":["middle"]},
+              "middle":{"statement":"Build","review":"Check CI","dependsOn":["root"]},
+              "root":{"statement":"Release","review":"Check the platforms","sources":[{"path":"platforms","contains":"Linux"}]}
+           }
+        }).to_string()),
+        ("guide.md".into(),"<!-- claim[leaf] -->\nRuns on Linux.".into()),
+        ("platforms".into(),"Linux".into())
+    ])
+}
+fn call(root: &Path, args: &[&str], stdin: &[u8]) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cumulus"))
+        .current_dir(root)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let written = child.stdin.take().unwrap().write_all(stdin);
+    let output = child.wait_with_output().unwrap();
+    if output.status.success() {
+        written.unwrap();
+    }
+    output
+}
+fn temp() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    for (path, body) in setup() {
+        fs::write(dir.path().join(path), body).unwrap()
+    }
+    dir
+}
+#[test]
+fn reviews_accept_only_string_verdicts_and_visible_evidence() {
+    let mut files = setup();
+    let first = Project::from_files(files.clone())
+        .unwrap()
+        .analyze(DAY, Comparison::Current)
+        .unwrap();
+    let approved = first
+        .record("root", Assessment::Supported, "Release 4")
+        .unwrap();
+    let mut bad = serde_json::to_value(approved).unwrap();
+    bad["root"]["assessment"] = json!({"supported":null});
+    files.insert("cumulus.reviews.json".into(), bad.to_string());
+    assert!(Project::from_files(files).unwrap().scan().is_err());
+    for missing in [
+        "\0",
+        "\u{200b}",
+        "\u{2800}",
+        "\u{3164}",
+        "\u{115f}",
+        "\u{ffa0}\u{1160}\u{2800}",
+        "\u{feff}\u{200c} ",
+        " \n \t ",
+        "build\0log",
+    ] {
+        assert!(
+            first
+                .record("root", Assessment::Supported, missing)
+                .is_err()
+        );
+    }
+    assert!(
+        first
+            .record("root", Assessment::Supported, "版本 4\nlinux ✓")
+            .is_ok()
+    );
+}
+
+#[test]
+fn single_record_never_prints_a_file_it_cannot_read_back() {
+    let dir = temp();
+    let root = dir.path();
+    let mut value = json!({"root":{"assessment":"supported","evidence":"","date":"2001-01-01","fingerprint":"a".repeat(64)}});
+    let len = value.to_string().len();
+    value["root"]["evidence"] = json!("x".repeat((8 << 20) - len));
+    fs::write(root.join("cumulus.reviews.json"), value.to_string()).unwrap();
+    let out = call(
+        root,
+        &[
+            "record",
+            "leaf",
+            "inconclusive",
+            "--evidence",
+            "Further checks required",
+        ],
+        &[],
+    );
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("8 MiB"));
+}
+
+fn prepare(root: &Path, ids: &[&str]) -> Value {
+    let mut args = vec!["prepare"];
+    args.extend_from_slice(ids);
+    let out = call(root, &args, &[]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let mut raw: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(raw["version"], 1);
+    assert_eq!(raw["base"].as_str().unwrap().len(), 64);
+    for (_, decision) in raw["decisions"].as_object_mut().unwrap() {
+        assert_eq!(decision["assessment"], Value::Null);
+        assert_eq!(decision["evidence"], "");
+        decision["assessment"] = json!("supported");
+        decision["evidence"] = json!("Release / build 41");
+    }
+    raw
+}
+fn batch(root: &Path, raw: &Value) -> Value {
+    let out = call(root, &["record-batch"], &serde_json::to_vec(raw).unwrap());
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+fn rejects(root: &Path, raw: &Value, msg: &str) {
+    let out = call(root, &["record-batch"], &serde_json::to_vec(raw).unwrap());
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    let error = String::from_utf8_lossy(&out.stderr);
+    assert!(error.contains(msg), "expected {msg:?} in {error:?}");
+}
+#[test]
+fn batch_recomputes_every_intermediate_and_preserves_unspecified_verdicts() {
+    let dir = temp();
+    let root = dir.path();
+    let path = root.join("cumulus.reviews.json");
+    let raw = prepare(root, &[]);
+    assert_eq!(raw["decisions"].as_object().unwrap().len(), 3);
+    let mut leaf = prepare(root, &["leaf"]);
+    rejects(root, &leaf, "dependencies");
+    for assessment in ["contradicted", "inconclusive"] {
+        leaf["decisions"]["leaf"]["assessment"] = json!(assessment);
+        assert_eq!(batch(root, &leaf)["leaf"]["assessment"], assessment);
+    }
+    // The ordering of keys in the input is the reverse of the dependency order.
+    let full = batch(root, &raw);
+    assert!(!path.exists());
+    fs::write(&path, full.to_string()).unwrap();
+    let out = call(root, &["check", "--require-reviews"], &[]);
+    assert!(out.status.success());
+    assert_eq!(prepare(root, &[])["decisions"], json!({}));
+    rejects(root, &raw, "stored reviews changed");
+    let mut adverse = prepare(root, &["root", "leaf"]);
+    adverse["decisions"]["root"]["assessment"] = json!("contradicted");
+    rejects(root, &adverse, "dependencies");
+    adverse["decisions"].as_object_mut().unwrap().remove("leaf");
+    let next = batch(root, &adverse);
+    assert_eq!(next["leaf"], full["leaf"]);
+    assert_eq!(next["middle"], full["middle"]);
+    fs::write(&path, next.to_string()).unwrap();
+    let restored = prepare(root, &["root", "leaf"]);
+    assert_eq!(batch(root, &restored), full);
+    let mut expired = next.clone();
+    expired["middle"]["date"] = json!("2000-01-01");
+    fs::write(&path, expired.to_string()).unwrap();
+    rejects(root, &prepare(root, &["root", "leaf"]), "dependencies");
+}
+
+#[test]
+fn a_stale_source_or_passage_rejects_every_verdict_without_output() {
+    let dir = temp();
+    let root = dir.path();
+    let raw = prepare(root, &[]);
+    fs::write(
+        root.join("guide.md"),
+        "<!-- claim[leaf] -->\nRuns on Linux. Only on ARM.",
+    )
+    .unwrap();
+    for opinion in ["supported", "contradicted", "inconclusive"] {
+        let mut copy = raw.clone();
+        copy["decisions"]["leaf"]["assessment"] = json!(opinion);
+        rejects(root, &copy, "evidence inputs changed");
+    }
+    let current = prepare(root, &[]);
+    fs::write(root.join("platforms"), "macOS").unwrap();
+    rejects(root, &current, "evidence inputs changed");
+    let mut changed = prepare(root, &[]);
+    rejects(root, &changed, "resolve failed checks");
+    for entry in changed["decisions"].as_object_mut().unwrap().values_mut() {
+        entry["assessment"] = json!("inconclusive");
+    }
+    assert_eq!(batch(root, &changed)["root"]["assessment"], "inconclusive");
+    assert!(!root.join("cumulus.reviews.json").exists());
+}
+
+#[test]
+fn batch_requires_explicit_strict_decisions_and_bounded_utf8() {
+    use cumulus::ReviewBatch;
+    let dir = temp();
+    let root = dir.path();
+    let good = prepare(root, &["root"]);
+    let valid = good.to_string();
+    let entry = &good["decisions"]["root"];
+    let parse = |data: String| ReviewBatch::read(data.as_bytes());
+    assert!(parse(valid.clone()).is_ok());
+    for input in [
+        valid.replace("\"root\":", &format!(r#""r\u006fot":{entry},"root":"#)),
+        valid.replace("\"version\":1", "\"version\":1,\"version\":1"),
+        valid.replace("\"assessment\":", "\"date\":\"2026-12-12\",\"assessment\":"),
+        valid.replace("\"version\":1", "\"version\":2"),
+        valid.replace("\"supported\"", "{\"supported\":null}"),
+        valid.replace("\"supported\"", "null"),
+        valid.replace("Release / build 41", "\u{200b}"),
+        valid.replace("Release / build 41", "  "),
+        valid.replace("\"decisions\":", "\"extra\":0,\"decisions\":"),
+        valid.replace("\"root\":", "\"$serde_json::private::Number\":"),
+        valid.replace(&entry.to_string(), "[]"),
+        valid.clone() + "{}",
+        "[".repeat(65) + &"]".repeat(65),
+        valid.clone() + &" ".repeat(8 << 20),
+    ] {
+        assert!(parse(input).is_err());
+    }
+    assert!(ReviewBatch::read(&[0xff][..]).is_err());
+    assert!(ReviewBatch::read(&b"{}"[..]).is_err());
+    let mut unknown = good.clone();
+    unknown["decisions"]["other"] = entry.clone();
+    rejects(root, &unknown, "unknown claim");
+    let duplicate = call(root, &["prepare", "leaf", "leaf"], &[]);
+    assert_eq!(duplicate.status.code(), Some(2));
+    assert!(duplicate.stdout.is_empty());
+    let blank = call(root, &["prepare"], &[]);
+    assert!(blank.status.success());
+    rejects(
+        root,
+        &serde_json::from_slice(&blank.stdout).unwrap(),
+        "assessment",
+    );
+}
+
+#[test]
+fn the_batch_in_the_readme_starts_from_the_platforms_example() {
+    let guide = include_str!("../README.md");
+    let blocks = |lang| {
+        guide
+            .split(&format!("```{lang}\n"))
+            .skip(1)
+            .map(|part| part.split_once("```").unwrap().0)
+            .collect::<Vec<_>>()
+    };
+    let md = blocks("md");
+    let data = blocks("json");
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    for (name, value) in [
+        ("README.md", md[0]),
+        ("install.md", md[1]),
+        ("platforms.json", data[0]),
+        ("cumulus.json", data[1]),
+    ] {
+        fs::write(root.join(name), value).unwrap();
+    }
+    for command in [
+        "cumulus prepare > decisions.json",
+        "cumulus chunks cli.platforms",
+        "cumulus record-batch < decisions.json > review.next.json",
+    ] {
+        assert!(guide.lines().any(|line| line == command));
+    }
+    let packet = prepare(root, &[]);
+    let chunks = call(root, &["chunks", "cli.platforms", "--json"], &[]);
+    assert!(chunks.status.success());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&chunks.stdout)
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    let color = data[0].replace("blue", "green");
+    fs::write(root.join("platforms.json"), &color).unwrap();
+    let proposed = batch(root, &packet);
+    fs::write(
+        root.join("cumulus.reviews.json"),
+        serde_json::to_vec(&proposed).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(prepare(root, &[])["decisions"], json!({}));
+    let named = prepare(root, &["cli.platforms"]);
+    assert_eq!(packet["decisions"], named["decisions"]);
+    fs::write(
+        root.join("platforms.json"),
+        color.replace("Linux", "FreeBSD"),
+    )
+    .unwrap();
+    rejects(root, &named, "evidence inputs changed");
+}
