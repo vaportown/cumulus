@@ -113,6 +113,21 @@ pub(crate) fn admit(verdict: Assessment, matches: bool, status: Status) -> Admis
     }
 }
 
+/// Complete a partial literal search. A hit covers only its own group.
+/// If the index was interrupted, the caller passes every term again.
+pub(crate) fn finish_matches<T: Copy, E>(
+    hits: &mut [bool],
+    terms: &[(usize, T)],
+    mut matches: impl FnMut(T) -> Result<bool, E>,
+) -> Result<(), E> {
+    for &(id, term) in terms {
+        if !hits[id] {
+            hits[id] = matches(term)?;
+        }
+    }
+    Ok(())
+}
+
 /// Expand a matched span to the nearest outside paragraph boundaries.
 /// Breaks are sorted zero-based line indices. None keeps the match's lines.
 pub(crate) fn passage_span(
@@ -162,6 +177,40 @@ pub(crate) fn valid_pointer(bytes: &[u8]) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn finishing_a_search_preserves_every_group() {
+        // Any distribution of four terms among three groups, including
+        // repeated owners and claims that the fast search already found.
+        let mut hits: [bool; 3] = kani::any();
+        let mut expected = hits;
+        let mut probes = 0;
+        let terms: [(u8, bool); 4] = kani::any();
+        let mut pending = [(0, false); 4];
+        for i in 0..4 {
+            let (group, found) = terms[i];
+            kani::assume(group < 3);
+            let id = group as usize;
+            if !expected[id] {
+                probes += 1;
+            }
+            expected[id] |= found;
+            pending[i] = (id, found);
+        }
+        let mut allowed: u8 = kani::any();
+        let enough = allowed >= probes;
+        let result = finish_matches(&mut hits, &pending, |matched| {
+            allowed = allowed.checked_sub(1).ok_or(())?;
+            Ok::<_, ()>(matched)
+        });
+        assert_eq!(result.is_ok(), enough);
+        if result.is_ok() {
+            assert!(hits == expected);
+        } else {
+            assert!(allowed == 0);
+        }
+    }
 
     #[kani::proof]
     fn every_review_decision() {

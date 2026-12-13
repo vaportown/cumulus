@@ -34,6 +34,8 @@ Write one marker on its own line. Each form selects the next nonempty line.
 
 A claim identifies a direct assertion. A watch identifies related material, such as an example. Both trigger review. The scanner skips markers inside Markdown backtick or tilde fences. Literal searches include examples. This is a line scanner. It does not execute code, parse a programming language, or render Markdown.
 
+A `mentions` match adds one watch per claim and line. If two phrases overlap or repeat on a line, that claim receives one watch. If two claims share a phrase, each receives its own watch. An explicit marker or a quote can also point to that line. Use `terms` to discover other lines without attaching a watch.
+
 Use a unique quote for text you cannot annotate. The optional scene label travels with the result.
 
 ```json

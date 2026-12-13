@@ -2,8 +2,8 @@
   "cli.batch": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README example accepted a color edit. A changed platform or stored review rejected the batch. With an unreviewed parent, the leaf accepted contradicted and inconclusive but refused supported. The parser rejected evidence made up of Hangul fillers or a blank braille pattern.",
-    "fingerprint": "21599ce95348dc3976592f57dbacb590ce75e83f1b9ce633a27256d6b9eaf12a"
+    "evidence": "The batch tests changed a selected passage, a source, and a prior map independently. Each stale submission exited 2 without output. An omitted pending middle claim blocked support for its descendant. Kani verified the three-claim case.",
+    "fingerprint": "473c4ea60dfc037516af90107ed19044dd4a1c178a54010e6ffa4d1c828981e6"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -14,14 +14,14 @@
   "cli.discovery": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Vapor Music guide test covered playback.load and playback.play with a quote on playback.extend. Only the new example on line 224 remained. The mixed-claim CLI test kept a sibling caption in minified JSON. Generated overlapping intervals agreed with the union of their lines.",
-    "fingerprint": "3e3b3388334ea6ae256c44068297a064ee9249688e3974f92fae53ef2678c659"
+    "evidence": "Both candidate modes matched all 4,323 expected claim and line pairs across 731 documents with 640 folded terms assigned to other claims. The paragraph and JSON fixtures suppressed covered lines and retained a neighboring example and a sibling caption.",
+    "fingerprint": "51d9154caa6a7445a13185c24129d0e9bbc0d760a7defeca2618c32632dabdda"
   },
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The workflow at 4683211 installs Cumulus 0.4.0. Its signed Apple silicon binary passed both the parent review test and the strict review test. Renewing a parent left its child pending. Strict mode reported every missing review without changing the fingerprints.",
-    "fingerprint": "4680803e07637f4b83a2b91e3a10db5a8cfe7e0e6766b35a7ce9f0900a433a21"
+    "evidence": "The Git chain tests and the README workflow required a separate review of a dependent claim after its parent passed. The strict CLI cases rejected missing reviews. Kani verified the decision and change propagation rules.",
+    "fingerprint": "6c97ac60b8128b0d5053887e79d6747401419f71b3a5bbb741bb025b65780237"
   },
   "cli.impact": {
     "assessment": "supported",
@@ -29,11 +29,17 @@
     "evidence": "The replay at Vapor 61d9761d found docs/landing.md line 179 and the guide candidate at line 25. The updated claims at 4cb59224 passed. Changes to the copyright and enum order left the selected text unchanged. Changing forge support triggered review.",
     "fingerprint": "a5f590e560be8f53eea9af0445ef427bc3d456a7abb7bf23ddcf45b2d00339d9"
   },
+  "cli.literals": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "On a 731-document projection with 640 phrases, a separate literal scan agreed on all 4,066 claim, path, and line combinations. The limit tests retained a term outside the index. Repeated prefixes and oversized output each exhausted a budget with exit 2 and no report.",
+    "fingerprint": "59fd52433269d4109cafc935d18877d6ae9aeffd21b8022e7a354a2be884a55c"
+  },
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The caption and speech test returned separate pointers. The README bullet test ignored moves and adjacent edits but reopened a qualifier change. The grouped matcher returned the same JSON as 0.3.0 for all 3,118 occurrences in a 652-document build and passed the Unicode and overlap property.",
-    "fingerprint": "48a3fa89f61a3563b3c184206f4d4ed949f4c2219694c952f9ebe3d4c57dacaa"
+    "evidence": "The scene tests kept separate keys for speech and caption through timing edits. Moving a paragraph preserved its key. Changing a neighboring bullet left the selected row alone, and changing a qualifier on that row changed the key. The prior 664-document chunk export matched byte for byte.",
+    "fingerprint": "162791942e48c99fa94731637e5259ad8c14295d242c7a1409e19979e826e563"
   },
   "cli.setup": {
     "assessment": "supported",

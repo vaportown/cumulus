@@ -19,7 +19,7 @@
       "maxAgeDays": 365,
       "statement": "CI can require evidence for changed inputs or every claim.",
       "sources": [
-        {"path": "src/policy.rs"},
+        {"path": "src/policy.rs", "range": {"start": "pub enum Assessment {", "end": "pub(crate) enum Admission {"}},
         {"path": "src/main.rs", "contains": "require_reviews: bool"}
       ],
       "mentions": ["check --since", "--require-reviews"],
@@ -34,11 +34,22 @@
         {"path": "src/lib.rs", "line": ".or((self.require_reviews || batch.is_some()).then_some(30));"},
         {"path": "src/lib.rs", "line": "batch.overlay(date, &mut reviews)?;"},
         {"path": "src/main.rs", "line": "let batch = cumulus::ReviewBatch::read(io::stdin().lock())?;"},
-        {"path": "src/policy.rs"},
+        {"path": "src/policy.rs", "range": {"start": "pub enum Assessment {", "end": "Admission::Accept"}},
         {"path": "src/registry.rs"}
       ],
       "mentions": ["cumulus prepare", "record-batch", "Keep each ID and its fingerprint", "A supported claim needs current support", "SHA-256 of the prior review map", "Keep `base`", "The command prints the complete new map"],
       "terms": ["decisions.json", "batch review", "prior review map"]
+    },
+    "cli.literals": {
+      "maxAgeDays": 365,
+      "statement": "Matching terms add one watch per claim and line, even with overlapping phrases or shared owners.",
+      "review": "Compare common, overlapping, and repeated terms with a direct scan. Check the same copies with a phrase outside the index. Verify that exhausting the work limit returns an error without a report.",
+      "sources": [
+        {"path": "src/literal.rs"},
+        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn finish_matches<T: Copy, E>(", "end": "hits[id] = matches(term)?;"}},
+        {"path": "src/document.rs", "range": {"start": "let mut watches = Literals::new(groups.iter().map(|(_, c)| c.mentions.as_slice()));", "end": "let mut contexts = Budget::new(128 << 20);"}}
+      ],
+      "mentions": ["Case-sensitive strings that watch", "one watch per claim and line", "Literal searches include examples"]
     },
     "cli.discovery": {
       "maxAgeDays": 365,
@@ -46,9 +57,11 @@
       "review": "Compare candidates with and without --uncovered. Check multiple targets in a paragraph, a neighboring example, and an unselected caption on the same JSON line.",
       "sources": [
         {"path": "src/search.rs"},
+        {"path": "src/literal.rs"},
         {"path": "src/main.rs", "line": "analysis.uncovered_candidates()?"},
         {"path": "src/document.rs", "range": {"start": "pub fn context(&self, target: &Occurrence) -> (Range<usize>, &str) {", "end": "(span.clone(), self.slice(span))"}},
-        {"path": "src/policy.rs"}
+        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn passage_span(", "end": "start..end"}},
+        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn finish_matches<T: Copy, E>(", "end": "hits[id] = matches(term)?;"}}
       ],
       "mentions": ["cumulus candidates", "`candidates --uncovered`", "Candidate searches use case-folded"]
     },
@@ -72,7 +85,7 @@
     "cli.passages": {
       "maxAgeDays": 365,
       "statement": "The chunks command exports each selected context and its review status.",
-      "sources": [{"path": "src/chunk.rs"}, {"path": "src/document.rs"}, {"path": "src/registry.rs"}, {"path": "src/policy.rs"}],
+      "sources": [{"path": "src/chunk.rs"}, {"path": "src/document.rs"}, {"path": "src/literal.rs"}, {"path": "src/registry.rs"}, {"path": "src/policy.rs"}],
       "mentions": ["cumulus chunks", "\"context\":\"line\""],
       "targets": [
         {"path": "README.md", "quote": "The quote locates the row."},
