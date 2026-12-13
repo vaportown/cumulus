@@ -68,8 +68,12 @@ enum Command {
     },
     /// Search registered documents, including unmarked lines
     Find { text: String },
-    /// Find unmarked lines matching claim terms
-    Candidates,
+    /// Find lines matching claim terms outside their starting lines
+    Candidates {
+        /// Skip complete passages. A JSON pointer leaves its line searchable.
+        #[arg(long)]
+        uncovered: bool,
+    },
     /// Show a claim and its review instructions
     Explain { id: String },
     /// Print blank decisions for the named claims, or all pending reviews
@@ -242,9 +246,11 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                 }
             }
         }
-        Find { .. } | Candidates => {
+        Find { .. } | Candidates { .. } => {
             let hits = if let Find { text } = &cli.command {
                 analysis.find(text)?
+            } else if matches!(cli.command, Candidates { uncovered: true }) {
+                analysis.uncovered_candidates()?
             } else {
                 analysis.candidates()?
             };

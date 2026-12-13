@@ -2,8 +2,8 @@
   "cli.batch": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README example accepted a color edit. Changing the selected platforms or the stored reviews rejected the submission. The 652-document build rejected all 50 decisions on one passage edit and printed zero bytes. Tests also blocked approval through an expired middle review.",
-    "fingerprint": "9d92ceed2d6797933ff040205a8cd4ac85a3a890515c9f1008fa704340ec7e26"
+    "evidence": "The README example accepted a color edit. A changed platform or stored review rejected the batch. With an unreviewed parent, the leaf accepted contradicted and inconclusive but refused supported. The parser rejected evidence made up of Hangul fillers or a blank braille pattern.",
+    "fingerprint": "21599ce95348dc3976592f57dbacb590ce75e83f1b9ce633a27256d6b9eaf12a"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -11,23 +11,29 @@
     "evidence": "The native demo reported cli.platforms after removing Linux, with README.md line 2 and install.md line 4. The README integration test reproduced the two passages and kept a color change quiet.",
     "fingerprint": "d320ac126baa537d46d0960a6fe005e22f842ed2094a4fd97faddfdea3c82414"
   },
+  "cli.discovery": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "The Vapor Music guide test covered playback.load and playback.play with a quote on playback.extend. Only the new example on line 224 remained. The mixed-claim CLI test kept a sibling caption in minified JSON. Generated overlapping intervals agreed with the union of their lines.",
+    "fingerprint": "3e3b3388334ea6ae256c44068297a064ee9249688e3974f92fae53ef2678c659"
+  },
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The Git chain test kept unreviewed descendants pending after parent approval. The shallow checkout reproduced both Linux passages. The strict review test, generated graph comparison, and five Kani checks passed.",
-    "fingerprint": "5dba428051e9ec7097a48cceec072a4684f345ccef190f2e579e2c512f098825"
+    "fingerprint": "c878fa31846f7762021ecc9f4b187c1661780c7499d232350f2c00a275650203"
   },
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The replay at Vapor 61d9761d found docs/landing.md line 179 and the guide candidate at line 25. The updated claims at 4cb59224 passed. Changes to the copyright and enum order left the selected text unchanged. Changing forge support triggered review.",
-    "fingerprint": "289cd907845327e1ebf6881e5c4c2887820ebd44d028b1480a573f19e041e898"
+    "fingerprint": "a5f590e560be8f53eea9af0445ef427bc3d456a7abb7bf23ddcf45b2d00339d9"
   },
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The caption and speech test returned separate pointers. The README bullet test ignored moves and adjacent edits but reopened a qualifier change. The grouped matcher returned the same JSON as 0.3.0 for all 3,118 occurrences in a 652-document build and passed the Unicode and overlap property.",
-    "fingerprint": "28b46659cc7e3f697753b1ac60f944e6a150c25ad7d3dffa362155d975b65672"
+    "fingerprint": "48a3fa89f61a3563b3c184206f4d4ed949f4c2219694c952f9ebe3d4c57dacaa"
   },
   "cli.setup": {
     "assessment": "supported",

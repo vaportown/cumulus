@@ -13,6 +13,7 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
+| Quote one method in a playback example and search for the others | Unmarked lines in the same selected passage kept appearing as leads | [Search by covered lines](src/search.rs) checks interval membership against a linear union. The [CLI test](tests/project.rs) keeps a second example and a sibling JSON field visible. |
 | Change a qualifier after an editor reads the page | A later single record can describe different text | [Guarded decisions](tests/reviews.rs) reject the whole batch on a stale passage, source, or review map. |
 | Supply a verdict as a JSON object or write a review near 8 MiB | A decoder accepted an object as a verdict, and formatting could produce a file over the read limit | Tests require string verdicts and reject oversized output before writing any bytes. |
 | Edit the rotation bullet next to a forge count in the Vapor README | Paragraph review reopened the unrelated count | [A line target](tests/project.rs) ignores adjacent rows and catches a qualifier on its own line. |

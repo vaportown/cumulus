@@ -71,6 +71,8 @@ cumulus candidates
 
 The pointer limits the comparison to the operating systems. The search terms find other lines to inspect. An agent can use `--json` on any of these commands to read the paths, line numbers, and matching text.
 
+If a search keeps pointing at lines in a paragraph you already track, use `cumulus candidates --uncovered` with Cumulus 0.4 or later. It skips the whole selected passage for that claim. In a video script, a JSON pointer can cover the narration and leave a caption on the same line untracked. The search keeps that line visible.
+
 ## Decide what should block a change
 
 | Question | Command |

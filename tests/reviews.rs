@@ -63,6 +63,10 @@ fn reviews_accept_only_string_verdicts_and_visible_evidence() {
     for missing in [
         "\0",
         "\u{200b}",
+        "\u{2800}",
+        "\u{3164}",
+        "\u{115f}",
+        "\u{ffa0}\u{1160}\u{2800}",
         "\u{feff}\u{200c} ",
         " \n \t ",
         "build\0log",
@@ -147,7 +151,12 @@ fn batch_recomputes_every_intermediate_and_preserves_unspecified_verdicts() {
     let path = root.join("cumulus.reviews.json");
     let raw = prepare(root, &[]);
     assert_eq!(raw["decisions"].as_object().unwrap().len(), 3);
-    rejects(root, &prepare(root, &["leaf"]), "dependencies");
+    let mut leaf = prepare(root, &["leaf"]);
+    rejects(root, &leaf, "dependencies");
+    for assessment in ["contradicted", "inconclusive"] {
+        leaf["decisions"]["leaf"]["assessment"] = json!(assessment);
+        assert_eq!(batch(root, &leaf)["leaf"]["assessment"], assessment);
+    }
     // The ordering of keys in the input is the reverse of the dependency order.
     let full = batch(root, &raw);
     assert!(!path.exists());

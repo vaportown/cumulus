@@ -27,10 +27,11 @@
     },
     "cli.batch": {
       "maxAgeDays": 365,
-      "statement": "A review batch rejects changed inputs and pending dependencies before printing the proposed review map.",
+      "statement": "A review batch rejects stale decisions and refuses support for claims with pending dependencies.",
       "review": "Prepare a batch, edit one passage, and submit the original decisions. Check for empty output on failure. Try a missing middle review and an unrelated edit to a saved review.",
       "sources": [
         {"path": "src/batch.rs"},
+        {"path": "src/lib.rs", "line": ".or((self.require_reviews || batch.is_some()).then_some(30));"},
         {"path": "src/lib.rs", "line": "batch.overlay(date, &mut reviews)?;"},
         {"path": "src/main.rs", "line": "let batch = cumulus::ReviewBatch::read(io::stdin().lock())?;"},
         {"path": "src/policy.rs"},
@@ -38,6 +39,18 @@
       ],
       "mentions": ["cumulus prepare", "record-batch", "Keep each ID and its fingerprint", "A supported claim needs current support", "SHA-256 of the prior review map", "Keep `base`", "The command prints the complete new map"],
       "terms": ["decisions.json", "batch review", "prior review map"]
+    },
+    "cli.discovery": {
+      "maxAgeDays": 365,
+      "statement": "The uncovered search skips full selected lines for each claim and leaves physical lines with JSON pointer targets searchable.",
+      "review": "Compare candidates with and without --uncovered. Check multiple targets in a paragraph, a neighboring example, and an unselected caption on the same JSON line.",
+      "sources": [
+        {"path": "src/search.rs"},
+        {"path": "src/main.rs", "line": "analysis.uncovered_candidates()?"},
+        {"path": "src/document.rs", "range": {"start": "pub fn context(&self, target: &Occurrence) -> (Range<usize>, &str) {", "end": "(span.clone(), self.slice(span))"}},
+        {"path": "src/policy.rs"}
+      ],
+      "mentions": ["cumulus candidates", "`candidates --uncovered`", "Candidate searches use case-folded"]
     },
     "cli.setup": {
       "statement": "The setup action verifies the pinned binary and reports the release source commit.",

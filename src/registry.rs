@@ -212,7 +212,8 @@ pub(crate) type Reviews = BTreeMap<String, Review>;
 pub(crate) fn validate_evidence(text: &str) -> Result<()> {
     // A field made solely of whitespace or invisible formatting is empty.
     static VISIBLE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"[\pL\pN\pP\pS]").expect("visible evidence pattern")
+        regex::Regex::new(r"[[\pL\pN\pP\pS]--[\p{Default_Ignorable_Code_Point}\x{2800}]]")
+            .expect("visible evidence pattern")
     });
     ensure!(
         VISIBLE.is_match(text)
