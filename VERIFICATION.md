@@ -44,6 +44,8 @@ The [historical replay](examples/replay.rs) reads the Vapor revisions containing
 
 The [README integration test](tests/project.rs) copies the four sample files, checks the color change, then removes Linux and compares the two passages with the published output. It creates a local test merge and runs the CI command in a depth-two clone. CI also compiles all targets on the minimum Rust version in `Cargo.toml`.
 
+A release notice names a page while two citations name different sections. Exact matching can miss one. Listing all paths can repeat a shared descendant. The [reference tests](tests/references.rs) compare one graph export and individual lookups with an independent walk over generated dependencies.
+
 ## Check the review rule
 
 Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI uses.
@@ -63,6 +65,7 @@ kani src/policy.rs --output-format terse
 - `change_reachability_is_independent_of_review_debt` checks four claims in a diamond. It varies every direct change, failure, and expiry independently in both comparison modes. The historical report follows each changed input through both branches. A pending review or failed check on either branch always reaches the final claim.
 - `a_review_cannot_hide_an_affected_descendant` checks two reviewed parents, a reviewed intermediate claim, and an unreviewed descendant. Each incoming change can originate independently.
 - `passage_bounds_preserve_the_quote_and_only_its_context` compares the production binary search with a linear scan over every nonempty span and every pattern of paragraph breaks in up to six lines. It also checks that selection without expansion preserves the exact span and that recomputing context between unchanged blank lines gives the same bounds.
+- `references_drop_only_a_named_resources_fragment` checks all byte strings up to length 12 in both modes. The key remains a prefix. Empty and fragment-only inputs retain their spelling. In resource mode a named reference ends at the first literal `#` or the end of the input.
 - `selectors_up_to_twelve_bytes` verifies ID and pointer grammar equivalence and bounds for every byte sequence of length 0 through 12. The length bound applies to this proof only.
 
 These checks cover the named functions. They do not prove Git, the JSON decoder, SHA-256, the filesystem, or the accuracy of a claim.

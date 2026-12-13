@@ -2,8 +2,8 @@
   "cli.batch": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Rust batch tests rejected a changed source, passage, or prior map without printing a replacement. They checked ancestor approvals, omitted decisions, and generation from the README example. The historical run in VERIFICATION.md describes its original build.",
-    "fingerprint": "166d87ca437f42b5d3a38681d4c1d911ea883919fde0fcc2e92a2ce4512dff11"
+    "evidence": "Rejected a changed source, changed passage, and unrelated edit to the prior map without output. The intermediate claim test, explicit verdict and size checks, and README batch passed. Scoped the registry watches to verdict parsing and dependency validation. Changing the citation decoder left the batch alone.",
+    "fingerprint": "c2ccf80f25f7484a8decfd5fc90e91e6594301569d295284fe3041cada2bc799"
   },
   "cli.cases": {
     "assessment": "supported",
@@ -50,14 +50,20 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Exported chunks with 0.7.0 and 0.7.1. All 7,522 published passages, 2,375 source passages, and 150 guide passages agreed byte for byte. The independent dictionary comparison retained 1,035 watches across 21 fixtures.",
-    "fingerprint": "cfd0145a95cf47e2c05e4835d40d6aae3c30ce536d03f3f37fe2d2698dcc4d78"
+    "evidence": "Compared the 0.8 build with the signed 0.7.1 binary on 165 site claims. The 2,617 source and 8,423 published chunks agreed byte for byte. Changing target parsing or verdict fields reopened the claim. Four edits confined to test simulations left the export alone. The passage, expiry, and citation fixtures passed.",
+    "fingerprint": "3884b33b17c7bedd37666bd9fe64da09e13840a25738c18d558d6ee9c03e1e4c"
   },
   "cli.paths": {
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The source_names fixtures exercised both Unicode spellings in Git and a case-only rename in a reviewed project. The storage properties compared disk and in-memory paths 1,728 times. In a Browser checkout, 40 source cases passed with HttpServer.swift. Changing both inputs to HTTPServer.swift failed two claims, rejected source tests, and left the historical change list empty.",
     "fingerprint": "edf01b9aa5ed1fde5766aa113c02e663a1012e26af8efd5576f9be53ff879544"
+  },
+  "cli.references": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "Read RFC 3986 section 3.5 and verified separation at the first literal #. Kani checked the key for all inputs through 12 bytes. Compared individual lookups and filtered graph exports with independent walks on 84 URL spellings across 81 resources in the source and published guides. All 406 reports matched. The README example, missing checkout, shared paths, fragment, query, scene, and no-match controls passed. The code reads the local registry and documents and has no network call or verdict.",
+    "fingerprint": "23ccca1c58d607ed743c3b6f6169bd39ab4e12893c472a5b44cc354e34345a5d"
   },
   "cli.selectors": {
     "assessment": "supported",

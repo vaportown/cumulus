@@ -82,15 +82,14 @@
       "path": "src/policy.rs",
       "before": "self.last_marker.is_some_and(|i| i > file)",
       "after": "false",
-      "expect": ["cli.cases", "cli.passages"]
+      "expect": ["cli.cases"]
     },
     "cases.document-hit": {
       "path": "src/policy.rs",
       "before": "changed[i] = if before[i] != after[i] {",
       "after": "changed[i] = if false {",
       "expect": [
-        "cli.cases",
-        "cli.passages"
+        "cli.cases"
       ]
     },
     "cases.watch-owner": {
@@ -217,7 +216,7 @@
       "path": "src/policy.rs",
       "before": "changed[index].observe(inherited, false);",
       "after": "changed[index].observe(inherited, inherited);",
-      "expect": ["cli.cases", "cli.passages"]
+      "expect": ["cli.cases"]
     },
     "cases.weaken-comparison": {
       "path": "src/exercise.rs",
@@ -232,8 +231,7 @@
       "before": "changed[index].observe(inherited, false);",
       "after": "changed[index].observe(false, false);",
       "expect": [
-        "cli.cases",
-        "cli.passages"
+        "cli.cases"
       ]
     },
     "cases.closed-reader": {
@@ -722,6 +720,226 @@
       "before": "Case definitions do not enter review fingerprints unless",
       "after": "Case definitions always enter review fingerprints unless",
       "expect": ["cli.cases", "cli.evidence"]
+    },
+    "reference.discard": {
+      "path": "src/registry.rs",
+      "before": "url: fields.url,",
+      "after": "url: None,",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": [
+        "cli.references"
+      ]
+    },
+    "reference.reject": {
+      "path": "src/registry.rs",
+      "before": "    url: Option<String>,",
+      "after": "    upstream: Option<String>,",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": [
+        "cli.references"
+      ]
+    },
+    "reference.filter": {
+      "path": "src/reference.rs",
+      "before": "let url = s.url.as_ref().filter(|url| matches(url))?;",
+      "after": "let url = s.url.as_ref()?;",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "reference.index": {
+      "path": "src/reference.rs",
+      "before": "index,\n                url:",
+      "after": "index: index + 1,\n                url:",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "reference.via": {
+      "path": "src/reference.rs",
+      "before": "reached.contains(parent.as_str())",
+      "after": "false",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "reference.skip-parent": {
+      "path": "src/reference.rs",
+      "before": "direct.is_empty() && via.is_empty()",
+      "after": "direct.is_empty() || via.is_empty()",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "reference.graph": {
+      "path": "src/reference.rs",
+      "before": "self.trace_citations(|_| true)",
+      "after": "self.trace_citations(|_| false)",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "reference.url": {
+      "path": "src/policy.rs",
+      "before": "if byte == b'#' {",
+      "after": "if byte == b'?' {",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "reference.bare": {
+      "path": "src/policy.rs",
+      "before": "if !exact && url.first() != Some(&b'#') {",
+      "after": "if !exact {",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "reference.exit": {
+      "path": "src/reference_cli.rs",
+      "before": "*status = 1;",
+      "after": "*status = 0;",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "reference.exact": {
+      "path": "src/reference_cli.rs",
+      "before": "let mode = if args.exact {",
+      "after": "let mode = if !args.exact {",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "reference.label": {
+      "path": "src/reference_cli.rs",
+      "before": "scene={label:?}",
+      "after": "unnamed",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "reference.dispatch": {
+      "path": "src/main.rs",
+      "before": "return references(&project, args, out, cli.json, status);",
+      "after": "return Ok(());",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": [
+        "cli.references"
+      ]
+    },
+    "reference.next-command": {
+      "path": "src/main.rs",
+      "before": "Search registered documents, including unmarked lines",
+      "after": "Search all registered lines",
+      "expect": [],
+      "expectBroken": []
+    },
+    "reference.review-field": {
+      "path": "src/registry.rs",
+      "before": "pub evidence: String,",
+      "after": "pub evidence: Option<String>,",
+      "expect": [
+        "cli.passages",
+        "cli.batch"
+      ],
+      "expectBroken": []
+    },
+    "reference.registry-discovery": {
+      "path": "src/registry.rs",
+      "before": "for target in &c.targets {",
+      "after": "for target in c.targets.iter().take(1) {",
+      "expect": [
+        "cli.passages",
+        "cli.batch"
+      ],
+      "expectBroken": []
+    },
+    "reference.lookup-row": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Which guides depend on a vendor page?",
+      "after": "Which guides have a review?",
+      "expect": [
+        "cli.references"
+      ]
+    },
+    "reference.scope": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Source URLs grouped by direct claim",
+      "after": "Source URLs grouped by document",
+      "expect": [
+        "cli.references"
+      ]
+    },
+    "reference.dependent": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Matching citations, dependent claims, passages",
+      "after": "Matching citations, direct claims, passages",
+      "expect": [
+        "cli.references"
+      ]
+    },
+    "reference.order": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Every claim reachable from any cited URL",
+      "after": "Only claims with a cited URL",
+      "expect": [
+        "cli.references"
+      ]
+    },
+    "reference.escaping": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Case, trailing slashes, query strings, and `%23` count.",
+      "after": "All URLs are lowercased.",
+      "expect": [
+        "cli.references"
+      ]
+    },
+    "reference.notice": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "For several notices, run",
+      "after": "For several notices, never run",
+      "expect": [
+        "cli.references"
+      ]
+    },
+    "reference.version": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "With Cumulus 0.8 or later, put the URL",
+      "after": "With Cumulus 0.1 or later, put the URL",
+      "expect": [
+        "cli.references"
+      ]
+    },
+    "reference.control": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "## Decide what should block a change",
+      "after": "## Review a change",
+      "expect": []
     }
   }
 }

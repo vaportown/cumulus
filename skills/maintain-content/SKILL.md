@@ -19,6 +19,12 @@ Start with one change. Read the diff and identify what a reader might do differe
 
 When several selectors share a path, add `--selectors --json` to `affected` with Cumulus 0.7 or later. For each `sourceFindings` entry, open `sources[index]` on that claim in the current registry. Check `changed` and `problem` independently. For an empty array, inspect the claim's dependencies, passages, and review deadline.
 
+## Start from an outside change
+
+For a provider notice, run `cumulus references URL --summary` with Cumulus 0.8 or later. Inspect each `sources` index and the parents in `via`. Use `--exact` to isolate a named section. If the lookup exits 1, list registered spellings with `cumulus references` and search the guides for the old product name. Record uncovered passages.
+
+For several notices, run `cumulus references --graph --json` once. Keep each matching citation and follow its ID through `via` in order. Verify the publisher and scope before visiting any URL. The graph can include expired, unsupported, or unreviewed text. Compare the current primary source with the saved evidence, refresh the local snapshot when warranted, and run the full review check.
+
 ## Choose what to watch
 
 <!-- watch[cli.paths] -->

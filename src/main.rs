@@ -1,7 +1,10 @@
+mod reference_cli;
+
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand, ValueEnum, error::ErrorKind};
 use cumulus::{Assessment, Comparison, Project, Row, Status};
 use indexmap::IndexMap;
+use reference_cli::{ReferenceArgs, references};
 use serde::Serialize;
 use std::{
     io::{self, Write},
@@ -78,6 +81,8 @@ enum Command {
         #[arg(long, conflicts_with = "json")]
         jsonl: bool,
     },
+    /// List source URLs or trace a reference to passages offline
+    References(ReferenceArgs),
     /// Search registered documents, including unmarked lines
     Find { text: String },
     /// Find lines matching claim terms outside their starting lines
@@ -251,6 +256,9 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             .context("use --repo NAME=PATH once per repository")?;
         project.bind(name, path)?;
     }
+    if let References(args) = &cli.command {
+        return references(&project, args, out, cli.json, status);
+    }
     if matches!(cli.command, Test) {
         let rows = project.test_cases()?;
         let failed = rows.iter().filter(|row| !row.passed).count();
@@ -402,7 +410,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             }
             report(out, &pending, cli.json, *view)?;
         }
-        Demo | RecordBatch | Test => unreachable!(),
+        Demo | RecordBatch | Test | References(_) => unreachable!(),
     }
     Ok(())
 }

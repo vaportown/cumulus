@@ -89,6 +89,7 @@ pub(crate) enum Selector {
 pub(crate) struct Source {
     pub path: String,
     pub repository: Option<String>,
+    pub url: Option<String>,
     pub selector: Selector,
     pub key: String,
 }
@@ -178,6 +179,7 @@ impl TryFrom<Value> for Source {
         Ok(Self {
             path: fields.path,
             repository: fields.repository,
+            url: fields.url,
             selector,
             key,
         })
