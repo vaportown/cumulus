@@ -26,7 +26,7 @@
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The base comparison reported the changed source without requiring evidence on unrelated rows. The strict command rejected absent reviews. A supported ancestor left its unreviewed dependents pending. The setup action runs the independent source cases after checking evidence.",
+    "evidence": "The base comparison reported the changed source without requiring evidence on unrelated rows. The strict command rejected absent reviews. A supported ancestor left its unreviewed dependents pending. The README workflow runs the source cases after a successful check. The setup action installs the CLI.",
     "fingerprint": "b1616fe2d96a7cd34ebef82054c324eb0819a4dbd074b92ace578cf341cd38c1"
   },
   "cli.impact": {
