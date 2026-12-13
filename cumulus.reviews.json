@@ -74,7 +74,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README workflow pins action 1326825 with the verified 0.7.1 manifest for fd90a0a. The installed macOS binary matches the signed asset, ran all four edits, and detected the missing marker. The release, Cargo, and verification commands name v0.7.1. Actionlint and the shallow checkout test passed.",
-    "fingerprint": "4f4a22473facce7127590cad507b2af9a4c43b91da8cf95783c68e3434dc2221"
+    "evidence": "The setup manifest resolves annotated tag 1a30691 to commit 4f82099. The signed attestation, four CLI binaries, and checksum file agreed. The installer produced the same Apple silicon bytes and reported v0.8.0, 0.8.0, and the full commit. The offline demo and 123 cases passed. The README examples pin the prior release until the action has a commit.",
+    "fingerprint": "89c7126302c6f432c33194ba8ad403557af9194cd361f8119959ed5c9b38f91f"
   }
 }
