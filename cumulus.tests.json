@@ -1,6 +1,30 @@
 {
   "version": 1,
   "cases": {
+    "paths.skip-component": {
+      "path": "src/storage.rs",
+      "before": "if !exact_name(base, &fd, part, &mut entries)",
+      "after": "if false && !exact_name(base, &fd, part, &mut entries)",
+      "expect": ["cli.paths"]
+    },
+    "paths.fold-case": {
+      "path": "src/storage.rs",
+      "before": "if bytes == part.as_bytes() {",
+      "after": "if bytes.eq_ignore_ascii_case(part.as_bytes()) {",
+      "expect": ["cli.paths"]
+    },
+    "paths.git-conversion": {
+      "path": "src/history.rs",
+      "before": "core.precomposeUnicode=false",
+      "after": "core.precomposeUnicode=true",
+      "expect": ["cli.impact", "cli.paths"]
+    },
+    "paths.glob-control": {
+      "path": "src/storage.rs",
+      "before": "fnmatch uses a case-sensitive star",
+      "after": "The glob uses a case-sensitive star",
+      "expect": []
+    },
     "demo.drop-control": {
       "path": "src/lib.rs",
       "before": "{\"os\":[\"macOS\",\"Linux\"]}",

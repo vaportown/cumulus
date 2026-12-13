@@ -15,6 +15,9 @@ Start with one change. Read the diff and identify what a reader might do differe
 
 ## Choose what to watch
 
+<!-- watch[cli.paths] -->
+Copy path names from `git ls-files`. For a missing file, compare the spelling of each directory and the file on disk, including case and Unicode accents. Run the full review even when Git reports no changes.
+
 Ask what would make a passage misleading. Prioritize commands, prices, platform support, comparisons, defaults, privacy commitments, and numeric limits. Leave transitions and opinions alone. Separate claims with different scopes, sources, or review procedures.
 
 Use `<!-- claim[cli.platforms] -->` for a direct Markdown assertion and `// watch[cli.platforms]` for related code. Use a unique quote if the renderer rejects comments. Scope repeated captions or narration with `pointer` and `scene`. Pair positional selectors with an identity check.

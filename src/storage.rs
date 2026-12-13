@@ -61,6 +61,39 @@ pub(crate) enum Root {
     Memory(BTreeMap<String, String>),
 }
 
+// A successful openat can resolve another spelling on a case-insensitive
+// volume. Git and in-memory snapshots use the exact bytes of every component.
+// Inspect the descriptor name only for comparison. Never reopen that path.
+fn exact_name(parent: &OwnedFd, fd: &OwnedFd, part: &str, budget: &mut Budget) -> Result<bool> {
+    #[cfg(target_vendor = "apple")]
+    let path = fs::getpath(fd);
+    #[cfg(target_os = "linux")]
+    let path = {
+        use std::os::fd::AsRawFd;
+        fs::readlink(format!("/proc/self/fd/{}", fd.as_raw_fd()), Vec::new())
+    };
+    #[cfg(any(target_vendor = "apple", target_os = "linux"))]
+    if let Ok(path) = path {
+        return Ok(path.as_bytes().rsplit(|&b| b == b'/').next() == Some(part.as_bytes()));
+    }
+
+    // Long absolute paths can exceed F_GETPATH's buffer. Linux containers
+    // can omit procfs. Only enumerate siblings in the held directory.
+    listed_name(parent, part, budget)
+}
+
+fn listed_name(parent: &OwnedFd, part: &str, budget: &mut Budget) -> Result<bool> {
+    for entry in fs::Dir::read_from(parent)? {
+        let entry = entry?;
+        let bytes = entry.file_name().to_bytes();
+        budget.charge(bytes.len() + 64, "directory entries")?;
+        if bytes == part.as_bytes() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 impl Root {
     pub fn open(path: &Path) -> Result<Self> {
         let path = path
@@ -90,6 +123,7 @@ impl Root {
         // Hold the directory open while resolving the next component. A
         // symlink swap between a path check and a later open cannot redirect us.
         let mut parent = None;
+        let mut entries = Budget::new(32 << 20);
         let mut parts = name.split('/').peekable();
         while let Some(part) = parts.next() {
             let mut flags = OFlags::RDONLY
@@ -100,7 +134,8 @@ impl Root {
             if parts.peek().is_some() {
                 flags |= OFlags::DIRECTORY;
             }
-            let fd = match fs::openat(parent.as_ref().unwrap_or(dir), part, flags, Mode::empty()) {
+            let base = parent.as_ref().unwrap_or(dir);
+            let fd = match fs::openat(base, part, flags, Mode::empty()) {
                 Ok(fd) => fd,
                 Err(Errno::NOENT) => return Ok(None),
                 Err(err) => {
@@ -108,6 +143,11 @@ impl Root {
                         .with_context(|| format!("{name}: open regular files without symlinks"));
                 }
             };
+            if !exact_name(base, &fd, part, &mut entries)
+                .with_context(|| format!("verify spelling of {name}"))?
+            {
+                return Ok(None);
+            }
             parent = Some(fd);
         }
         let file = File::from(parent.context("empty path")?);
@@ -207,4 +247,52 @@ pub(crate) fn glob(pattern: &str) -> Result<Regex> {
     }
     out.push_str(r"\z");
     Ok(Regex::new(&out)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(96))]
+        #[test]
+        fn disk_paths_match_in_memory_paths(
+            dir in "[A-Za-z]{1,12}", stem in "[A-Za-z]{1,12}",
+            suffix in prop::sample::select(vec!["", "é", "e\u{301}", "リンゴ", "ß", "Ω"]),
+        ) {
+            let tmp = tempfile::tempdir().unwrap();
+            let folder = tmp.path().join(&dir);
+            std::fs::create_dir(&folder).unwrap();
+            let name = format!("{stem}{suffix}.md");
+            std::fs::write(folder.join(&name), "body").unwrap();
+            let entry = std::fs::read_dir(&folder).unwrap().next().unwrap().unwrap();
+            let stored = entry.file_name().into_string().unwrap();
+            let disk = Root::open(tmp.path()).unwrap();
+            let memory = Root::Memory(BTreeMap::from([(format!("{dir}/{stored}"), "body".into())]));
+            for parent in [&dir, &dir.to_lowercase(), &dir.to_uppercase()] {
+                for file in [&stored, &name, &name.to_lowercase(), &name.to_uppercase(),
+                    &format!("{stem}é.md"), &format!("{stem}e\u{301}.md")] {
+                    let path = format!("{parent}/{file}");
+                    prop_assert_eq!(disk.read(&path).unwrap(), memory.read(&path).unwrap(), "{}", path);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn directory_fallback_requires_exact_bytes_and_limits_work() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::write(tmp.path().join("HttpServer.swift"), "server").unwrap();
+        let dir = fs::open(
+            tmp.path(),
+            OFlags::RDONLY | OFlags::DIRECTORY,
+            Mode::empty(),
+        )
+        .unwrap();
+        let mut budget = Budget::new(4096);
+        assert!(listed_name(&dir, "HttpServer.swift", &mut budget).unwrap());
+        assert!(!listed_name(&dir, "HTTPServer.swift", &mut budget).unwrap());
+        assert!(listed_name(&dir, "HttpServer.swift", &mut Budget::new(0)).is_err());
+    }
 }
