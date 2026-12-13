@@ -23,6 +23,7 @@ The demo runs in memory. Cumulus is a Rust library and a single executable for m
 
 ## Put a change through the checker
 
+<!-- watch[cli.cases] -->
 Use Cumulus 0.7 or later. In a Git repository, save the release targets in `platforms.json`.
 
 <!-- watch[cli.demo] -->

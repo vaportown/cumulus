@@ -1,6 +1,13 @@
 {
   "version": 1,
   "cases": {
+    "docs.minimum": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Use Cumulus 0.7 or later",
+      "after": "Use Cumulus 0.6 or later",
+      "expect": ["cli.cases"]
+    },
     "report.drop-failures": {
       "path": "src/lib.rs",
       "before": "if projection.changed || projection.problem.is_some() {",

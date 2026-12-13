@@ -8,8 +8,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The 0.7.0 binary ran the four README cases. Removing the marker lost the download qualifier. Removing the Linux assertion preserved the affected ID but failed expectBroken. The generated merge checkout rejected the stale edit. In a second fixture the two roles predicted exactly the three reviews opened by a saved edit.",
-    "fingerprint": "470499eef25a58c4b3d6d3d415cc8e32951735f765aa142e88bf0d8c4f91b6bf"
+    "evidence": "The 0.7.0 binary ran the four README cases. Removing the marker lost the download qualifier. Removing the Linux assertion preserved the affected ID but failed expectBroken. The generated merge checkout rejected the stale edit. In a second fixture the two roles predicted exactly the three reviews opened by a saved edit. The examples use document cases and direct failures, both introduced in 0.7.",
+    "fingerprint": "4bdb84ec8d42f0a30f636c96793b3f639936d92fd61aa904b4a2be28b8889410"
   },
   "cli.demo": {
     "assessment": "supported",
