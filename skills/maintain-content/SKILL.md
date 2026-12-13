@@ -7,7 +7,9 @@ Start with one change. Read the diff and identify what a reader might do differe
 
 ## Trace the change
 
-1. Run `cumulus affected --since origin/main --summary`. Choose a local revision that predates the change. Bind trusted sibling checkouts with `--repo NAME=PATH`. Use `--in NAME` to compare that checkout. Repeat for each changed repository. With Cumulus 0.5 or later, add `--changes-only` to isolate that revision when other reviews are due. A filtered report cannot replace the full check.
+Bind trusted sibling checkouts with `--repo NAME=PATH`. Use one binding per name and check each path against the intended revision. Cumulus 0.9 rejects repeated names across the command. With older releases, put all bindings together after the command to keep a later list from replacing an earlier one.
+
+1. Run `cumulus affected --since origin/main --summary`. Choose a local revision that predates the change. Use `--in NAME` to compare a bound checkout. Repeat for each changed repository. With Cumulus 0.5 or later, add `--changes-only` to isolate that revision when other reviews are due. A filtered report cannot replace the full check.
 
 2. Run `cumulus explain ID --json`. Inspect the entire passage and its prerequisites. Use `cumulus chunks ID --jsonl` to retrieve each paragraph, caption, or speech cue with its source location. Check the full context when a qualifier can reverse the meaning.
 
@@ -21,9 +23,15 @@ When several selectors share a path, add `--selectors --json` to `affected` with
 
 ## Start from an outside change
 
+For an upstream release, run `cumulus references --in NAME --registry-only` with Cumulus 0.9 or later. Use the alias in `sources[].repository`. A path can name a dependency without a URL. A repository match identifies candidates.
+
+Verify the tag, bind the checkout, and run `cumulus affected --in NAME --since OLD_SHA --changes-only --selectors` with the corresponding `--repo` options. The revision comparison tells you which selectors changed.
+
 For a provider notice, run `cumulus references URL --summary` with Cumulus 0.8 or later. Inspect each `sources` index and the parents in `via`. Use `--exact` to isolate a named section. If the lookup exits 1, list registered spellings with `cumulus references` and search the guides for the old product name. Record uncovered passages.
 
 For several notices, run `cumulus references --graph --json` once. Keep each matching citation and follow its ID through `via` in order. Verify the publisher and scope before visiting any URL. The graph can include expired, unsupported, or unreviewed text. Compare the current primary source with the saved evidence, refresh the local snapshot when warranted, and run the full review check.
+
+When a guide is missing or a target has moved, run `cumulus references URL --registry-only --json` with Cumulus 0.9 or later. Use `--graph` in place of the URL for several notices. Keep `occurrences: null` distinct from an empty array. Repair the target or build the guide, repeat the full lookup, and verify each passage before recording a decision. Leave the last complete search index in place until the full check and export succeed.
 
 ## Choose what to watch
 

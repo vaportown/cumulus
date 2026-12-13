@@ -160,6 +160,8 @@ Use `record` for a single decision about the files at invocation. Use `prepare` 
 | `references` | Source URLs grouped by direct claim, in dependency order |
 | `references URL` | Matching citations, dependent claims, passages, and review instructions |
 | `references --graph` | Every claim reachable from any cited URL, with its immediate links |
+| `references --in NAME` | Claims with a source in that repository and their dependents |
+| `references URL --registry-only` | Matching claims and review instructions with passage locations left unknown |
 | `explain ID` | One statement, its passages, and the procedure |
 | `find TEXT` | Case-insensitive matches in all documents |
 | `candidates` | Term matches outside that claim's selected starting lines |
@@ -191,7 +193,16 @@ A URL query returns matching entries in `direct`, immediate affected parent IDs 
 
 Use `cumulus references --graph --json` to export the union of these reports in one pass. For each notice, filter each row's `direct` entries by URL and its `via` IDs by the rows retained so far. Keep rows with either list nonempty. The graph omits claims with no path from a citation. Rebuild the export when the registry or documents change.
 
-Both lookups read registered documents when a citation matches. They skip source checkouts and review files. They return leads without a status or verdict. A URL with no hits exits 1 and prints `[]` in JSON. An empty inventory or graph exits 0. Input errors exit 2. Use `cumulus check` for a review gate.
+Use `cumulus references --in NAME` in Cumulus 0.9 or later when you know the repository alias. It matches the full `repository` field, including on sources with no URL. For those sources the JSON `url` is `null`. Local sources have no alias. The Rust library exposes `Project::repository_references` for the report and `Project::repository_plan` for the registry alone. Choose one lookup per invocation. The URL inventory and `--graph` only follow URL citations.
+
+Both URL and repository lookups read registered documents by default when a citation or alias matches. They skip source checkouts and review files. They return leads without a status or verdict. A URL or valid repository name with no hits exits 1 and prints `[]` in JSON. An empty inventory or graph exits 0. Input errors exit 2. Use `cumulus check` for a review gate.
+
+With Cumulus 0.9 or later, add `--registry-only` to a URL, `--in`, or `--graph` lookup to read only `cumulus.json`. Invalid registries fail, including cycles, unknown dependencies, and duplicate keys. The JSON field `occurrences` is `null` on every returned row. A scanned row with no passages has `[]`. A count requires a scan, so `--summary` and `--registry-only` conflict. In Rust, `Project::registry_references` returns rows with `Unscanned` in place of a vector of locations.
+
+<!-- watch[cli.bindings] -->
+Cumulus 0.9 collects each `--repo NAME=PATH` before and after the command. A malformed binding or a second use of a name exits 2. The `references` command checks the option syntax without opening the paths. Commands that use evidence open the bound checkouts.
+
+Use `--json` for the original strings. The text report escapes control characters and Unicode line separators so a passage or review instruction cannot start another row.
 
 ### Identify changed and broken sources
 
@@ -217,7 +228,7 @@ cumulus chunks cli.platforms --jsonl
 ```
 
 <!-- watch[cli.passages] -->
-Omit the ID to export every occurrence. The default output is one JSON object per line. Use `--json` for an array.
+Omit the ID to export every occurrence. The default output is one JSON object per line. Use `--json` for an array. Cumulus 0.9 rejects `--json` together with `--jsonl` in either order.
 
 <!-- watch[cli.passages] -->
 | Field | Meaning |

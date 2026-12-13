@@ -62,29 +62,51 @@
       "targets": [{"path": "FORMAT.md", "quote": "Zero-based position in the claim's `sources` array"}],
       "review": "Replay a revision with multiple changes to one file and an unrelated failure. Check index order and every changed flag. Compare an ordinary JSON summary with the expanded report and verify the default reasons stay intact."
     },
+    "cli.bindings": {
+      "maxAgeDays": 180,
+      "statement": "The CLI accepts repository bindings on either side of a command, keeps distinct names, and rejects a second binding for the same name.",
+      "sources": [
+        {"path": "src/main.rs", "range": {"start": "struct Cli {", "end": "repositories: Repositories,"}},
+        {"path": "src/main.rs", "range": {"start": "struct Repositories {", "end": "Ok(cli)"}},
+        {"path": "src/main.rs", "line": "let cli = parse_cli(std::env::args_os()).unwrap_or_else(|e| {"},
+        {"path": "src/main.rs", "line": "let bindings = cumulus::repository_bindings(cli.repositories.repo.iter().map(String::as_str))?;"},
+        {"path": "src/main.rs", "range": {"start": "for (name, path) in bindings {", "end": "project.bind(name, path)?;"}},
+        {"path": "src/lib.rs", "range": {"start": "fn check_binding(name: &str, path: &Path, duplicate: bool) -> Result<()> {", "end": "Ok(paths)"}},
+        {"path": "src/lib.rs", "range": {"start": "pub fn bind(&mut self, name: &str, path: impl AsRef<Path>) -> Result<()> {", "end": ".insert(name.to_owned(), Root::open(path.as_ref())?);"}}
+      ],
+      "mentions": ["The [CLI properties]", "Bind trusted sibling checkouts"],
+      "review": "Use two checkouts that disagree on the fee. Pass one name before check and repeat it afterwards. Require exit 2 in both orders. Bind different names and confirm that the result follows the selected checkout. Test both option spellings and an argument after the option terminator."
+    },
     "cli.references": {
       "maxAgeDays": 180,
-      "statement": "A URL lookup returns every matching source index and dependent claim once per claim. A graph export reproduces the lookups in one document scan.",
+      "statement": "A URL lookup returns every matching source index and dependent claim once per claim. A graph export reproduces the lookups in one document scan. Repository lookups also include sources without a URL. Registry-only lookups skip passage collection and report locations as unknown.",
       "sources": [
         {"path": "src/reference.rs"},
+        {"path": "src/main.rs", "range": {"start": "fn safe(text: &str) -> String {", "end": "out"}},
         {"path": "src/reference_cli.rs"},
         {"path": "src/main.rs", "line": "References(ReferenceArgs),"},
-        {"path": "src/main.rs", "line": "return references(&project, args, out, cli.json, status);"},
+        {"path": "src/main.rs", "range": {"start": "if let References(args) = &cli.command {", "end": "return references(&project, args, out, cli.json, status);"}},
+        {"path": "src/registry.rs", "line": "repository: fields.repository,"},
         {"path": "src/registry.rs", "line": "url: fields.url,"},
         {"path": "src/registry.rs", "line": "url: Option<String>,"},
         {"path": "src/registry.rs", "range": {"start": "pub(crate) fn sort(", "end": "Ok((order, children.keys().map(|k| k.to_string()).collect()))"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn reference_key(url: &[u8], exact: bool) -> &[u8] {", "end": "url"}, "url": "https://www.rfc-editor.org/rfc/rfc3986#section-3.5"},
         {"path": "src/document.rs", "range": {"start": "pub(crate) fn collect(", "end": "Ok((docs, targets))"}}
       ],
-      "mentions": ["Use `cumulus references", "For a provider notice", "For several notices", "For many notices", "outside reference changes", "vendor changes its downloads", "put the URL on the source", "example.org/downloads", "read the passages and review procedure", "The lookup works offline", "A URL query returns", "The JSON inventory", "Both lookups read", "A release notice names a page", "references_drop_only_a_named_resources_fragment", "the external reference for the local evidence"],
+      "mentions": ["A website can watch", "The repository lookup includes", "For an upstream release", "repository lookup tests", "A release arrives before", "Use the result to plan", "add `--registry-only`", "Use `--json` for the original strings", "bounded graph test", "renamed version constant", "When a guide is missing", "Use `cumulus references", "For a provider notice", "For several notices", "For many notices", "outside reference changes", "vendor changes its downloads", "put the URL on the source", "example.org/downloads", "read the passages and review procedure", "The lookup works offline", "A URL query returns", "The JSON inventory", "Both URL and repository lookups read", "A release notice names a page", "references_drop_only_a_named_resources_fragment", "the external reference for the local evidence"],
       "targets": [
         {"path": "README.md", "quote": "| `cumulus references URL --summary` |", "context": "line"},
+        {"path": "README.md", "quote": "| `cumulus references URL --registry-only`", "context": "line"},
+        {"path": "README.md", "quote": "| `cumulus references --in cli --summary`", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `references --in NAME`", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `references URL --registry-only`", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `references` |", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `references URL` |", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `references --graph` |", "context": "line"}
       ],
-      "review": "Read RFC 3986 section 3.5. Trace a page and two fragments through a shared dependency. Compare the graph, an exact query, the summary, and the full report. Test a different query string and a missing checkout. Confirm that no network client runs and that the results grant no review status.",
-      "terms": ["reference_graph", "outside reference", "fragment", "source URL"]
+      "review": "Read RFC 3986 section 3.5. Trace a page and two fragments through a shared dependency. Compare the graph, an exact query, the summary, and the full report. Test a different query string, a missing checkout, and adjacent repository aliases with and without URLs. Require the parser to reject --exact with --in before reading a document. Rename an unrelated target. Compare both registry-only reports with the full ones after repair. Distinguish null from an empty array and verify that pasted instructions cannot start a second report row. Confirm that no network client runs and that the results grant no review status.",
+      "dependsOn": ["cli.bindings"],
+      "terms": ["registry-only", "reference_graph", "outside reference", "fragment", "source URL"]
     },
     "cli.cases": {
       "maxAgeDays": 365,
@@ -233,7 +255,7 @@
     },
     "cli.passages": {
       "maxAgeDays": 365,
-      "statement": "The chunks command exports each selected context and its review status.",
+      "statement": "The chunks command exports each selected context and its review status. Choose either a JSON array or one object per line.",
       "sources": [
         {"path": "src/lib.rs", "line": "status: decision.status,"},
         {"path": "src/chunk.rs"},
@@ -247,6 +269,7 @@
         {"path": "src/policy.rs", "range": {"start": "pub enum Assessment {", "end": "pub(crate) enum Admission {"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn finish_matches<T: Copy, E>(", "end": "start..end"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn valid_id(id: &[u8]) -> bool {", "end": "!escaped"}},
+        {"path": "src/main.rs", "line": "!(cli.json && matches!(cli.command, Chunks { jsonl: true, .. })),"},
         {"path": "src/main.rs", "range": {"start": "Chunks { id, .. } => {", "end": "Find { .. } | Candidates { .. } => {"}},
         {"path": "src/main.rs", "range": {"start": "Explain { id } => {", "end": "Prepare { ids } => {"}},
         {"path": "src/lib.rs", "range": {"start": "let mut hash = Canonical::default();", "end": "assessment = Some(opinion);"}}

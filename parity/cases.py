@@ -116,7 +116,10 @@ def workflow(compare):
         ("affected", "--since", "HEAD"),
     ]:
         for extra in [(), ("--json",)]:
-            compare(*args, *extra, status=int(args[0] == "check"))
+            caption = None
+            if not extra and args[0] in {"scan", "check", "explain", "affected"}:
+                caption = "  scene.txt:2  Download Linux.\nPick a build."
+            compare(*args, *extra, status=int(args[0] == "check"), caption=caption)
     for args in [
         ("explain", "missing"),
         ("check", "--repo", "release=."),

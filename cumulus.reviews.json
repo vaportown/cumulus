@@ -5,6 +5,12 @@
     "evidence": "Rejected a changed source, changed passage, and unrelated edit to the prior map without output. The intermediate claim test, explicit verdict and size checks, and README batch passed. Scoped the registry watches to verdict parsing and dependency validation. Changing the citation decoder left the batch alone.",
     "fingerprint": "c2ccf80f25f7484a8decfd5fc90e91e6594301569d295284fe3041cada2bc799"
   },
+  "cli.bindings": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "A second checkout for the same price alias hid the first one. Replayed all 130 CLI combinations. Both option spellings preserved distinct aliases on either side of the command. Repeated aliases returned 2 in either order. The option terminator preserved a literal URL. Generated cases included spaces and equals signs in paths. Tested an absent checkout on references and on a full check.",
+    "fingerprint": "a657d746bdda23eee3b4f52be9c2a804aa884ab464d76c20b3e9787fe06f80c8"
+  },
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
@@ -32,8 +38,8 @@
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Vapor history replay found the outdated forge limit and ignored the copyright and order edits. The selected_changes test separated broken selections and dependents from unrelated review dates. Disabling the comparison or filter reached impact and selectors. The command rows left unrelated claims alone.",
-    "fingerprint": "8994d98b075e26f288525ad2ddf40de01175e4d4712570e13bd4356eac95da95"
+    "evidence": "The historical Vapor replay caught the forge support change. It left the copyright and enum edits alone. Compared the full and filtered reports on a bound repository. The selected changes test kept breakage and the dependent claim apart from unrelated deadlines. Separating the checkout advice in the skill left the comparison and repeat steps together.",
+    "fingerprint": "c736b079f6b9d2cac2fed9fd1d5096a918bbba9b4c99d6d13d22d6798b17866d"
   },
   "cli.json": {
     "assessment": "supported",
@@ -50,8 +56,8 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Compared the 0.8 build with the signed 0.7.1 binary on 165 site claims. The 2,617 source and 8,423 published chunks agreed byte for byte. Changing target parsing or verdict fields reopened the claim. Four edits confined to test simulations left the export alone. The passage, expiry, and citation fixtures passed.",
-    "fingerprint": "3884b33b17c7bedd37666bd9fe64da09e13840a25738c18d558d6ee9c03e1e4c"
+    "evidence": "Compared the release build with signed 0.8.0 on 2,792 source and 8,867 rendered passages. All JSON lines matched byte for byte. All 40 episode records matched, including separate display, speech, and narration pointers for the same scene. The location, expiry, and dependency tests passed. Combining the two JSON flags failed in all three positions.",
+    "fingerprint": "58411e5956e58f822d05f50484709a912a4439dc9c31aba911e0aaca3809c5de"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -62,14 +68,14 @@
   "cli.references": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The signed CLI reported cli.platforms and two occurrences for the sample URL. The full result included both guide paths. The fragment matched exactly and the bare URL missed with --exact. Compared 406 filtered graph reports on 84 URL spellings in source and published guides with independent traversals. The 13 Kani proofs include the fragment rule through 12 bytes. No provider access or verdict was needed.",
-    "fingerprint": "3a93442327227690ce10b5cddfc771c9c399fa0e6b888fa77f0ac570171166e0"
+    "evidence": "RFC 3986 section 3.5 describes the fragment delimiter. Compared 105 exact lookups in 16 registries with filtered graphs. Registry-only results agreed with full results after setting locations to null. A missing target stopped a pricing lookup but preserved all four claims in the plan. After repair, the full report matched signed 0.8.0. No checkout or network was needed for the plan. The diamond, empty count, and display tests passed. The bounded traversal matched all 32,768 five-node inputs. Checked 19 alias lookups with 1,316 sources, including 1,290 without URLs. All seven claims affected by a Vapor release across Forum and Diagrams appeared in the plans. The alias tests distinguished app from app-ui and preserved duplicate paths by index. All 64 lookup and report flag combinations passed in both orders. The parser rejected --exact with --in before opening any documents. Compiled a client constructing Citation and ReferenceImpact literals from an inferred URL and an empty list.",
+    "fingerprint": "2fedea7226c2a93c412ac8f4d3c0d94f7d6b8445233fdf0454ad0ce53ca8ceb7"
   },
   "cli.selectors": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The three selector report tests compared duplicate paths, current failures, and generated changes with independent comparisons. The 0.7.0 README release edit printed one finding at sources[0] and two occurrences. Both affected rows reopened this dependent review without flagging unrelated commands.",
-    "fingerprint": "21d33ddf3ba6a1336641816889c86da34d8373783ec3153d7363f749795d8ab4"
+    "evidence": "The three selector report tests checked duplicate paths, each kind of failure, and generated edits against a comparison by index. The guide distinguishes an absent source from an unchanged selector. Editing the instruction to repeat the comparison reached impact and this claim. Editing the separate binding advice left both alone. The release procedure separates planning from the comparison. Editing the selector advice reopened this claim alone. Changing the URL advice reopened the lookup claim alone.",
+    "fingerprint": "f23cbe45df2001716ea8c44ee1f341905789ed48894265b9a72aff7d3f0b05ae"
   },
   "cli.setup": {
     "assessment": "supported",

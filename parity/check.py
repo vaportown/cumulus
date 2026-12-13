@@ -78,7 +78,9 @@ class Compare:
         elif result.stderr:
             raise AssertionError("Unexpected stderr on a successful report")
 
-    def __call__(self, *args, status=0, hardened=False, missing_hashes=()):
+    def __call__(
+        self, *args, status=0, hardened=False, missing_hashes=(), caption=None
+    ):
         self.count += 1
         statuses = (status,) if isinstance(status, int) else status
         try:
@@ -136,8 +138,16 @@ class Compare:
                 if where := difference(expected, actual):
                     raise AssertionError(f"Different JSON at {where}")
                 return actual
-            elif old.stdout != new.stdout:
-                raise AssertionError("Different text reports")
+            else:
+                expected = old.stdout
+                if caption is not None:
+                    # The reference prints this one passage across two rows.
+                    # Require a single escaped newline at the same location.
+                    if expected.count(caption) != 1 or caption.count("\n") != 1:
+                        raise AssertionError("Expected one two-line caption")
+                    expected = expected.replace(caption, caption.replace("\n", r"\n"))
+                if expected != new.stdout:
+                    raise AssertionError("Different text reports")
         except (AssertionError, ValueError) as exc:
             raise AssertionError(f"{self.case}, {' '.join(args)}: {exc}") from exc
 
