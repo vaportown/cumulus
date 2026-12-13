@@ -23,6 +23,10 @@ impl Budget {
         Self(bytes)
     }
 
+    pub fn remaining(&self) -> usize {
+        self.0
+    }
+
     pub fn charge(&mut self, bytes: usize, purpose: &str) -> Result<()> {
         self.0 = self
             .0

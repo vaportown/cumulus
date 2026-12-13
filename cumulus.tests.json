@@ -1,6 +1,79 @@
 {
   "version": 1,
   "cases": {
+    "cases.document-hit": {
+      "path": "src/policy.rs",
+      "before": "changed[i] = before[i] != after[i];",
+      "after": "changed[i] = false;",
+      "expect": [
+        "cli.cases",
+        "cli.passages"
+      ]
+    },
+    "cases.watch-owner": {
+      "path": "src/document.rs",
+      "before": "let id = self.groups[group];",
+      "after": "let id = self.groups[0];",
+      "expect": [
+        "cli.cases",
+        "cli.literals",
+        "cli.passages"
+      ]
+    },
+    "cases.window": {
+      "path": "src/exercise.rs",
+      "before": "if document::has_marker(&next) {",
+      "after": "if false {",
+      "expect": [
+        "cli.cases"
+      ]
+    },
+    "cases.skip-quote": {
+      "path": "src/document.rs",
+      "before": "!doc.markers && !self.quotes.contains_key(path)",
+      "after": "!doc.markers",
+      "expect": [
+        "cli.cases",
+        "cli.passages"
+      ]
+    },
+    "cases.message-control": {
+      "path": "src/main.rs",
+      "before": "Replay source and document edits",
+      "after": "Apply sample edits",
+      "expect": []
+    },
+    "json.no-root": {
+      "path": "src/policy.rs",
+      "before": "if !bytes.is_empty() && bytes[0] != b'/' {",
+      "after": "if bytes.is_empty() || bytes[0] != b'/' {",
+      "expect": [
+        "cli.json",
+        "cli.passages"
+      ]
+    },
+    "json.offset": {
+      "path": "src/json.rs",
+      "before": "pointer.split('/').skip(1)",
+      "after": "pointer[1..].split('/')",
+      "expect": [
+        "cli.json"
+      ]
+    },
+    "json.member-order": {
+      "path": "src/json.rs",
+      "before": "entries.sort_unstable_by_key(|(k, _)| *k);",
+      "after": "entries.reverse();",
+      "expect": [
+        "cli.json"
+      ]
+    },
+    "json.separate-budget": {
+      "path": "src/json.rs",
+      "before": "registry key",
+      "after": "field in the registry",
+      "expect": []
+    },
     "paths.skip-component": {
       "path": "src/storage.rs",
       "before": "if !exact_name(base, &fd, part, &mut entries)",

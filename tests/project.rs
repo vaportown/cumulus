@@ -690,6 +690,22 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         String::from_utf8(output.stdout).unwrap()
     };
     assert_eq!(cli(root, &["test"], 0).trim(), "2 of 2 cases passed");
+    let mut suite: Value = serde_json::from_str(examples[2]).unwrap();
+    let passages: Value = serde_json::from_str(examples[3]).unwrap();
+    suite["cases"]
+        .as_object_mut()
+        .unwrap()
+        .extend(passages.as_object().unwrap().clone());
+    fs::write(root.join("cumulus.tests.json"), suite.to_string()).unwrap();
+    assert_eq!(cli(root, &["test"], 0).trim(), "4 of 4 cases passed");
+    let guide_without_marker = markdown[1].replace("<!-- claim[cli.platforms] -->", "");
+    fs::write(root.join("install.md"), guide_without_marker).unwrap();
+    let misses = cli(root, &["test"], 1);
+    assert!(misses.contains("restrict-download") && misses.contains("missed cli.platforms"));
+    assert!(misses.contains("3 of 4 cases passed"));
+    fs::write(root.join("install.md"), markdown[1]).unwrap();
+    fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
+
     let mut registry: Value = serde_json::from_str(examples[1]).unwrap();
     let source = &mut registry["claims"]["cli.platforms"]["sources"][0];
     source.as_object_mut().unwrap().remove("pointer");

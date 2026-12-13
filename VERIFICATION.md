@@ -13,6 +13,9 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
+| Append a ninth project slot | Eight element pointers missed it and a text watch flagged three formatting edits | [A root pointer](tests/root_pointer.rs) catches array changes and permits object key reordering and whitespace edits. |
+| Remove a marker from one of two guides | Both source tests passed because they exercised the release file | [The README test](tests/project.rs) checks whether the download sentence reaches the intended claim. |
+| Edit every watched passage in a combined manual | Repeated scans of the entire manual exhausted the work budget | [Document cases](tests/document_cases.rs) compare 2,048 independent edits within the same limit. A retained blank line bounds each side of a local comparison. Markers and targeted quotes require a full scan. |
 | Delete Linux from both sides of the demo | A filename watch survived, so the demo could lose its contrast | [The project suite](cumulus.tests.json) tests the function body and leaves a change to the preceding comment alone. |
 | Remove provider forwarding while preserving the flag name | A matching help string hid a dispatch change | [Source cases](tests/source_cases.rs) compare affected IDs with explicit expectations, including controls and transitive dependents. |
 | Run 16 edits on a 1 MiB source selected by 128 claims | Charging the same selector 128 times exhausted the work budget | [The shared selector regression](src/properties.rs) exercises all 2,048 expected hits. |
@@ -47,13 +50,14 @@ kani src/policy.rs --output-format terse
 ```
 
 - `accepted_edits_have_one_bounded_span` checks all machine-sized source and edit lengths, both optional search results, and the byte limit. It proves that accepted offsets agree, empty selections fail, the span fits, and the edited length stays within the limit. The search algorithm and Unicode slicing are outside this proof.
-- `source_edits_follow_exactly_the_reachable_paths` compares the edit runner's propagation function with every explicit path in four ordered claims. It varies all six possible edges and all four starting bits.
+- `passage_edits_cover_added_removed_and_replaced_contexts` checks complete and truncated projections up to four claims with arbitrary optional eight-bit digests. It checks presence, disappearance, and changed values, including that a rejected projection leaves the result untouched.
+- `edits_follow_exactly_the_reachable_paths` compares the edit runner's propagation function with every explicit path in four ordered claims. It varies all six possible edges and all four starting bits.
 - `finishing_a_search_preserves_every_group` checks four pending terms across three groups, all initial group hits, all owner assignments and match results, and all eight-bit probe budgets. A successful fallback returns the union of the hits. Too few probes return an error.
 - `a_batch_cannot_hide_a_pending_ancestor` checks the parent and leaf submissions in a chain of three claims with a retained middle record. It varies verdicts, fingerprint matches, hard failures, and the middle record's presence, age, and interval.
 - `every_review_decision` checks all combinations of review presence, fingerprint match, verdict, 64-bit ages and intervals, hard failures, dependency state, changed sources, and comparison mode against a separate pass condition.
 - `change_reachability_is_independent_of_review_debt` checks four claims in a diamond. It varies every direct change, failure, and expiry independently in both comparison modes. The historical report follows each changed input through both branches. A pending review or failed check on either branch always reaches the final claim.
 - `a_review_cannot_hide_an_affected_descendant` checks two reviewed parents, a reviewed intermediate claim, and an unreviewed descendant. Each incoming change can originate independently.
-- `passage_bounds_preserve_the_quote_and_only_its_context` compares the production binary search with a linear scan over every nonempty span and every pattern of paragraph breaks in up to six lines. It also checks that selection without expansion preserves the exact span.
+- `passage_bounds_preserve_the_quote_and_only_its_context` compares the production binary search with a linear scan over every nonempty span and every pattern of paragraph breaks in up to six lines. It also checks that selection without expansion preserves the exact span and that recomputing context between unchanged blank lines gives the same bounds.
 - `selectors_up_to_twelve_bytes` verifies ID and pointer grammar equivalence and bounds for every byte sequence of length 0 through 12. The length bound applies to this proof only.
 
 These checks cover the named functions. They do not prove Git, the JSON decoder, SHA-256, the filesystem, or the accuracy of a claim.
@@ -63,6 +67,8 @@ These checks cover the named functions. They do not prove Git, the JSON decoder,
 [Property tests](src/properties.rs) compare cycle detection with a transitive closure algorithm and changed-claim propagation with an independent reachability calculation. The batch property compares submitted decisions with a separate reachability calculation on graphs of up to eight claims, reverses submission order, and reopens the emitted reviews. Random lists and Unicode separators test that moving a line target preserves its key and review fingerprint while changing text on either side of the quote changes both. Generated strings exercise selector syntax, escaped JSON fields, duplicates, arbitrary UTF-8, paths, globs, markers, and passage export.
 
 The [source case properties](src/properties.rs) compare the runner with separate `affected_by_files` comparisons on up to twelve claims. Cases mix ranges, pointers, file watches, lines, and substrings. A second property counts Unicode matches at every character boundary, including overlaps. The [integration tests](tests/source_cases.rs) exercise alias isolation, ambiguity, malformed input, and CLI exit status.
+
+[Document case properties](tests/document_cases.rs) compare reported IDs with two independent scans of each example. They change line endings, code comments, Markdown qualifiers, JSON caption and speech fields, and the order of up to twelve interdependent claims. A second property edits text across paragraph breaks and Unicode separators. [Root pointer tests](tests/root_pointer.rs) cover escaped string values, array contents, and order.
 
 [CLI tests](tests/test_cli.py) run Git comparisons in disposable repositories and check exit codes, record expiry, source binding, and terminal escaping. The [differential suite](parity/README.md) compares reports and review fingerprints with a frozen copy of the original Python release. Its stress cases cover Unicode case folding and finite binary64 values. The suite documents the stricter input handling.
 

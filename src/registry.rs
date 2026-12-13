@@ -149,7 +149,13 @@ impl TryFrom<Value> for Source {
                 ensure!(trimmed_line(&line), "line expects one trimmed line");
                 Selector::Line(line)
             }
-            (Some(s), None, None, None) if !crate::trim(&s).is_empty() => Selector::Contains(s),
+            (Some(s), None, None, None) => {
+                ensure!(
+                    !crate::trim(&s).is_empty(),
+                    "contains expects nonempty text"
+                );
+                Selector::Contains(s)
+            }
             (None, Some(p), None, None) => {
                 ensure!(valid_pointer(p.as_bytes()), "invalid JSON pointer");
                 Selector::Pointer {
@@ -157,7 +163,7 @@ impl TryFrom<Value> for Source {
                     expected: fields.equals.as_ref().map(json::digest),
                 }
             }
-            _ => anyhow::bail!("choose one nonempty selector"),
+            _ => anyhow::bail!("choose one source selector"),
         };
         Ok(Self {
             path: fields.path,

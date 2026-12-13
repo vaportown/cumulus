@@ -258,7 +258,8 @@ pub(crate) fn string_offset(
 ) -> Result<usize> {
     use anyhow::Context;
     let mut value = serde_json::from_str::<&RawValue>(text)?;
-    for token in pointer[1..].split('/') {
+    // Skip the leading empty part. "" has no tokens and "/" has one empty key.
+    for token in pointer.split('/').skip(1) {
         let raw = value.get();
         work.charge(raw.len(), "target pointer traversal")?;
         let key = token.replace("~1", "/").replace("~0", "~");

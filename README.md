@@ -107,11 +107,36 @@ Try removing `, "pointer": "/os"` from the source in `cumulus.json`. The whole f
 
 When the product changes, check the source and update the example edit with it. A test whose old text disappeared stops with an error. See [source cases](FORMAT.md#exercise-a-source-selector) for dependency chains and cross-repository examples.
 
+### Test the sentence readers see
+
+The source cases can pass after someone removes the marker in `install.md`. With Cumulus 0.7 or later, add these two entries to `cases`. They exercise the guide independently of the release file.
+
+```json
+{
+  "restrict-download": {
+    "kind": "document",
+    "path": "install.md",
+    "before": "Download the Linux build.",
+    "after": "Download the Linux build on x86-64 only.",
+    "expect": ["cli.platforms"]
+  },
+  "rename-heading": {
+    "kind": "document",
+    "path": "install.md",
+    "before": "# Install",
+    "after": "# Download",
+    "expect": []
+  }
+}
+```
+
+Run `cumulus test`. Expect `4 of 4 cases passed`. Delete the marker above the download step and run the command again. The two source cases pass, but `restrict-download` reports `missed cli.platforms`. Restore the marker. Use this pair of tests for instructions that can drift apart across a guide, a caption, and a spoken line.
+
 ## Decide what should block a change
 
 | Question | Command |
 | --- | --- |
-| Which source edits reach the wrong claims? | `cumulus test` |
+| Which edits reach the wrong claims? | `cumulus test` |
 | Are any checks broken or reviews due? | `cumulus check` |
 | Which sources changed, and what else needs review? | `cumulus affected --since origin/main --summary` |
 | Which claims did this revision touch? | `cumulus affected --since origin/main --changes-only` |
@@ -149,7 +174,7 @@ On success, compare `review.next.json` with `cumulus.reviews.json`, check that t
 
 ## Check a pull request
 
-Commit `cumulus.tests.json` alongside the four files in the example. Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a reviewed commit. That commit includes the [manifest](packaging/release-digests.txt) for Cumulus 0.6.0. The release tag identifies the source used to build the binaries.
+Commit `cumulus.tests.json` alongside the four files in the example. Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a reviewed commit. That commit includes the [manifest](packaging/release-digests.txt) for Cumulus 0.6.0. Use it with the two source cases. The optional document cases require a setup commit for Cumulus 0.7 or later. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -176,7 +201,7 @@ jobs:
 <!-- claim[cli.setup] -->
 The action downloads one binary, checks its SHA-256 digest before execution, and puts `cumulus` on the path for later steps. Its outputs give the release `tag`, `version`, and source `commit`. The default pull request checkout contains a test merge. A depth of two includes its parents, including the base revision. If you check out the head branch directly, fetch the base commit too.
 
-The check compares sources with the base revision. The test applies the edits in memory. If you have no source cases yet, omit the `cumulus test` step.
+The check compares sources with the base revision. The test applies the edits in memory. If you have no cases yet, omit the `cumulus test` step.
 
 After recording evidence for every claim, add `--require-reviews` to `cumulus check`. This also flags changed prose, an expired assessment, or a missing review file. Test the gate by changing a qualifier beside a quote while leaving the quote intact.
 
@@ -207,6 +232,16 @@ A change to a rotation bullet in the Vapor README reopened a review of the next 
 ```
 
 The quote locates the row. Cumulus tracks the whole line, so adding “on Linux only” reopens its review. Keep the paragraph default if a following line can change the meaning. [Read the selection rules](FORMAT.md#select-passages).
+
+### Watch an ordered list
+
+Suppose a file lists eight display slots. Watching `/0` through `/7` misses an appended ninth slot. Watching the file as text also flags indentation changes. With Cumulus 0.7 or later, use a [root JSON pointer](https://www.rfc-editor.org/rfc/rfc6901#section-5) for the complete value.
+
+```json
+{"path":"slots.json","pointer":""}
+```
+
+An extra entry or a different array order reopens review. Indentation and object key order leave it alone. To require a particular first slot, add a second source with `"pointer":"/0/id"` and `"equals"`.
 
 ## Cover scripts and retrieval
 
@@ -255,7 +290,7 @@ gh release download v0.6.0 --repo vaportown/cumulus --pattern cumulus-aarch64-ap
 
 ## Verification & architecture
 
-The library exposes `Project::open`, `Project::from_files`, `Project::analyze`, `Project::test_sources`, and `Analysis::chunks`. The CLI uses the same code as the historical replay. See [the registry for this README](cumulus.json), [the tests and proof boundaries](VERIFICATION.md), and [the compatibility suite](parity/README.md).
+The library exposes `Project::open`, `Project::from_files`, `Project::analyze`, `Project::test_cases`, and `Analysis::chunks`. The CLI uses the same code as the historical replay. See [the registry for this README](cumulus.json), [the tests and proof boundaries](VERIFICATION.md), and [the compatibility suite](parity/README.md).
 
 Cumulus checks declared evidence, deadlines, and selected text. It can miss a paraphrase or a change in behavior that preserves a selector. A reviewer decides whether the assertion holds.
 

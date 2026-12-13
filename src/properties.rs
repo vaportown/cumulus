@@ -16,8 +16,8 @@ proptest! {
         static ID: LazyLock<regex::bytes::Regex> = LazyLock::new(|| regex::bytes::Regex::new(
             r"\A[a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)*\z").unwrap());
         static POINTER: LazyLock<regex::bytes::Regex> = LazyLock::new(|| regex::bytes::Regex::new(
-            r"(?-u)\A/(?:[^~]|~[01])*\z").unwrap());
-        for bytes in [arbitrary.as_slice(), plausible.as_bytes()] {
+            r"(?-u)\A(?:/(?:[^~/]|~[01])*)*\z").unwrap());
+        for bytes in [arbitrary.as_slice(), plausible.as_bytes(), b"", b"/"] {
             prop_assert_eq!(policy::valid_id(bytes), ID.is_match(bytes));
             prop_assert_eq!(policy::valid_pointer(bytes), POINTER.is_match(bytes));
         }
