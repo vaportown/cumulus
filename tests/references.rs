@@ -8,6 +8,27 @@ use std::{
     process::Command,
 };
 
+#[test]
+fn url_report_literals_infer_strings_and_empty_locations() {
+    use cumulus::{Citation, ReferenceImpact};
+    let citation = Citation {
+        index: 0,
+        url: "https://example.org".into(),
+        repository: None,
+        path: "targets.json".into(),
+    };
+    let row = ReferenceImpact {
+        id: "cli".into(),
+        direct: vec![citation],
+        via: vec![],
+        statement: "Install".into(),
+        review: "Compare".into(),
+        occurrences: vec![],
+    };
+    assert_eq!(row.direct[0].url, "https://example.org");
+    assert!(row.occurrences.is_empty());
+}
+
 fn run(path: &Path, args: &[&str], code: i32) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_cumulus"))
         .current_dir(path)
@@ -590,10 +611,16 @@ fn repository_notices_reach_uncited_sources_and_stop_at_the_alias_boundary() {
             ""
         );
     }
+    fs::write(root.join("guide.md"), "<!-- claim[page] -->\nSee the fee.").unwrap();
     for conflict in ["--graph", "--exact", "https://example.org/fees"] {
         assert_eq!(run(root, &["--in", "app", conflict, "--json"], 2), "");
     }
-    fs::write(root.join("guide.md"), "<!-- claim[page] -->\nSee the fee.").unwrap();
+    for repo in ["--in=app", "--in=other"] {
+        assert_eq!(
+            run(root, &["--exact", repo, "--registry-only", "--json"], 2),
+            ""
+        );
+    }
     let args = ["--in", "app", "--repo", "app=missing"];
     let mut full = get(&[&args[..], &["--json"]].concat());
     assert_eq!(full[2]["occurrences"][0]["line"], 2);

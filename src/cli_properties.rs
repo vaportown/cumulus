@@ -51,3 +51,37 @@ proptest! {
         prop_assert!(!escaped.contains(['\u{2028}', '\u{2029}', '\u{202e}', '\u{2069}']), "unescaped layout control");
     }
 }
+
+// Exercise the parser alone. A missing document would also exit 2 and
+// could mask an invalid combination that reached the scanner.
+#[test]
+fn reference_options_obey_the_lookup_and_report_contract() {
+    let words = [
+        "https://example.org/fees",
+        "--in=app",
+        "--graph",
+        "--exact",
+        "--registry-only",
+        "--summary",
+    ];
+    for mask in 0..1u8 << words.len() {
+        let selected = |bit: usize| mask & (1 << bit) != 0;
+        let permitted = match mask & 0b111 {
+            0 => mask == 0,        // inventory
+            1 => true,             // URL
+            2 | 4 => !selected(3), // repository or graph
+            _ => false,            // more than one lookup
+        } && !(selected(4) && selected(5));
+        let mut args: Vec<_> = (0..words.len())
+            .filter(|&i| selected(i))
+            .map(|i| words[i])
+            .collect();
+        for _ in 0..2 {
+            let input = ["cumulus", "references"]
+                .into_iter()
+                .chain(args.iter().copied());
+            assert_eq!(parse_cli(input).is_ok(), permitted, "{args:?}");
+            args.reverse();
+        }
+    }
+}

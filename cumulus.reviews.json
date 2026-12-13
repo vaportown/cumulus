@@ -68,8 +68,8 @@
   "cli.references": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "RFC 3986 section 3.5 describes the fragment delimiter. Compared 105 exact lookups in 16 registries with filtered graphs. Registry-only results agreed with full results after setting locations to null. A missing target stopped a pricing lookup but preserved all four claims in the plan. After repair, the full report matched signed 0.8.0. No checkout or network was needed for the plan. The diamond, empty count, and display tests passed. The bounded traversal matched all 32,768 five-node inputs. Checked 19 alias lookups with 1,316 sources, including 1,290 without URLs. All seven claims affected by a Vapor release across Forum and Diagrams appeared in the plans. The alias tests distinguished app from app-ui and preserved duplicate paths by index.",
-    "fingerprint": "bd7a0c8f71faf555577c32087ab38b0c858dbd5bf36fa8f5df0e031ab8d6b23d"
+    "evidence": "RFC 3986 section 3.5 describes the fragment delimiter. Compared 105 exact lookups in 16 registries with filtered graphs. Registry-only results agreed with full results after setting locations to null. A missing target stopped a pricing lookup but preserved all four claims in the plan. After repair, the full report matched signed 0.8.0. No checkout or network was needed for the plan. The diamond, empty count, and display tests passed. The bounded traversal matched all 32,768 five-node inputs. Checked 19 alias lookups with 1,316 sources, including 1,290 without URLs. All seven claims affected by a Vapor release across Forum and Diagrams appeared in the plans. The alias tests distinguished app from app-ui and preserved duplicate paths by index. All 64 lookup and report flag combinations passed in both orders. The parser rejected --exact with --in before opening any documents. Compiled a client constructing Citation and ReferenceImpact literals from an inferred URL and an empty list.",
+    "fingerprint": "2fedea7226c2a93c412ac8f4d3c0d94f7d6b8445233fdf0454ad0ce53ca8ceb7"
   },
   "cli.selectors": {
     "assessment": "supported",

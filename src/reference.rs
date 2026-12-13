@@ -28,13 +28,17 @@ pub enum ReferenceMode {
 /// URL queries return strings. A repository query returns `Option<String>`
 /// because a source can have a repository but no URL.
 #[derive(Debug, Serialize)]
-pub struct Citation<U = String> {
+pub struct SourceCitation<Url> {
     pub index: usize,
-    pub url: U,
+    pub url: Url,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub repository: Option<String>,
     pub path: String,
 }
+
+/// A citation with a URL. Keep this type concrete so callers can use
+/// `url: "...".into()` in a struct literal without a type annotation.
+pub type Citation = SourceCitation<String>;
 
 /// Direct citations grouped by claim. Keep the ID once even when a long
 /// identifier owns many snapshots.
@@ -52,26 +56,29 @@ pub struct Unscanned;
 /// A reason to review a claim, including every immediate parent reached
 /// from the matching citations. No review decision is implied.
 #[derive(Debug, Serialize)]
-pub struct ReferenceImpact<T = Vec<Occurrence>, U = String> {
+pub struct SourceImpact<Locations, Url = String> {
     pub id: String,
-    pub direct: Vec<Citation<U>>,
+    pub direct: Vec<SourceCitation<Url>>,
     pub via: Vec<String>,
     pub statement: String,
     pub review: String,
-    pub occurrences: T,
+    pub occurrences: Locations,
 }
 
-/// Lookup by repository includes sources without a URL.
-pub type RepositoryImpact<T = Vec<Occurrence>> = ReferenceImpact<T, Option<String>>;
+/// A URL lookup with passages. A scanned claim can have an empty list.
+pub type ReferenceImpact = SourceImpact<Vec<Occurrence>>;
 
-fn citations<U>(claim: &Claim, select: &impl Fn(&Source) -> Option<U>) -> Vec<Citation<U>> {
+/// Lookup by repository includes sources without a URL.
+pub type RepositoryImpact<Locations = Vec<Occurrence>> = SourceImpact<Locations, Option<String>>;
+
+fn citations<U>(claim: &Claim, select: &impl Fn(&Source) -> Option<U>) -> Vec<SourceCitation<U>> {
     claim
         .sources
         .iter()
         .enumerate()
         .filter_map(|(index, s)| {
             let url = select(s)?;
-            Some(Citation {
+            Some(SourceCitation {
                 index,
                 url,
                 repository: s.repository.clone(),
@@ -139,7 +146,7 @@ impl Project {
     pub fn registry_references(
         &self,
         query: Option<(&str, ReferenceMode)>,
-    ) -> Result<Vec<ReferenceImpact<Unscanned>>> {
+    ) -> Result<Vec<SourceImpact<Unscanned>>> {
         let registry = self.registry()?;
         Ok(match query {
             Some((url, mode)) => trace(&registry, match_url(url, mode)?),
@@ -168,8 +175,8 @@ impl Project {
     fn locate<U>(
         &self,
         registry: &Registry,
-        rows: Vec<ReferenceImpact<Unscanned, U>>,
-    ) -> Result<Vec<ReferenceImpact<Vec<Occurrence>, U>>> {
+        rows: Vec<SourceImpact<Unscanned, U>>,
+    ) -> Result<Vec<SourceImpact<Vec<Occurrence>, U>>> {
         if rows.is_empty() {
             return Ok(Vec::new());
         }
@@ -177,7 +184,7 @@ impl Project {
             document::collect(&self.root, registry, &mut Budget::new(128 << 20))?;
         Ok(rows
             .into_iter()
-            .map(|row| ReferenceImpact {
+            .map(|row| SourceImpact {
                 occurrences: targets.remove(&row.id).unwrap(),
                 id: row.id,
                 direct: row.direct,
@@ -189,14 +196,14 @@ impl Project {
     }
 }
 
-fn trace(registry: &Registry, matches: impl Fn(&str) -> bool) -> Vec<ReferenceImpact<Unscanned>> {
+fn trace(registry: &Registry, matches: impl Fn(&str) -> bool) -> Vec<SourceImpact<Unscanned>> {
     trace_sources(registry, matching_urls(matches))
 }
 
 fn trace_sources<U>(
     registry: &Registry,
     select: impl Fn(&Source) -> Option<U>,
-) -> Vec<ReferenceImpact<Unscanned, U>> {
+) -> Vec<SourceImpact<Unscanned, U>> {
     let mut reached = HashSet::new();
     let mut rows = Vec::new();
     // Parents precede children. Keep immediate edges rather than expanding
@@ -213,7 +220,7 @@ fn trace_sources<U>(
             continue;
         }
         reached.insert(id.as_str());
-        rows.push(ReferenceImpact {
+        rows.push(SourceImpact {
             id: id.clone(),
             direct,
             via: via.into_iter().cloned().collect(),

@@ -17,7 +17,7 @@ pub(crate) struct ReferenceArgs {
     #[arg(long, group = "lookup")]
     graph: bool,
     /// Match the full spelling, including the fragment
-    #[arg(long, requires = "url", conflicts_with = "graph")]
+    #[arg(long, requires = "url", conflicts_with_all = ["graph", "repository"])]
     exact: bool,
     /// Read only cumulus.json. Report passages as unscanned.
     #[arg(long, requires = "lookup", conflicts_with = "summary")]
@@ -31,7 +31,7 @@ pub(crate) struct ReferenceArgs {
 #[serde(rename_all = "camelCase")]
 struct ReferenceSummary<'a, U> {
     id: &'a str,
-    direct: &'a [cumulus::Citation<U>],
+    direct: &'a [cumulus::SourceCitation<U>],
     via: &'a [String],
     occurrence_count: usize,
 }
@@ -40,7 +40,7 @@ type Url<U> = fn(&U) -> Option<&str>;
 
 fn print_citations<U>(
     out: &mut impl Write,
-    citations: &[cumulus::Citation<U>],
+    citations: &[cumulus::SourceCitation<U>],
     url: Url<U>,
 ) -> Result<()> {
     for c in citations {
@@ -119,7 +119,7 @@ pub(crate) fn references(
 fn print_plan<U: Serialize>(
     out: &mut impl Write,
     machine: bool,
-    rows: &[cumulus::ReferenceImpact<cumulus::Unscanned, U>],
+    rows: &[cumulus::SourceImpact<cumulus::Unscanned, U>],
     url: Url<U>,
 ) -> Result<()> {
     if machine {
@@ -135,7 +135,7 @@ fn print_plan<U: Serialize>(
 fn print_rows<U: Serialize>(
     out: &mut impl Write,
     machine: bool,
-    rows: &[cumulus::ReferenceImpact<Vec<cumulus::Occurrence>, U>],
+    rows: &[cumulus::SourceImpact<Vec<cumulus::Occurrence>, U>],
     summary: bool,
     url: Url<U>,
 ) -> Result<()> {
@@ -184,7 +184,7 @@ fn print_rows<U: Serialize>(
 
 fn print_claim<T, U>(
     out: &mut impl Write,
-    row: &cumulus::ReferenceImpact<T, U>,
+    row: &cumulus::SourceImpact<T, U>,
     summary: bool,
     url: Url<U>,
 ) -> Result<()> {

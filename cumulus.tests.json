@@ -1081,6 +1081,18 @@
       "after": "occurrences=0",
       "expect": ["cli.references"]
     },
+    "reference.url-type": {
+      "path": "src/reference.rs",
+      "before": "pub type Citation = SourceCitation<String>;",
+      "after": "pub type Citation = SourceCitation<Option<String>>;",
+      "expect": ["cli.references"]
+    },
+    "reference.exact-repository": {
+      "path": "src/reference_cli.rs",
+      "before": "conflicts_with_all = [\"graph\", \"repository\"]",
+      "after": "conflicts_with = \"graph\"",
+      "expect": ["cli.references"]
+    },
     "reference.registry-count": {
       "path": "src/reference_cli.rs",
       "before": ", conflicts_with = \"summary\"",

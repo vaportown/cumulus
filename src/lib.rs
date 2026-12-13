@@ -39,7 +39,8 @@ pub use exercise::{CaseKind, CaseResult};
 pub use history::read_revision;
 pub use policy::{Assessment, Status};
 pub use reference::{
-    Citation, ReferenceImpact, ReferenceMode, References, RepositoryImpact, Unscanned,
+    Citation, ReferenceImpact, ReferenceMode, References, RepositoryImpact, SourceCitation,
+    SourceImpact, Unscanned,
 };
 pub use registry::{QuoteContext, Review};
 pub use search::Hit;

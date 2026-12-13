@@ -104,7 +104,7 @@
         {"path": "FORMAT.md", "quote": "| `references URL` |", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `references --graph` |", "context": "line"}
       ],
-      "review": "Read RFC 3986 section 3.5. Trace a page and two fragments through a shared dependency. Compare the graph, an exact query, the summary, and the full report. Test a different query string, a missing checkout, and adjacent repository aliases with and without URLs. Rename an unrelated target. Compare both registry-only reports with the full ones after repair. Distinguish null from an empty array and verify that pasted instructions cannot start a second report row. Confirm that no network client runs and that the results grant no review status.",
+      "review": "Read RFC 3986 section 3.5. Trace a page and two fragments through a shared dependency. Compare the graph, an exact query, the summary, and the full report. Test a different query string, a missing checkout, and adjacent repository aliases with and without URLs. Require the parser to reject --exact with --in before reading a document. Rename an unrelated target. Compare both registry-only reports with the full ones after repair. Distinguish null from an empty array and verify that pasted instructions cannot start a second report row. Confirm that no network client runs and that the results grant no review status.",
       "dependsOn": ["cli.bindings"],
       "terms": ["registry-only", "reference_graph", "outside reference", "fragment", "source URL"]
     },
