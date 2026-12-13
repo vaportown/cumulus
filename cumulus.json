@@ -218,7 +218,13 @@
       "targets": [
         {"path": "VERIFICATION.md", "quote": "The [literal matcher]"},
         {"path": "VERIFICATION.md", "quote": "When the phrases exceed"},
+        {"path": "VERIFICATION.md", "quote": "A guide update brought the site"},
+        {"path": "VERIFICATION.md", "quote": "Adding 12,000 synthetic references"},
+        {"path": "VERIFICATION.md", "quote": "`longest_fitting_suffix_keeps_the_key_cap`", "context": "line"},
+        {"path": "VERIFICATION.md", "quote": "`shorter_suffixes_cannot_split_a_key`", "context": "line"},
         {"path": "VERIFICATION.md", "quote": "A site suite with 1,505 phrases"},
+        {"path": "VERIFICATION.md", "quote": "Two smaller guides exposed"},
+        {"path": "VERIFICATION.md", "quote": "`leading_bytes_keep_exactly_the_inserted_values`", "context": "line"},
         {"path": "VERIFICATION.md", "quote": "`split_keys_match_exactly_the_full_phrase`", "context": "line"}
       ],
       "mentions": ["Case-sensitive strings that watch", "one watch per claim and line", "Literal searches include examples"]
