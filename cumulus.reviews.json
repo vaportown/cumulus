@@ -20,14 +20,14 @@
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Git chain required each changed claim to have its own review. The CLI refused --changes-only on check. The cross-repository test kept the full gate pending when the filter returned no unrelated work. Strict mode required missing reviews.",
-    "fingerprint": "6eee8d5c4326a04dd3df7f608d13bb141ccc2f5e8af6db139ed6ef5cf9de3d2c"
+    "evidence": "The reviewed setup action installs Cumulus 0.5.0. The Git chain test required separate approvals for each dependent. The strict project check rejected missing reviews. An invalid base for a missing JSON pointer stopped check --since with exit 2 and no report.",
+    "fingerprint": "e4056e83310fb32df6b225026879340adbe6f00b526353a2b724453026a00851"
   },
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Compared Browser 0.9.1 and 0.9.2 against 105 published claims. The filter returned browser.install and mcp.settings with 89 and 27 occurrences. Tests retained deletions, broken selectors, and their dependents. The Vapor replay found the forge change and ignored the copyright and enum edits.",
-    "fingerprint": "2928c50b5ff062582393bdb3da84b511e83a34fdcc0dd88b271ac33462ca9128"
+    "evidence": "Compared Browser 0.9.1 to 0.9.2 with the signed CLI. The filter reported two claims across 116 published occurrences. Both affected modes exited 2 with empty stdout for malformed base JSON and a missing current pointer. The Vapor replay caught the forge change and ignored copyright and enum order.",
+    "fingerprint": "95310cfa9d7c3789fbcd4751d8a6fa00c692725ad850ac21571b143ac4ede1da"
   },
   "cli.literals": {
     "assessment": "supported",
@@ -44,7 +44,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The signed v0.5.0 release resolves to 4e003a0. All five assets matched the attestation, local SHA-256 hashes, and manifest. The installer selected the matching Apple silicon binary. Its outputs, demo, 25 CLI tests, and rejection cases passed.",
-    "fingerprint": "4a1f64e6d330a6f110c1ee76b2059ed19597149fe9047060dd2727ec4e589045"
+    "evidence": "Setup commit 976016d pins release 0.5.0 at 4e003a0. All five downloads matched the signed release and installer manifest. A Cargo install from v0.5.0 and the verified Apple silicon binary returned identical demos. Both Homebrew install jobs passed.",
+    "fingerprint": "3144cac5411d93d42bfcc3829670e55a324221645d44c4a9e8a9e83e3a6e902c"
   }
 }
