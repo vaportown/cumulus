@@ -33,7 +33,12 @@
         {"path": "packaging/pin-release.sh"},
         {"path": "packaging/release-digests.txt"}
       ],
-      "targets": [{"path": "README.md", "quote": "- uses: vaportown/cumulus@"}],
+      "targets": [
+        {"path": "README.md", "quote": "It installs the [setup action]"},
+        {"path": "README.md", "quote": "- uses: vaportown/cumulus@"},
+        {"path": "README.md", "quote": "cargo install --locked --git"},
+        {"path": "README.md", "quote": "gh release verify-asset"}
+      ],
       "maxAgeDays": 365,
       "review": "Regenerate the manifest from the signed release. Run the installer and its offline rejection cases. Compare the digest, outputs, and demo with that release."
     },
@@ -42,6 +47,10 @@
       "statement": "The chunks command exports each selected context and its review status.",
       "sources": [{"path": "src/chunk.rs"}, {"path": "src/document.rs"}, {"path": "src/registry.rs"}, {"path": "src/policy.rs"}],
       "mentions": ["cumulus chunks", "\"context\":\"line\""],
+      "targets": [
+        {"path": "README.md", "quote": "The quote locates the row."},
+        {"path": "FORMAT.md", "quote": "The quote must be unique in the document and fit on one line."}
+      ],
       "review": "Compare decoded caption and speech chunks, move a paragraph and check its key, then edit a neighboring bullet and the selected line separately."
     }
   }
