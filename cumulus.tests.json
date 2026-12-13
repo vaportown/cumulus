@@ -129,6 +129,28 @@
         "cli.literals"
       ]
     },
+    "literals.lookup-budget": {
+      "path": "src/literal.rs",
+      "before": "lookup_bytes.checked_sub(word.len())",
+      "after": "lookup_bytes.checked_sub(1)",
+      "expect": [
+        "cli.cases",
+        "cli.discovery",
+        "cli.literals",
+        "cli.passages",
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "literals.docs-budget": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "once per distinct phrase. Both paths",
+      "after": "twice per phrase. Both paths",
+      "expect": [
+        "cli.literals"
+      ]
+    },
     "literals.ownership": {
       "path": "src/literal.rs",
       "before": "if !self.seen[id] {",

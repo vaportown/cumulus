@@ -145,6 +145,10 @@ impl<'a> Index<'a> {
             }
             Ok(())
         };
+        // Even a miss hashes the whole candidate. Never spend more on
+        // lookups than one direct pass per distinct phrase on this line.
+        // Direct searches and index work both draw from the shared budget.
+        let mut lookup_bytes = self.phrases.len().saturating_mul(line.len() + 1);
         let mut positions = 0;
         for m in self.matcher.find_overlapping_iter(line) {
             work.charge(1, "overlapping matches")?;
@@ -160,6 +164,10 @@ impl<'a> Index<'a> {
                     if !starts.contains(word[0]) {
                         continue;
                     }
+                    let Some(remaining) = lookup_bytes.checked_sub(word.len()) else {
+                        return Ok(0);
+                    };
+                    lookup_bytes = remaining;
                     work.charge(word.len(), "literal lookup")?;
                     if let Some(id) = self.phrases.get_index_of(word) {
                         mark(id, work)?;
@@ -173,7 +181,7 @@ impl<'a> Index<'a> {
                 mark(pattern, work)?;
             }
             // Count a confirmed position once, regardless of the number
-            // of lengths. Short keys alone must never force direct scans.
+            // of lengths. A short key alone is not a confirmed match.
             if positions == self.phrases.len() {
                 return Ok(0);
             }
@@ -490,6 +498,27 @@ mod tests {
         words.extend((0..1800).map(|i| format!("key:{i:04}")));
         let groups = [words];
         assert_eq!(check(&groups, &"a".repeat(10100), 32 << 10).unwrap(), [0]);
+    }
+
+    #[test]
+    fn repeated_near_misses_bound_lookups_and_keep_late_matches() {
+        let mut long = vec![format!("ab{}", "a".repeat(32_766))];
+        long.extend((0..7).map(|i| format!("word-{i}")));
+        let lengths = (0..64)
+            .map(|i| format!("0{i}1{}", "0".repeat(510 + i)))
+            .collect::<Vec<_>>();
+        // The same first byte and ending survive both filters. Hashing a
+        // slice on each visit exhausts 2 GiB without a single full match.
+        for (terms, noise) in [(long, "a".repeat(103_000)), (lengths, "0".repeat(78_000))] {
+            let first = terms[0].clone();
+            let count = terms.len();
+            let groups = [terms, vec![first.clone()]];
+            for (line, expected) in [(noise.clone(), vec![]), (noise + &first, vec![0, 1])] {
+                // Allow the indexed work and one direct pass per phrase.
+                let limit = (2 * count + 4) * (line.len() + 1);
+                assert_eq!(check(&groups, &line, limit).unwrap(), expected);
+            }
+        }
     }
 
     fn two_byte_endings(prefix: &str) -> Vec<String> {
