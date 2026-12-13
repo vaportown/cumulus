@@ -264,3 +264,89 @@ fn require_registered_regular_files_and_bound_the_result_size() {
     suite(root, json!({"over":edit("outside","replaced",&[])}));
     run(root, &["--json"], 2);
 }
+
+#[test]
+fn broken_expectations_detect_the_loss_of_an_identity_guard() {
+    let dir = project();
+    let root = dir.path();
+    let registry = |guard: bool| {
+        let mut sources = vec![json!({"path":"slots","pointer":""})];
+        if guard {
+            sources.push(json!({"path":"slots","pointer":"/0","equals":"reserved"}));
+            // An ordinary change in a later selector must preserve the failure.
+            sources.push(json!({"path":"slots","pointer":"/0"}));
+        }
+        fs::write(
+            root.join("cumulus.json"),
+            json!({
+                "version":1, "documents":[], "claims":{
+                    "slots":{"statement":"Order","review":"Read","sources":sources},
+                    "guide":{"statement":"Colors","review":"Read","dependsOn":["slots"]}
+                }
+            })
+            .to_string(),
+        )
+        .unwrap();
+    };
+    registry(true);
+    fs::write(root.join("slots"), r#"["reserved","other"]"#).unwrap();
+    let mut cases = json!({
+        "move":{"path":"slots","before":r#""reserved","other""#,"after":r#""other","reserved""#,
+            "expect":["slots","guide"],"expectBroken":["slots"]},
+        "append":{"path":"slots","before":"]","after":r#","new"]"#,
+            "expect":["slots","guide"],"expectBroken":[]},
+        "indent":{"path":"slots","before":"[","after":"[ ","expect":[],"expectBroken":[]}
+    });
+    suite(root, cases.clone());
+    let rows: Value = serde_json::from_str(&run(root, &["--json"], 0)).unwrap();
+    assert_eq!(rows[0]["broken"], json!([]));
+    assert_eq!(rows[1]["broken"], json!([]));
+    assert_eq!(rows[2]["broken"], json!(["slots"]));
+    assert_eq!(rows[2]["expectBroken"], json!(["slots"]));
+    assert_eq!(rows[2]["affected"], json!(["guide", "slots"]));
+    registry(false);
+    let weakened: Value = serde_json::from_str(&run(root, &["--json"], 1)).unwrap();
+    assert_eq!(weakened[2]["affected"], rows[2]["affected"]);
+    assert_eq!(weakened[2]["broken"], json!([]));
+    assert_eq!(weakened[2]["passed"], false);
+    assert!(run(root, &[], 1).contains("expected failure for slots"));
+    registry(true);
+    cases["move"]["expectBroken"] = json!([]);
+    suite(root, cases.clone());
+    assert!(run(root, &[], 1).contains("unexpected failure for slots"));
+    cases["move"]
+        .as_object_mut()
+        .unwrap()
+        .remove("expectBroken");
+    suite(root, cases);
+    let original: Value = serde_json::from_str(&run(root, &["--json"], 0)).unwrap();
+    assert!(original[2].get("expectBroken").is_none() && original[2].get("broken").is_none());
+}
+
+#[test]
+fn broken_lists_are_distinct_subsets_on_source_cases_only() {
+    let dir = project();
+    let root = dir.path();
+    let mut case = edit("café", "tea", &["settings", "guide", "panel"]);
+    for invalid in [
+        json!(null),
+        json!(false),
+        json!("settings"),
+        json!({}),
+        json!([42]),
+        json!(["settings", "settings"]),
+        json!(["host"]),
+        json!(["unknown"]),
+    ] {
+        case["expectBroken"] = invalid;
+        suite(root, json!({"a":edit("outside","other",&[]),"z":case}));
+        run(root, &["--json"], 2);
+    }
+    case["expectBroken"] = json!(["settings"]);
+    suite(root, json!({"drop":case}));
+    run(root, &[], 0);
+    fs::write(root.join("missing.md"), "café").unwrap();
+    case = json!({"kind":"document","path":"missing.md","before":"café","after":"tea","expect":[],"expectBroken":[]});
+    suite(root, json!({"document":case}));
+    run(root, &["--json"], 2);
+}

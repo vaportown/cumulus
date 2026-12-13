@@ -34,6 +34,8 @@ When an ordered JSON list grows, a pointer to each current index misses the appe
 
 With Cumulus 0.6 or later, write two cases in `cumulus.tests.json` for a risky change. Pick a specific edit to the implementation and an adjacent edit that should leave the claim alone. Predict the exact IDs before running `cumulus test --json`. Include claims that rely on other claims. If the test misses a change, trace the call to the code that makes the decision. If an extra ID appears, inspect that claim before narrowing its selector. Keep both cases.
 
+Test the loss of an assertion with Cumulus 0.7 or later. If a source edit must break a rule, put its claim in both `expect` and `expectBroken`. Include dependents in `expect`. Use `"expectBroken":[]` on an edit that should change a value and preserve every rule. Remove the assertion on a temporary copy. Verify that the case fails even when another selector catches the change.
+
 Check both ends with `cumulus explain ID`. A source test can pass when one of two guides has lost its marker. With Cumulus 0.7 or later, add `"kind":"document"` cases on the guide, caption, or script. Edit a qualifier next to a quote. Leave the quote intact. Change a neighboring passage as a control. Use a separate source case when the same file supplies evidence.
 
 When `before` stops matching, read the new input and choose an equivalent edit. Keep a missing or ambiguous quote visible until you have located the intended passage again. A passing suite cannot establish that the claim is true.

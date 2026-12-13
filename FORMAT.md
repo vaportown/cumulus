@@ -96,10 +96,13 @@ With Cumulus 0.6 or later, `cumulus test` reads the optional file `cumulus.tests
 | `before` | Nonempty literal string found exactly once, counting overlaps |
 | `after` | Literal replacement string. Use `""` to delete the match |
 | `expect` | Array of distinct claim IDs including all affected dependents. Use `[]` for a control |
+| `expectBroken` | Optional subset of `expect`. List the distinct claims whose own selectors must fail on the edited file. Source cases only, Cumulus 0.7 or later |
 
 Run `cumulus test --repo cli=../cli` for cases with `"repository":"cli"`. Only targets used by cases require bindings. No shell command or network request runs. Git supplies tracked paths if a suite includes document cases and the registry uses document patterns. The runner normalizes CRLF and CR to LF in the file and both strings, then applies one edit per case to the original text. It reads each tested file once. Changes to other files while the suite runs can affect later cases on those files.
 
 Every selector on the addressed source must pass before the edit. Cumulus compares selected values with the same rules as `affected --changes-only`. A removed line or missing pointer counts as a change. An edit that breaks JSON syntax for a pointer makes the case invalid. A whole-file watch can track files of any UTF-8 text format.
+
+Use `expectBroken` to catch a missing assertion even when another selector watches the same field. A failed `equals`, missing pointer or literal, or invalid range puts the owner in `broken` once. Dependents belong in `expect`. Add one to `expectBroken` only if its own selector also fails. Write `"expectBroken":[]` to require every selector on the edited source to pass after the edit. Omitting the field checks only the affected IDs. See the [Linux requirement](README.md#decide-what-should-block-a-change).
 
 With Cumulus 0.7 or later, set `"kind":"document"` to test the passages in a local file. Omit `repository`. Use a file name even if `documents` uses a pattern. Test a qualifier, a neighboring control, and any copy whose marker could disappear. See the [download example](README.md#test-the-sentence-readers-see).
 
@@ -107,12 +110,12 @@ Document cases compare the ordered contexts from that file, including markers, q
 
 A file can serve both roles. A source case on a script can check a scene ID. A document case on the same script checks the selected captions and narration. Each case exercises only one role, so a whole-file source cannot hide missing caption coverage.
 
-`cumulus test --json` returns an array in case ID order. Each row has `id`, `path`, `repository` when supplied, sorted claim lists `expect` and `affected`, and a Boolean `passed`. Document rows also include `"kind":"document"`. Source rows retain their original shape. The library exposes both through `Project::test_cases()`. Use `Project::test_sources()` for a source-only suite. It rejects document cases. A single shared selector can affect many claims. A claim with multiple passages appears once.
+`cumulus test --json` returns an array in case ID order. Each row has `id`, `path`, `repository` when supplied, sorted claim lists `expect` and `affected`, and a Boolean `passed`. Document rows also include `"kind":"document"`. A source case that specifies `expectBroken` also returns the sorted lists `expectBroken` and `broken`. Both comparisons must match for the case to pass. The library exposes both through `Project::test_cases()`. Use `Project::test_sources()` for a source-only suite. It rejects document cases. A single shared selector can affect many claims. A claim with multiple passages appears once.
 
 | Exit | Meaning |
 | --- | --- |
 | 0 | Every result matches its expectation |
-| 1 | At least one expected claim is missing or an extra claim appeared |
+| 1 | The affected or broken set differs from its expectation |
 | 2 | Invalid input or an unreadable test file. The runner discards partial results |
 
 An unknown field, explicit null, duplicate key, unknown claim, broken baseline, missing or ambiguous match, or identical replacement invalidates the suite. The 8 MiB file limit also applies to edited text. Cases share a 128 MiB budget for file content and reported hits, a 2 GiB work budget, and a million decoded JSON input values. Document projections also limit stored text and repeated contexts to 128 MiB each.
@@ -160,7 +163,7 @@ Use `record` for a single decision about the files at invocation. Use `prepare` 
 | `candidates --uncovered` | Term matches outside the full lines in that claim's selected passages |
 | `affected --since REF` | Changed inputs and dependents, plus unresolved reviews and failures |
 | `affected --since REF --changes-only` | Changed source selections and every claim that depends on them |
-| `test` | Cases whose affected claim IDs differ from the expected set |
+| `test` | Cases whose affected or broken claim IDs differ from the expected sets |
 | `check` | Broken checks and pending reviews |
 | `check --since REF` | Also require support on each directly or transitively changed claim |
 | `check --require-reviews` | Require support on every claim, even after deletion of the review file |

@@ -145,6 +145,8 @@ Run `cumulus test`. Expect `4 of 4 cases passed`. Delete the marker above the do
 
 Use `"equals"` with a pointer to test a specific value on every run. For example, `{"path":"package.json","pointer":"/bin/vlint","equals":"./dist/cli.js"}` checks both the field and its value. A pointer alone reports changes relative to a revision or review.
 
+Test the assertion itself with Cumulus 0.7 or later. Suppose the second entry must be Linux. Add `{"path":"platforms.json","pointer":"/os/1","equals":"Linux"}` beside the `/os` selector and add `"expectBroken":["cli.platforms"]` to `drop-linux`. Run `cumulus test`, then remove the second selector and run it again. The list change reaches the same claim both times. Only the first run catches a broken requirement. The second reports `expected failure for cli.platforms`. Remove both additions if order is irrelevant.
+
 Inspect every linked passage and the evidence. If Linux support ended, correct both guides and the statement. If the build shipped and the list was wrong, restore Linux in the list. Cite the build report when you record the review.
 
 ```sh

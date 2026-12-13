@@ -27,8 +27,8 @@
     },
     "cases.document-hit": {
       "path": "src/policy.rs",
-      "before": "changed[i] = before[i] != after[i];",
-      "after": "changed[i] = false;",
+      "before": "changed[i] = if before[i] != after[i] {",
+      "after": "changed[i] = if false {",
       "expect": [
         "cli.cases",
         "cli.passages"
@@ -148,18 +148,30 @@
         "cli.passages"
       ]
     },
+    "cases.ignore-failures": {
+      "path": "src/exercise.rs",
+      "before": " && broken == case.expect_broken,",
+      "after": ",",
+      "expect": ["cli.cases"]
+    },
+    "cases.inherit-failures": {
+      "path": "src/policy.rs",
+      "before": "changed[index].observe(inherited, false);",
+      "after": "changed[index].observe(inherited, inherited);",
+      "expect": ["cli.cases", "cli.passages"]
+    },
     "cases.weaken-comparison": {
       "path": "src/exercise.rs",
-      "before": "passed: affected == case.expect,",
-      "after": "passed: affected.len() == case.expect.len(),",
+      "before": "passed: affected == case.expect && broken == case.expect_broken,",
+      "after": "passed: affected.len() == case.expect.len() && broken == case.expect_broken,",
       "expect": [
         "cli.cases"
       ]
     },
     "cases.skip-parent": {
       "path": "src/policy.rs",
-      "before": "changed[index] |= changed[parent];",
-      "after": "changed[index] = false;",
+      "before": "changed[index].observe(inherited, false);",
+      "after": "changed[index].observe(false, false);",
       "expect": [
         "cli.cases",
         "cli.passages"
