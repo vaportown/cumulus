@@ -77,6 +77,30 @@ The pointer limits the comparison to the operating systems. The search terms fin
 
 If a search keeps pointing at lines in a paragraph you already track, use `cumulus candidates --uncovered` with Cumulus 0.4 or later. It skips the whole selected passage for that claim. In a video script, a JSON pointer can cover the narration and leave a caption on the same line untracked. The search keeps that line visible.
 
+## Try an edit without changing a file
+
+<!-- claim[cli.probe] -->
+With Cumulus 0.10 or later, try a sentence from the example above. Add a restriction that a reader would care about.
+
+<!-- watch[cli.probe] -->
+```sh
+cumulus probe install.md --before 'Download the Linux build.' --after 'Download the Linux build on x86-64 only.'
+```
+
+<!-- watch[cli.probe] -->
+Expect `document  cli.platforms`. Cumulus applies the edit in memory and lists the reviews it would reopen. A change to the heading should leave this claim alone.
+
+<!-- watch[cli.probe] -->
+```sh
+cumulus probe install.md --before '# Install' --after '# Download'
+```
+
+<!-- watch[cli.probe] -->
+The second command exits 1 because it reaches no claim. If you see that result for the restriction, check the marker above the download step. Keep both edits as [regression cases](#test-the-sentence-readers-see).
+
+<!-- watch[cli.probe] -->
+For a transcript or a private passage, send the two strings through [standard input](FORMAT.md#probe-a-proposed-edit) with `cumulus probe PATH --stdin --json`.
+
 ## Test what the selector catches
 
 Restore the original `platforms.json` with both operating systems and the color blue. Save these two edits as `cumulus.tests.json`. Removing Linux should reach both guides. Changing the color should leave both alone.
@@ -147,6 +171,7 @@ Run `cumulus test`. Expect `4 of 4 cases passed`. Delete the marker above the do
 | Which claims depend on a vendor page? | `cumulus references URL --summary` |
 | What uses the CLI checkout? | `cumulus references --in cli --summary` (0.9+) |
 | Which claims can I trace before building the guides? | `cumulus references URL --registry-only` (0.9+) |
+| Would this sentence change reopen a review? | `cumulus probe PATH --before TEXT --after TEXT` (0.10+) |
 | Which edits reach the wrong claims? | `cumulus test` |
 | Are any checks broken or reviews due? | `cumulus check` |
 | Which sources changed, and what else needs review? | `cumulus affected --since origin/main --summary` |

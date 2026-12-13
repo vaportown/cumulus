@@ -485,6 +485,20 @@ mod proofs {
         }
     }
 
+    fn graph_edges(edges: [bool; 6]) -> ([[usize; 3]; 4], [usize; 4]) {
+        let mut slots = [[0usize; 3]; 4];
+        let mut sizes = [0usize; 4];
+        for child in 1..4 {
+            for parent in 0..child {
+                if edges[child * (child - 1) / 2 + parent] {
+                    slots[child][sizes[child]] = parent;
+                    sizes[child] += 1;
+                }
+            }
+        }
+        (slots, sizes)
+    }
+
     #[kani::proof]
     #[kani::unwind(7)]
     fn edits_follow_exactly_the_reachable_paths() {
@@ -502,16 +516,7 @@ mod proofs {
             broken[i] = problems[i][0] || problems[i][1];
             direct[i] = changes[i][0] || changes[i][1] || broken[i];
         }
-        let mut slots = [[0usize; 3]; 4];
-        let mut sizes = [0usize; 4];
-        for child in 1..4 {
-            for parent in 0..child {
-                if edges[child * (child - 1) / 2 + parent] {
-                    slots[child][sizes[child]] = parent;
-                    sizes[child] += 1;
-                }
-            }
-        }
+        let (slots, sizes) = graph_edges(edges);
         let parents = [
             &slots[0][..sizes[0]],
             &slots[1][..sizes[1]],
@@ -535,6 +540,42 @@ mod proofs {
                 || (b && (bd || (bc && cd)))
                 || (a && (ad || (ab && bd) || (ac && cd) || (ab && bc && cd)))
         );
+    }
+
+    // A probe can evaluate source and document cases separately. Compare
+    // the union of their closures with one propagation of the combined hits.
+    #[kani::proof]
+    #[kani::unwind(7)]
+    fn separate_roles_reach_the_same_claims_as_a_joint_edit() {
+        let edges: [bool; 6] = kani::any();
+        let (slots, sizes) = graph_edges(edges);
+        let parents = [
+            &slots[0][..sizes[0]],
+            &slots[1][..sizes[1]],
+            &slots[2][..sizes[2]],
+            &slots[3][..sizes[3]],
+        ];
+        let mut source: [EditImpact; 4] = kani::any();
+        let mut document = [EditImpact::Quiet; 4];
+        let mut joint = source;
+        for i in 0..4 {
+            let edit: bool = kani::any();
+            document[i].observe(edit, false);
+            joint[i].observe(edit, false);
+        }
+        propagate_edits(&parents, &mut source);
+        propagate_edits(&parents, &mut document);
+        propagate_edits(&parents, &mut joint);
+        for i in 0..4 {
+            assert_eq!(
+                joint[i].affected(),
+                source[i].affected() || document[i].affected()
+            );
+            assert_eq!(
+                source[i] == EditImpact::Broken,
+                joint[i] == EditImpact::Broken
+            );
+        }
     }
 
     #[kani::proof]

@@ -1,6 +1,9 @@
 //! Replay independent edits against registered sources and passages.
 //! An ordering tie between watches can require other registered documents.
 
+mod probe;
+pub use probe::Probe;
+
 use crate::{
     Project,
     document::{self, PassageProjection, Passages},
@@ -74,18 +77,32 @@ struct Case {
     expect_broken: Option<Vec<String>>,
 }
 
+// Literal matching errors can be shown in a probe without revealing either string.
+#[derive(Debug)]
+struct EditProblem(&'static str);
+
+impl std::fmt::Display for EditProblem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
 impl Case {
+    fn normalize(mut self) -> Result<Self> {
+        self.before = storage::normalize(self.before);
+        self.after = storage::normalize(self.after);
+        ensure!(!self.before.is_empty(), "before must be nonempty");
+        ensure!(self.before != self.after, "replacement has no effect");
+        Ok(self)
+    }
+
     fn parse(raw: Value, registry: &Registry) -> Result<Self> {
         ensure!(raw.is_object(), "expected a case object");
         ensure!(
             raw.get("kind").is_none_or(Value::is_string),
             "expected a case kind string"
         );
-        let mut case: Case = serde_json::from_value(raw)?;
-        case.before = storage::normalize(case.before);
-        case.after = storage::normalize(case.after);
-        ensure!(!case.before.is_empty(), "before must be nonempty");
-        ensure!(case.before != case.after, "replacement has no effect");
+        let mut case = serde_json::from_value::<Case>(raw)?.normalize()?;
         case.expect.sort_unstable();
         for (index, id) in case.expect.iter().enumerate() {
             ensure!(registry.claims.contains_key(id), "unknown claim {id:?}");
@@ -112,9 +129,14 @@ impl Case {
     }
 
     fn edit<'a>(&'a self, text: &'a str) -> Result<Edit<'a>> {
-        let first = text.find(&self.before).context("before is absent")?;
+        let first = text
+            .find(&self.before)
+            .context(EditProblem("before is absent"))?;
         let last = text.rfind(&self.before);
-        ensure!(last == Some(first), "before matches more than once");
+        ensure!(
+            last == Some(first),
+            EditProblem("before matches more than once")
+        );
         let span = edit_span(
             text.len(),
             Some(first),
@@ -123,7 +145,7 @@ impl Case {
             self.after.len(),
             MAX_FILE as usize,
         )
-        .context("edited file over 8 MiB")?;
+        .context(EditProblem("edited file over 8 MiB"))?;
         Ok(Edit {
             prefix: &text[..span.start],
             before: &self.before,
@@ -480,6 +502,16 @@ impl Project {
         );
         let suite: Suite = serde_json::from_value(raw).context("cumulus.tests.json")?;
         let (groups, names) = suite.groups(self, &registry, &graph, sources_only)?;
+        self.evaluate_groups(&registry, &graph, groups, names)
+    }
+
+    fn evaluate_groups(
+        &self,
+        registry: &Registry,
+        graph: &Graph<'_>,
+        groups: Groups,
+        names: BTreeSet<String>,
+    ) -> Result<Vec<CaseResult>> {
         let mut limits = Limits {
             work: Budget::new(2 << 30),
             values: 1_000_000,
@@ -527,7 +559,7 @@ impl Project {
                     CaseKind::Source => {
                         let checks = match &sources {
                             None => sources.insert(graph.baseline(
-                                &registry,
+                                registry,
                                 (repo, path),
                                 text,
                                 &mut limits.work,
@@ -550,9 +582,9 @@ impl Project {
                     CaseKind::Document => {
                         let runner = passages.get_or_insert_with(|| DocumentCases {
                             project: self,
-                            registry: &registry,
+                            registry,
                             documents: &documents,
-                            plan: Passages::new(&registry),
+                            plan: Passages::new(registry),
                             order: None,
                         });
                         let before = match &document {

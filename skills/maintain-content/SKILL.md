@@ -50,6 +50,12 @@ When an ordered JSON list grows, a pointer to each current index misses the appe
 
 ## Test the selector
 
+<!-- watch[cli.probe] -->
+With Cumulus 0.10 or later, run `cumulus probe PATH --before TEXT --after TEXT --json` first. Change one qualifier, price, flag, or caption. Check the expected ID in `affected` and inspect the `document` and `source` lists separately. Try a nearby edit that should stay quiet. Exit 1 means nothing would reopen. On exit 2, fix the path, selector, or ambiguous text before interpreting the result.
+
+<!-- watch[cli.probe] -->
+Try every command, including inline examples and the destination of a redirect. For a command block, try each line. A watch on the first line alone can miss a change to the next command. Put a `watch` marker before the fence if the steps belong together. In a file that serves as both a source and a document, save a separate case for each role. For private passages, pass the edit on standard input with `--stdin`. Keep credentials out of the edit.
+
 With Cumulus 0.6 or later, write two cases in `cumulus.tests.json` for a risky change. Pick a specific edit to the implementation and an adjacent edit that should leave the claim alone. Predict the exact IDs before running `cumulus test --json`. Include claims that rely on other claims. If the test misses a change, trace the call to the code that makes the decision. If an extra ID appears, inspect that claim before narrowing its selector. Keep both cases.
 
 Test the loss of an assertion with Cumulus 0.7 or later. If a source edit must break a rule, put its claim in both `expect` and `expectBroken`. Include dependents in `expect`. Use `"expectBroken":[]` on an edit that should change a value and preserve every rule. Remove the assertion on a temporary copy. Verify that the case fails even when another selector catches the change.

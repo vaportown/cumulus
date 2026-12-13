@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Both v0.9.1 installation paths passed all four edits. Removing the download marker produced a single missed cli.platforms in restrict-download. Restoring it brought the total back to four. The README project test caught a neighboring pointer and a missing assertion. The independent source and document comparisons passed, including the combined manual. All 199 project edits passed.",
-    "fingerprint": "6bdb7394502f6c4883bb1cc1af290adbeaf9a3f5ec6633a75c47f3e26e86d526"
+    "evidence": "Ran 230 saved edits and compared 31 guide and probe edits with separate scans on disk. Both README wording examples matched and deleting the marker missed cli.platforms as expected. A frozen set of 2,914 cases across 14 projects matched the expected roles, including 871 direct-failure lists. The 387 mixed cases also matched separate projections.",
+    "fingerprint": "5cd9849a014124f091b2abf40f7f20a33df78a05e9b329dad72d81e52a19d95a"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -26,8 +26,8 @@
   "cli.discovery": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The uncovered-search test kept a neighboring JSON caption searchable. Across 21 generated dictionaries, 63 reports matched 0.7.0, including 230 candidate matches. The parity run covered 1,585 Unicode case folds and 40 generated projects.",
-    "fingerprint": "2974e3ea303f5fc2c99ddff7664aacd046aec6b9e10c2306730cf2b7929a004b"
+    "evidence": "Compared candidates with signed 0.9.1 on the same checkout. Five results before filtering and three uncovered results matched exactly. The sibling search test kept an unselected caption searchable beside a selected passage.",
+    "fingerprint": "ce8f05ef3fee632ab945aaf7e293ec897c448bb1cd4b69d39be7441407b2cb01"
   },
   "cli.evidence": {
     "assessment": "supported",
@@ -38,8 +38,8 @@
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Vapor history replay found the forge change and ignored a copyright edit and an enum reorder. Checked missing, duplicate, and reversed boundaries and unchanged files under two checkout names. Editing only the CodeCommit sentence reopened the profile review. The source filter alone returned an empty list.",
-    "fingerprint": "fd2f254cf94ac3a7a57c61f7957519792c634f76449f84bf5b2f792bbd3d094c"
+    "evidence": "Replaying Vapor history found the forge change. Copyright and enum order edits stayed quiet. Compared the selector and changes-only reports in three checkouts with the same paths. The two release comparisons reached 5 and 2 reviews. A change to an agent command appeared in the passage scan even when source selections were unchanged.",
+    "fingerprint": "2b8543051ecda3ec9c0ef88b3df7834b24329e322a47fe89573ebdba2f47fb17"
   },
   "cli.json": {
     "assessment": "supported",
@@ -56,8 +56,8 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Compared the release build with signed 0.8.0 on 2,792 source and 8,867 rendered passages. All JSON lines matched byte for byte. All 40 episode records matched, including separate display, speech, and narration pointers for the same scene. The location, expiry, and dependency tests passed. Combining the two JSON flags failed in all three positions.",
-    "fingerprint": "58411e5956e58f822d05f50484709a912a4439dc9c31aba911e0aaca3809c5de"
+    "evidence": "The 45 video chunks matched 0.9.1 byte for byte. Decoded 15 pointers for display, speech, and narration and matched each original string. The two builds also produced the same 2,892 source and 9,225 rendered chunks on a site snapshot. The review, expiry, dependency, and location tests passed.",
+    "fingerprint": "00c7e704be8e51ce3491b0ba2e0392b755ca645913263eac43e5432f43c219e9"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -65,22 +65,34 @@
     "evidence": "The source_names fixtures exercised both Unicode spellings in Git and a case-only rename in a reviewed project. The storage properties compared disk and in-memory paths 1,728 times. In a Browser checkout, 40 source cases passed with HttpServer.swift. Changing both inputs to HTTPServer.swift failed two claims, rejected source tests, and left the historical change list empty.",
     "fingerprint": "edf01b9aa5ed1fde5766aa113c02e663a1012e26af8efd5576f9be53ff879544"
   },
+  "cli.probe": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "Replayed 2,914 edits with flags and JSON on standard input. Both paths matched 2,879 distinct edits on disk and left the 544 fixture files unchanged. The README restriction printed cli.platforms and the heading returned 1. Checked a bound repository, deletion, overlapping anchors, malformed JSON, duplicate keys, and the 8 MiB limit. Removing or copying the quote returned 2 and named its claim without printing the replacement.",
+    "fingerprint": "cd496d58f90f41a15b13ce644e250f6938351bf4e3c3f409724d9b971cadb27d"
+  },
   "cli.references": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Compared 19 repository queries across 16 registries with an independent walk of the dependencies. The reports retained all 1,316 direct citations, including 1,290 without a URL. The repository plan and full results agreed for the two release comparisons. Editing the fragment rule reached this claim. The neighboring source-line proof left it unchanged.",
-    "fingerprint": "8df22a065f76a0a967dbc59c43bc8be6cf714f36f0463116aa73ed4861707135"
+    "evidence": "Compared 19 repository queries with an independent graph walk across 16 registries. All 1,316 direct citations matched, including 1,290 without URLs and two inherited rows. The full and summary reports agreed with the previous binary. The tests cover fragments, alias collisions, absent files, escaped controls, and the distinction between an omitted search and zero locations.",
+    "fingerprint": "5260179d170289046a5e14b6771c327762230cf2a939bfed3ed7eebaa14c77dd"
   },
   "cli.selectors": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Matched 23,040 selector decisions against an independent comparison across local, cli, and cli-public files with shared paths. The selector reports matched the signed 0.9.0 binary. The three report tests covered repeated paths, source order, and current failures. Changing a neighboring review note left the reference proof alone.",
-    "fingerprint": "1ae95dfdb9fea4706b54dec5f9467017937acf8ebf9c109a8c74a71fda93cd25"
+    "evidence": "Checked 23,040 selector decisions across local, cli, and cli-public files using an independent comparison. The signed 0.9.1 reports matched. The selector report tests exercised repeated paths, ordering, and broken current selections.",
+    "fingerprint": "6819f1368f70f89ea6fafc44791ebb079dac92e22ea80568e471916125248a76"
   },
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "Action 8cf92c4 pins Cumulus 0.9.1 at 98a0b97. The signed release attestation identifies tag object 67942b6. All four assets and SHA256SUMS matched. The installed Apple silicon binary matched the release bytes and the action exported the expected commit, tag, and version. Actionlint accepted the README workflow and the shallow checkout test passed. Both the locked Cargo install and the downloaded CLI ran the examples. Offline rejection paths passed.",
     "fingerprint": "dcdbe9e5f9f450aa6a4b265ef7e973ad97a342e8d752077a966693b131950372"
+  },
+  "project.checks": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "Compared the nine contributor commands with CI. Ran the build and test sequence with Rust, including the frozen compatibility check. Changed each command separately in a disposable copy. Every change reopened project.checks. Changing the heading above the guide left all fingerprints intact.",
+    "fingerprint": "810c0df5c7d7b3ecb06237d1c9d87807895327dca92c2a4d549adec97de1d7ba"
   }
 }

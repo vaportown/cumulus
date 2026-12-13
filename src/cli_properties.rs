@@ -45,6 +45,35 @@ proptest! {
     }
 
     #[test]
+    fn probe_text_does_not_change_the_requested_repository_or_output(
+        needle in ".{1,40}",
+        replacement in ".{0,40}",
+        machine in any::<bool>(),
+    ) {
+        let mut args = vec![
+            "cumulus".to_owned(),
+            "probe".into(),
+            "--in=app".into(),
+            format!("--before={needle}"),
+            format!("--after={replacement}"),
+            "guide.md".into(),
+        ];
+        if machine {args.push("--json".into());}
+        let cli = parse_cli(args).unwrap();
+        prop_assert_eq!(cli.json, machine);
+        prop_assert!(cli.repositories.repo.is_empty());
+        if let Command::Probe(args) = cli.command {
+            prop_assert_eq!(args.path, "guide.md");
+            prop_assert_eq!(args.repository.as_deref(), Some("app"));
+            prop_assert!(!args.stdin);
+            prop_assert_eq!(args.before, Some(needle));
+            prop_assert_eq!(args.after, Some(replacement));
+        }else{
+            prop_assert!(false, "expected a probe");
+        }
+    }
+
+    #[test]
     fn each_report_field_stays_on_one_line(value in any::<String>()) {
         let escaped = safe(&value);
         prop_assert!(!escaped.chars().any(char::is_control));
@@ -83,5 +112,19 @@ fn reference_options_obey_the_lookup_and_report_contract() {
             assert_eq!(parse_cli(input).is_ok(), permitted, "{args:?}");
             args.reverse();
         }
+    }
+}
+
+#[test]
+fn a_probe_takes_one_complete_edit() {
+    let flags = ["--before=foo", "--after=", "--stdin"];
+    for mask in 0u8..8 {
+        let selected = flags
+            .into_iter()
+            .enumerate()
+            .filter(|(i, _)| mask & (1 << i) != 0)
+            .map(|(_, flag)| flag);
+        let args = ["cumulus", "probe", "story.md"].into_iter().chain(selected);
+        assert_eq!(parse_cli(args).is_ok(), matches!(mask, 3 | 4), "{mask}");
     }
 }

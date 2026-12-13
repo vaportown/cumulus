@@ -35,7 +35,7 @@ use time::OffsetDateTime;
 pub use batch::{ReviewBatch, review_json};
 pub use chunk::Chunk;
 pub use document::{Anchor, Occurrence};
-pub use exercise::{CaseKind, CaseResult};
+pub use exercise::{CaseKind, CaseResult, Probe};
 pub use history::read_revision;
 pub use policy::{Assessment, Status};
 pub use reference::{
