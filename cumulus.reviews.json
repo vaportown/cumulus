@@ -50,7 +50,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Setup commit 976016d pins release 0.5.0 at 4e003a0. All five downloads matched the signed release and installer manifest. A Cargo install from v0.5.0 and the verified Apple silicon binary returned identical demos. Both Homebrew install jobs passed.",
-    "fingerprint": "3144cac5411d93d42bfcc3829670e55a324221645d44c4a9e8a9e83e3a6e902c"
+    "evidence": "GitHub verified the immutable 0.6.0 tag and all five assets. The regenerated manifest matched the independent downloads. The action installed identical Apple silicon bytes, emitted the release tag, source commit, and version, and passed the demo and nine selector cases. The offline installer suite passed the rejection cases for all three targets.",
+    "fingerprint": "4442de01ba29a08ee298171e771c23cf7a411a6e8241953669650b62c64a5399"
   }
 }

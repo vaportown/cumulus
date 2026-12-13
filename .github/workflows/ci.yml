@@ -71,6 +71,7 @@ jobs:
           test "v$VERSION" = "$TAG"
           test "$(cumulus --version)" = "$VERSION"
           cumulus demo
+          cumulus test
           cumulus check --require-reviews --summary
       - name: Check changed sources with the candidate build
         if: github.event_name == 'pull_request'
