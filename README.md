@@ -92,7 +92,7 @@ Inspect the result before replacing `cumulus.reviews.json`. The shell truncates 
 
 ## Check a pull request
 
-Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a reviewed commit. That commit includes the [manifest](packaging/release-digests.txt) for Cumulus 0.2.0. The release tag identifies the source used to build the binaries.
+Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a reviewed commit. That commit includes the [manifest](packaging/release-digests.txt) for Cumulus 0.3.0. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -107,7 +107,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: vaportown/cumulus@b698067ba6b4e47f7c8be0d29ef7161b4a8dd7c2
+      - uses: vaportown/cumulus@d2958a3aeb61740d8a1495e13345d165a1285c2d
       - name: Check the passages affected by this pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -171,13 +171,13 @@ The narrower selector skipped both unrelated edits. A refactor can remove the ex
 ## Build from source
 
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.2.0
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.3.0
 ```
 
 For a downloaded binary, verify the asset before installing it. Run this example on Apple silicon from the download directory.
 
 ```sh
-gh release verify-asset v0.2.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus
+gh release verify-asset v0.3.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus
 mkdir -p "$HOME/.local/bin"
 install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus"
 ```

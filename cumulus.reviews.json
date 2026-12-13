@@ -8,8 +8,8 @@
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The shallow Git integration and dependency chain tests passed. Reviewing the parent preserved both outstanding dependents. Kani verified the decision and propagation functions. Requiring reviews flagged the four claims without a record.",
-    "fingerprint": "1a6d36136385918cf165a7cab51c68e6d56e9500f450a92099c813dbfb7cf95f"
+    "evidence": "The README integration test used a depth-two merge and detected the removed platform with two occurrences. The chain test kept both dependents pending after the parent was reviewed. The signed CLI required new evidence for the modified workflow.",
+    "fingerprint": "1f78026848e7f648646ec1aaadd6b446f2b1ea1b611c5a2e04c331a4a4dac5a6"
   },
   "cli.impact": {
     "assessment": "supported",
@@ -20,13 +20,13 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The integration tests covered distinct decoded caption and speech strings, plus line and paragraph targets. The list control kept the moved line key and caught a qualifier outside the quote. All 192 generated line cases passed. Kani verified paragraph and line selection through six lines.",
-    "fingerprint": "20d4b847bcb2d78cc9c1e207a88d842ffe2835a258227b19eeaa746e1631dac8"
+    "evidence": "The README row matched the Vapor forge bullet. Copying that target into a list kept the reviewed status after a neighboring edit and reopened review after adding a Linux qualifier. The caption and narration tests select independent strings. Kani covered paragraph and line selection through six lines.",
+    "fingerprint": "79d88d011f290fb93cc9997b1b9782666d3593aa31c97631293162eab4f9345d"
   },
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The verified v0.3.0 release resolves to b5d42be. The manifest matches all five attested asset digests. Running the action in a temporary Apple silicon runner produced the attested executable and the expected commit, tag, and version. It passed the demo and both Vapor and Trail checks. The installer rejected altered downloads. The README workflow pins the prior signed release.",
-    "fingerprint": "f92452c73a1bd07c75c5540798567531e7d7043932d5caf57a2621771f985dc7"
+    "evidence": "The README action at d2958a3 pins the signed v0.3.0 release built from b5d42be. All five local downloads matched that manifest. The Apple silicon binary passed its demo. The setup tests accepted three targets and rejected altered downloads.",
+    "fingerprint": "e33e9698262bf6f03f204c7613bc6a578ed6f5ca8f7e8cea09f1e8356a104072"
   }
 }

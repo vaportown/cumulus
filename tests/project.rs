@@ -671,6 +671,34 @@ fn quoted_row(
 }
 
 #[test]
+fn copy_the_readme_row_into_a_list() {
+    let guide = include_str!("../README.md");
+    let target: Value = guide
+        .split("```json\n")
+        .skip(1)
+        .map(|rest| serde_json::from_str::<Value>(rest.split_once("```").unwrap().0).unwrap())
+        .find(|target| target.get("context").is_some())
+        .unwrap();
+    let quote = target["quote"].as_str().unwrap();
+    let row = "- **Shepherds pull requests across 10 Git forge families.**";
+    let watch = |doc: &str, reviews: &str| quoted_row(quote, doc, target.clone(), reviews).unwrap();
+    let first = watch(&format!("- Rotation\n{row}"), "{}");
+    let reviews = serde_json::to_string(
+        &first
+            .record("row", Assessment::Supported, "Counted the families.")
+            .unwrap(),
+    )
+    .unwrap();
+    let unrelated = watch(&format!("- Pause rotation\n{row}"), &reviews);
+    let chunks = unrelated.chunks(None).unwrap();
+    assert_eq!(chunks.len(), 1);
+    assert_eq!(chunks[0].text, row);
+    assert_eq!(chunks[0].status, Status::Ok);
+    let qualified = watch(&format!("- Pause rotation\n{row} On Linux only."), &reviews);
+    assert_eq!(qualified.chunks(None).unwrap()[0].status, Status::Review);
+}
+
+#[test]
 fn line_context_ignores_other_bullets_but_keeps_the_entire_qualifier() {
     let quote = "10 forge families";
     let old = "- Account rotation\r\n- Supports 10 forge families on macOS.\r\n- Privacy";
