@@ -68,7 +68,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The installer manifest pins the verified 0.6.1 release at d29ee20. Its Apple silicon binary passed all 22 source tests. The offline installer cases covered three targets and rejected altered releases. The README action uses 7baa4ac for the two source cases on 0.6.0 and calls out the newer requirement for document cases.",
-    "fingerprint": "36139aa64640ef08b1c6c59df807557d5d11e6a113b3c55cea2e79b382e1a39e"
+    "evidence": "Verified the immutable 0.7.0 release at 0e9e938, annotated tag 8adf24e, and all five asset digests against the signed release. The setup script installed the same Apple silicon bytes and returned the version, tag, and source commit. The binary ran the demo and 28 cases. The offline fixtures verified three targets and rejected altered releases. The README example pins 7baa4ac for two source cases and notes the newer version needed for passage edits.",
+    "fingerprint": "d09f83b6ea42a179fc2f351c5379cee643560ec125e7e57faff82741eedf6e8c"
   }
 }
