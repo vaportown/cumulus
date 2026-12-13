@@ -578,6 +578,22 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     }
     assert!(workflow.contains("fetch-depth: 2"));
     assert!(workflow.contains("run: cumulus check --since \"$BASE\" --summary"));
+    assert!(workflow.contains("run: cumulus test"));
+    let tagged = guide
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix(
+                "cargo install --locked --git https://github.com/vaportown/cumulus --tag v",
+            )
+        })
+        .unwrap();
+    assert!(guide.contains(&format!("for Cumulus {tagged}.")));
+    assert!(guide.contains(&format!(
+        "gh release download v{tagged} --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&"
+    )));
+    assert!(guide.contains(&format!(
+        "gh release verify-asset v{tagged} cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&"
+    )));
 
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
@@ -587,6 +603,7 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     fs::write(root.join("install.md"), markdown[1]).unwrap();
     fs::write(root.join("platforms.json"), examples[0]).unwrap();
     fs::write(root.join("cumulus.json"), examples[1]).unwrap();
+    fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
     git(root, &["init", "-q", "-b", "main"]);
     git(root, &["add", "."]);
     git(root, &["commit", "-qm", "Sample release"]);
@@ -606,7 +623,6 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         );
         String::from_utf8(output.stdout).unwrap()
     };
-    fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
     assert_eq!(cli(root, &["test"], 0).trim(), "2 of 2 cases passed");
     let mut registry: Value = serde_json::from_str(examples[1]).unwrap();
     let source = &mut registry["claims"]["cli.platforms"]["sources"][0];
@@ -651,6 +667,9 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         ],
     );
     assert!(dir.join(".git/shallow").is_file());
+    // The release changed. The old examples must ask for an updated edit.
+    assert!(dir.join("cumulus.tests.json").is_file());
+    cli(dir, &["test"], 2);
     let summary = cli(dir, &["check", "--since", "HEAD^1", "--summary"], 1);
     assert!(summary.contains("cli.platforms") && summary.contains("occurrences=2"));
     assert!(!summary.contains("Download the Linux build."));

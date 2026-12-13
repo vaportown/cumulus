@@ -8,8 +8,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README replay caught a missing pointer and a pointer to the wrong field. Independent snapshots matched the edit runner on 192 generated graphs. Six CLI tests covered alias isolation, ambiguity, partial results, failed selectors, and invalid input. The 90 website cases included ten quiet controls. Kani passed the span proof and the four-claim reachability proof.",
-    "fingerprint": "6dd5b23c0d3169a5205ccc592f20bd534393e8d15ee4b8bd4e1f8982f07abeff"
+    "evidence": "The two copied README cases passed with the original project. Removing the pointer gave a false alarm. Selecting color missed the Linux change. The shallow checkout of a changed release rejected the stale edits with status 2. The property test compared independent snapshots on 192 generated graphs.",
+    "fingerprint": "25700080685c246ce3b2f8761f586bda485c67f77f035d6872be70911d76b3a6"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -26,14 +26,14 @@
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "In the Git comparison, an approved ancestor left its unreviewed dependents pending. The strict command rejected absent reviews and kept its failure code on a closed pipe. The suite exercises selector coverage independently from approval and expiry.",
-    "fingerprint": "301a1a1531e421c5701f17b1f740137caeec64e226f49205882c740ef75ff7c4"
+    "evidence": "The base comparison reported the changed source without requiring evidence on unrelated rows. The strict command rejected absent reviews. A supported ancestor left its unreviewed dependents pending. The setup action runs the independent source cases after checking evidence.",
+    "fingerprint": "b1616fe2d96a7cd34ebef82054c324eb0819a4dbd074b92ace578cf341cd38c1"
   },
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Vapor history replay stayed quiet on the copyright and order controls and caught added forge support. The generated snapshot comparisons and selected changes test retained broken pointers and depended only on reachable changes. The 0.7.24 to 0.7.25 site comparison reached twelve claims, including dispatch and landing.",
-    "fingerprint": "135bd697dc89e3cc4d0b1d81554db3acc406027f9b9b9815722b39d245df4242"
+    "evidence": "The shallow pull request fixture returned the same two affected passages as the working tree. The Vapor replay caught forge support and skipped copyright and order controls. The selected changes tests cover broken pointers and transitive impacts.",
+    "fingerprint": "8aa376ea84d6296c91454dca73fde34c8c3c57a16441bab6b1aa240e5506f3ed"
   },
   "cli.literals": {
     "assessment": "supported",
@@ -50,7 +50,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "GitHub verified the immutable 0.6.0 tag and all five assets. The regenerated manifest matched the independent downloads. The action installed identical Apple silicon bytes, emitted the release tag, source commit, and version, and passed the demo and nine selector cases. The offline installer suite passed the rejection cases for all three targets.",
-    "fingerprint": "4442de01ba29a08ee298171e771c23cf7a411a6e8241953669650b62c64a5399"
+    "evidence": "Installed 0.6.0 with the locked Cargo command and the verified Apple silicon download into separate temporary prefixes. Both ran the demo and nine source cases. Commit 7baa4ac7 installed an identical binary and reported tag v0.6.0 and source 9a8c2ee0. The workflow test compared the three release tags.",
+    "fingerprint": "d4ae861ed8c12106eebe1a7afd5a9bf0e86675b4f8c4292b4fab44bb01d1b5e2"
   }
 }
