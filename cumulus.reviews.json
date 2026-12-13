@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Replayed 244 cases. The README examples detected the removed install marker and passed again after recovery. On a 2,099-phrase site registry, one 1,431-case replay agreed with eight runs of signed 0.10.0 by ID, including the same unrelated navigation hit. The narrower watch passed all 1,431. Compared 50 edits on disk with probes, including source and document controls. The grouped range, broken assertion, JSON, and reversed ordering tests passed.",
-    "fingerprint": "da9526833d603402b9da73842dcb73d823fd8d230bf5ef8302fe2b049b34f3c0"
+    "evidence": "Both v0.10.1 installation paths passed all four edits. Removing the download marker produced a single missed cli.platforms in restrict-download. Restoring it brought the total back to four. The README project test caught a neighboring pointer and a missing assertion. The independent source and document comparisons passed, including the combined manual. All 244 project edits passed.",
+    "fingerprint": "ca122a7e2743300ca347e2384465d093136dff49bc5fa42b2db3b39ba9c7a291"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -68,8 +68,8 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Ran 2,914 saved edits through both flags and standard input against their expected reports across 14 registries. Compared 50 probes with changed fingerprints on disk and ran both install commands on a copy. The malformed input, bound checkout, mixed-role, removal, duplicate key, and quiet-control tests passed.",
-    "fingerprint": "22813eb3270cfb29704f36a3b88fe465a9d6e11193e88ae48b27cbeae52cc6c4"
+    "evidence": "At 3c78e85, both the downloaded binary and Cargo install reported cli.platforms for the restriction with flags and stdin. The heading returned 1. The file bytes stayed unchanged. Probe tests cover both roles, dependencies, bound sources, broken selectors, ambiguous edits, invalid JSON, and private input.",
+    "fingerprint": "4b68c692882c84a61f54688a3b37ed92368c457aa289881a12871d61578b2304"
   },
   "cli.references": {
     "assessment": "supported",
@@ -86,8 +86,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The signed GitHub release attestation identifies tag object 5d151ad for v0.10.1 at 3c78e85. All four executables and SHA256SUMS matched the signed digests. The action returned the commit, tag, and version. The installed Mac binary matched the release byte for byte. Both README probes left the files unchanged. All four cases passed. Removing the download marker failed only restrict-download. The offline setup rejection suite passed. The README uses 0.10.0 until the action has a commit for this release.",
-    "fingerprint": "ad68ccdcc167fbde8e6de64accc5415f78a60b3801857013c2a78f44665ae0b1"
+    "evidence": "Action 40122fe pins Cumulus 0.10.1 at 3c78e85. The signed release attestation identifies tag object 5d151ad. All four assets and SHA256SUMS matched. The installed Apple silicon binary matched the release bytes and the action exported the expected commit, tag, and version. Actionlint accepted the README workflow and the shallow checkout test passed. Both the locked Cargo install and the downloaded CLI ran the examples. Both probes left the file intact. The restriction reopened cli.platforms and the heading stayed quiet. Offline rejection paths passed.",
+    "fingerprint": "51c9ae38198e0d0777758af121d92472db94b2b34a2806f111b417caf19737cf"
   },
   "project.checks": {
     "assessment": "supported",
