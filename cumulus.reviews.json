@@ -8,8 +8,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The four README cases and 99 project cases passed. For 405 frozen site edits, 405 wrong expectations, and 192 further mutations, the complete report matched the signed 0.7.0 results assembled from smaller runs. Three extra hits were present in both reports. Updating the expectations gave 405 passes.",
-    "fingerprint": "b711468a97491c4a2eea93bc0bc916495c71ce22d02a60f894140c4ca9da00f7"
+    "evidence": "Replayed the four README cases with the signed macOS 0.7.1 binary. Removing the marker in install.md gave three passes and one missed cli.platforms in restrict-download. The project test confirmed the source and wording edits, controls, and detached working tree. The full 99-case project and differential suite passed on the release commit.",
+    "fingerprint": "34fc53087d95c1ce87ce660f87c0f6a2345578ed992bea43fc41791103018875"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -68,7 +68,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Verified v0.7.1 tag object 7ad97a9 and commit fd90a0a on GitHub. All four binaries matched signed SHA256SUMS. The setup script installed the same arm64 macOS bytes in a temporary runner and passed 99 cases and demo. Fixture tests rejected invalid releases and downloads.",
-    "fingerprint": "e7d13aee034c8d07b924fe7bab2d046e03af50ae0b394998a52076feb79c4877"
+    "evidence": "The README workflow pins action 1326825 with the verified 0.7.1 manifest for fd90a0a. The installed macOS binary matches the signed asset, ran all four edits, and detected the missing marker. The release, Cargo, and verification commands name v0.7.1. Actionlint and the shallow checkout test passed.",
+    "fingerprint": "4f4a22473facce7127590cad507b2af9a4c43b91da8cf95783c68e3434dc2221"
   }
 }
