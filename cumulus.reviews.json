@@ -8,8 +8,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Replayed the four README cases with the signed macOS 0.7.1 binary. Removing the marker in install.md gave three passes and one missed cli.platforms in restrict-download. The project test confirmed the source and wording edits, controls, and detached working tree. The full 99-case project and differential suite passed on the release commit.",
-    "fingerprint": "34fc53087d95c1ce87ce660f87c0f6a2345578ed992bea43fc41791103018875"
+    "evidence": "Ran the four README cases with the signed Apple silicon binary from v0.8.0. Removing the install.md marker produced three passes and one missed cli.platforms in restrict-download. Restoring the marker and adding the URL preserved all four matches. All 123 project cases passed.",
+    "fingerprint": "fb868242ae045c5ba8ec697c168daab6968cd2efa9ccf8f0e126c28ea4df04e9"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -62,8 +62,8 @@
   "cli.references": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Read RFC 3986 section 3.5 and verified separation at the first literal #. Kani checked the key for all inputs through 12 bytes. Compared individual lookups and filtered graph exports with independent walks on 84 URL spellings across 81 resources in the source and published guides. All 406 reports matched. The README example, missing checkout, shared paths, fragment, query, scene, and no-match controls passed. The code reads the local registry and documents and has no network call or verdict.",
-    "fingerprint": "23ccca1c58d607ed743c3b6f6169bd39ab4e12893c472a5b44cc354e34345a5d"
+    "evidence": "The signed CLI reported cli.platforms and two occurrences for the sample URL. The full result included both guide paths. The fragment matched exactly and the bare URL missed with --exact. Compared 406 filtered graph reports on 84 URL spellings in source and published guides with independent traversals. The 13 Kani proofs include the fragment rule through 12 bytes. No provider access or verdict was needed.",
+    "fingerprint": "3a93442327227690ce10b5cddfc771c9c399fa0e6b888fa77f0ac570171166e0"
   },
   "cli.selectors": {
     "assessment": "supported",
@@ -74,7 +74,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The setup manifest resolves annotated tag 1a30691 to commit 4f82099. The signed attestation, four CLI binaries, and checksum file agreed. The installer produced the same Apple silicon bytes and reported v0.8.0, 0.8.0, and the full commit. The offline demo and 123 cases passed. The README examples pin the prior release until the action has a commit.",
-    "fingerprint": "89c7126302c6f432c33194ba8ad403557af9194cd361f8119959ed5c9b38f91f"
+    "evidence": "The README pins action 1449786, with the signed manifest for Cumulus v0.8.0 at 4f82099. Installed Apple silicon bytes matched the release. The action exported the tag, commit, and version. Actionlint accepted the extracted workflow. The GitHub asset checks, locked Cargo installation from the tag in a temporary prefix, demo, and 123 project cases passed.",
+    "fingerprint": "dd01157bd7747ff4b770f22cd23bae510397b11e44a7b8508e399f5a8b220d1d"
   }
 }
