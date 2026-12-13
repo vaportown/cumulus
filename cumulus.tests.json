@@ -3,8 +3,8 @@
   "cases": {
     "literals.ownership": {
       "path": "src/literal.rs",
-      "before": "&& !self.seen[id]",
-      "after": "&& self.seen[id]",
+      "before": "if !self.seen[id] {",
+      "after": "if self.seen[id] {",
       "expect": [
         "cli.cases",
         "cli.discovery",

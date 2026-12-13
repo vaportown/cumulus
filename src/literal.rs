@@ -33,7 +33,7 @@ fn key_width<'a>(words: impl Iterator<Item = &'a [u8]>) -> usize {
 
 struct Index<'a> {
     matcher: AhoCorasick,
-    lengths: Vec<Vec<usize>>,
+    lengths: Option<Vec<Vec<usize>>>,
     phrases: IndexMap<&'a [u8], Vec<usize>>,
     seen: Vec<bool>,
     touched: Vec<usize>,
@@ -47,23 +47,29 @@ impl<'a> Index<'a> {
         }
         let count = words.len();
         let width = key_width(words.keys().copied());
-        let mut buckets = IndexMap::<&[u8], IndexSet<usize>>::new();
-        for &word in words.keys() {
-            buckets
-                .entry(search_key(word, width))
-                .or_default()
-                .insert(word.len());
-        }
-        let matcher = AhoCorasick::builder()
-            .kind(Some(AhoCorasickKind::ContiguousNFA))
-            .build(buckets.keys())
-            .ok()?;
-        Some(Self {
-            matcher,
-            lengths: buckets
+        let mut builder = AhoCorasick::builder();
+        builder.kind(Some(AhoCorasickKind::ContiguousNFA));
+        let (matcher, lengths) = if width == MAX_BYTES {
+            // Each match identifies the complete phrase by insertion order.
+            (builder.build(words.keys()).ok()?, None)
+        } else {
+            let mut buckets = IndexMap::<&[u8], IndexSet<usize>>::new();
+            for &word in words.keys() {
+                buckets
+                    .entry(search_key(word, width))
+                    .or_default()
+                    .insert(word.len());
+            }
+            let matcher = builder.build(buckets.keys()).ok()?;
+            let lengths = buckets
                 .into_values()
                 .map(|set| set.into_iter().collect())
-                .collect(),
+                .collect();
+            (matcher, Some(lengths))
+        };
+        Some(Self {
+            matcher,
+            lengths,
             phrases: words,
             seen: vec![false; count],
             touched: Vec::new(),
@@ -79,31 +85,39 @@ impl<'a> Index<'a> {
         for id in self.touched.drain(..) {
             self.seen[id] = false;
         }
-        let mut visits = self.seen.len();
-        for m in self.matcher.find_overlapping_iter(line) {
-            for &length in &self.lengths[m.pattern().as_usize()] {
-                work.charge(1, "overlapping matches")?;
-                if visits == 0 {
-                    // Repeated endings can produce many candidates. Complete
-                    // every unresolved group directly, including this one.
-                    return Ok(0);
+        let mut mark = |id: usize, work: &mut Budget| -> Result<()> {
+            if !self.seen[id] {
+                // Charge the flag write and its eventual reset only on a hit.
+                let owners = &self.phrases[id];
+                work.charge(owners.len() + 2, "literal owners and flags")?;
+                for &owner in owners {
+                    hits[owner] = true;
                 }
-                visits -= 1;
+                self.seen[id] = true;
+                self.touched.push(id);
+            }
+            Ok(())
+        };
+        for (i, m) in self.matcher.find_overlapping_iter(line).enumerate() {
+            work.charge(1, "overlapping matches")?;
+            if i == self.phrases.len() {
+                // Charge each candidate length, but count a repeated ending
+                // only once toward the cutoff for switching to direct scans.
+                return Ok(0);
+            }
+            let pattern = m.pattern().as_usize();
+            let Some(lengths) = &self.lengths else {
+                mark(pattern, work)?;
+                continue;
+            };
+            for &length in &lengths[pattern] {
+                work.charge(1, "literal length")?;
                 let Some(word) = phrase_at(line, m.end(), length) else {
                     continue;
                 };
                 work.charge(word.len(), "literal lookup")?;
-                if let Some((id, _, owners)) = self.phrases.get_full(word)
-                    && !self.seen[id]
-                {
-                    // Pay for setting and clearing the flag on a hit. Most
-                    // lines in a guide contain none of the indexed words.
-                    work.charge(owners.len() + 2, "literal owners and flags")?;
-                    for &owner in owners {
-                        hits[owner] = true;
-                    }
-                    self.seen[id] = true;
-                    self.touched.push(id);
+                if let Some(id) = self.phrases.get_index_of(word) {
+                    mark(id, work)?;
                 }
             }
         }
@@ -218,10 +232,10 @@ mod tests {
                 .collect(),
         ];
         // Two groups and 13 bytes plus terminator. On a repeated
-        // prefix we stop after nine matches, look up eight bytes, visit one
+        // prefix we stop after nine matches, visit one
         // owner and eight terms, and check only "tail" for its group.
         let quiet = 4 + 14;
-        let noisy = quiet + 9 + 8 + 1 + 2 + 8 + 14;
+        let noisy = quiet + 9 + 1 + 2 + 8 + 14;
         for (line, allowance, expected) in [
             (".............", quiet, vec![]),
             ("aaaaaaaaatail", noisy, vec![0, 1]),
@@ -348,6 +362,27 @@ mod tests {
             let line = format!("{} {}", groups[7][0], groups[count - 1][0]);
             assert_eq!(check(&groups, &line, 4096).unwrap(), [7, count - 1]);
         }
+    }
+
+    #[test]
+    fn one_ending_can_have_many_possible_lengths() {
+        let words: Vec<_> = (0..900)
+            .map(|i| format!("{i:03}{}/reference.html#run", "a".repeat(i % 32)))
+            .collect();
+        let line = " [a](other/reference.html#run)".repeat(30);
+        let group = [words];
+        assert!(check(&group, &line, 64 << 10).unwrap().is_empty());
+        let last = format!("{} {}", line, group[0][899]);
+        assert_eq!(check(&group, &last, 64 << 10).unwrap(), [0]);
+        assert!(check(&group, &line, 1024).is_err());
+    }
+
+    #[test]
+    fn a_full_match_does_not_rehash_the_same_long_word() {
+        let mut words = vec!["a".repeat(8192)];
+        words.extend((0..1800).map(|i| format!("key:{i:04}")));
+        let groups = [words];
+        assert_eq!(check(&groups, &"a".repeat(10100), 32 << 10).unwrap(), [0]);
     }
 
     proptest! {
