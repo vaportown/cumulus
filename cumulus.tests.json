@@ -1,10 +1,10 @@
 {
   "version": 1,
   "cases": {
-    "literals.prefix": {
+    "literals.ownership": {
       "path": "src/literal.rs",
-      "before": "if line[..m.start()].ends_with(phrase.prefix) {",
-      "after": "if true {",
+      "before": "&& !self.seen[id]",
+      "after": "&& self.seen[id]",
       "expect": [
         "cli.cases",
         "cli.discovery",
@@ -15,8 +15,8 @@
     },
     "literals.split": {
       "path": "src/policy.rs",
-      "before": "word.split_at(word.len().saturating_sub(key_bytes))",
-      "after": "word.split_at(0)",
+      "before": "line.get(end.checked_sub(length)?..end)",
+      "after": "line.get(0..end)",
       "expect": [
         "cli.cases",
         "cli.discovery",

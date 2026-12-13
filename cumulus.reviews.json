@@ -9,7 +9,7 @@
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The four README cases and 99 project cases passed. For 405 frozen site edits, 405 wrong expectations, and 192 further mutations, the complete report matched the signed 0.7.0 results assembled from smaller runs. Three extra hits were present in both reports. Updating the expectations gave 405 passes.",
-    "fingerprint": "727ed26fd7ab5040c5568601c3e1139c7e460f2ad2181fa6a21a0d1c652761ab"
+    "fingerprint": "07ff0aad9c5b77f3c3defb61d05946f4269b946ef4774a46cdeff4c25c4978be"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -21,7 +21,7 @@
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The uncovered-search test kept a neighboring JSON caption searchable. Across 21 generated dictionaries, 63 reports matched 0.7.0, including 230 candidate matches. The parity run covered 1,585 Unicode case folds and 40 generated projects.",
-    "fingerprint": "2b71c77edff6594c4c6ce437af04fa60a5ae406e4667226a51a31469b9ff4a9c"
+    "fingerprint": "87e692528eb6bbfe3835600e58ae31114d7b25f3717a2875d1c6a8a8ac4f2dea"
   },
   "cli.evidence": {
     "assessment": "supported",
@@ -44,14 +44,14 @@
   "cli.literals": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The bounded split-key and partial-search proofs passed. Two generated matcher tests compared hits with substring searches. A 1,500-URL fixture kept distinct owners, a Unicode split matched only whole phrases, and the shared-ending control stayed within its allowance. The frozen suite used 687,160,898 work units out of 2,147,483,648.",
-    "fingerprint": "c38584996f96c699612ef0425d81a50b6961b006484b782327770f4fcc8aa1a7"
+    "evidence": "The bounded split-key and partial-search proofs passed. Two generated matcher tests compared hits with substring searches. A 1,500-URL fixture kept distinct owners, a Unicode split matched only whole phrases, and the shared-ending control stayed within its allowance. The frozen suite used 687,625,287 work units out of 2,147,483,648. At 1,171 URLs with one shared ending, 1,900 lines of unrelated links matched the released scan byte for byte.",
+    "fingerprint": "d9b649769d44335edfa5c77ecf571eb58f2461b5d487733acc94a8e0838ce5e3"
   },
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The CLI suite checked chunks, their order, and context. The document tests covered folded literals, edits, JSON roots, shared lines, and adjacent paragraphs. The independent dictionary comparison retained 1,035 watches across 21 fixtures.",
-    "fingerprint": "66b1b702e62639c7b6bd4ac59f0656a2a9ca98bdc925b42915e8f0b973f03fc3"
+    "evidence": "Exported chunks with 0.7.0 and 0.7.1. All 7,522 published passages, 2,375 source passages, and 150 guide passages agreed byte for byte. The independent dictionary comparison retained 1,035 watches across 21 fixtures.",
+    "fingerprint": "ff2c0651b653800bb7c045d430e0be428ef2052aa168953901a74efa9f6d0a5f"
   },
   "cli.paths": {
     "assessment": "supported",

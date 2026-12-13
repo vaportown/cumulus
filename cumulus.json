@@ -69,7 +69,7 @@
         {"path":"src/exercise.rs"},
         {"path":"src/document.rs"},
         {"path": "src/literal.rs", "range": {"start": "use crate::{", "end": "#[cfg(test)]"}},
-        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn search_parts(word: &[u8], key_bytes: usize) -> (&[u8], &[u8]) {", "end": "word.split_at(word.len().saturating_sub(key_bytes))"}},
+        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn search_key(word: &[u8], key_bytes: usize) -> &[u8] {", "end": "line.get(end.checked_sub(length)?..end)"}},
         {"path":"src/source.rs","range":{"start":"impl File {","end":"pub(crate) struct Base<'a> {"}},
         {"path":"src/policy.rs","range":{"start":"pub(crate) struct WatchOrder {","end":"pub(crate) fn valid_id(id: &[u8]) -> bool {"}},
         {"path":"src/main.rs","range":{"start":"if matches!(cli.command, Test) {","end":"if matches!(cli.command, RecordBatch) {"}}
@@ -153,7 +153,7 @@
       "review": "Compare common, overlapping, and repeated terms with a direct scan. Check the same copies with a phrase outside the index. Verify that exhausting the work limit returns an error without a report.",
       "sources": [
         {"path": "src/literal.rs", "range": {"start": "use crate::{", "end": "#[cfg(test)]"}},
-        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn search_parts(word: &[u8], key_bytes: usize) -> (&[u8], &[u8]) {", "end": "word.split_at(word.len().saturating_sub(key_bytes))"}},
+        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn search_key(word: &[u8], key_bytes: usize) -> &[u8] {", "end": "line.get(end.checked_sub(length)?..end)"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn finish_matches<T: Copy, E>(", "end": "hits[id] = matches(term)?;"}},
         {"path": "src/document.rs", "range": {"start": "pub fn new(registry: &'a Registry) -> Self {", "end": "watches: Literals::new(phrases.into_iter()),"}},
         {"path": "src/document.rs", "range": {"start": "fn mentions(", "end": "pub fn projection("}}
@@ -174,7 +174,7 @@
         {"path": "src/main.rs", "range": {"start": "let hits = if let Find { text } = &cli.command {", "end": "analysis.candidates()?"}},
         {"path": "src/search.rs"},
         {"path": "src/literal.rs", "range": {"start": "use crate::{", "end": "#[cfg(test)]"}},
-        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn search_parts(word: &[u8], key_bytes: usize) -> (&[u8], &[u8]) {", "end": "word.split_at(word.len().saturating_sub(key_bytes))"}},
+        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn search_key(word: &[u8], key_bytes: usize) -> &[u8] {", "end": "line.get(end.checked_sub(length)?..end)"}},
         {"path": "src/main.rs", "line": "analysis.uncovered_candidates()?"},
         {"path": "src/document.rs", "range": {"start": "pub fn context(&self, target: &Occurrence) -> (Range<usize>, &str) {", "end": "(span.clone(), self.slice(span))"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn passage_span(", "end": "start..end"}},
@@ -214,7 +214,7 @@
         {"path": "src/chunk.rs"},
         {"path": "src/document.rs"},
         {"path": "src/literal.rs", "range": {"start": "use crate::{", "end": "#[cfg(test)]"}},
-        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn search_parts(word: &[u8], key_bytes: usize) -> (&[u8], &[u8]) {", "end": "word.split_at(word.len().saturating_sub(key_bytes))"}},
+        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn search_key(word: &[u8], key_bytes: usize) -> &[u8] {", "end": "line.get(end.checked_sub(length)?..end)"}},
         {"path": "src/registry.rs"},
         {"path": "src/policy.rs"},
         {"path": "src/main.rs", "range": {"start": "Chunks { id, .. } => {", "end": "Find { .. } | Candidates { .. } => {"}},

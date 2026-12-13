@@ -1,12 +1,12 @@
 //! Literal watches and folded candidate terms share a per-line matcher.
 //! Keep registry order even when several terms or claims overlap.
 use crate::{
-    policy::{finish_matches, search_parts},
+    policy::{finish_matches, phrase_at, search_key},
     storage::Budget,
 };
 use aho_corasick::{AhoCorasick, AhoCorasickKind};
 use anyhow::Result;
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use std::collections::HashSet;
 
 const MAX_TERMS: usize = 2048;
@@ -18,7 +18,7 @@ const MAX_BYTES: usize = 32 * 1024;
 const MAX_LENGTHS: usize = 64;
 const SHORT_KEY: usize = MAX_BYTES / MAX_TERMS;
 
-fn key_width<'a>(words: impl Iterator<Item = &'a str>) -> usize {
+fn key_width<'a>(words: impl Iterator<Item = &'a [u8]>) -> usize {
     let mut bytes = 0;
     let mut lengths = HashSet::new();
     for word in words {
@@ -31,34 +31,28 @@ fn key_width<'a>(words: impl Iterator<Item = &'a str>) -> usize {
     MAX_BYTES
 }
 
-struct Phrase<'a> {
-    prefix: &'a [u8],
-    owners: Vec<usize>,
-    id: usize,
-}
-
 struct Index<'a> {
     matcher: AhoCorasick,
-    buckets: Vec<Vec<Phrase<'a>>>,
+    lengths: Vec<Vec<usize>>,
+    phrases: IndexMap<&'a [u8], Vec<usize>>,
     seen: Vec<bool>,
     touched: Vec<usize>,
     tail_start: usize,
 }
 
 impl<'a> Index<'a> {
-    fn build(words: IndexMap<&'a str, Vec<usize>>, tail_start: usize) -> Option<Self> {
+    fn build(words: IndexMap<&'a [u8], Vec<usize>>, tail_start: usize) -> Option<Self> {
         if words.len() < 8 {
             return None;
         }
         let count = words.len();
         let width = key_width(words.keys().copied());
-        let mut buckets = IndexMap::<&[u8], Vec<Phrase>>::new();
-        for (id, (word, owners)) in words.into_iter().enumerate() {
-            let (prefix, key) = search_parts(word.as_bytes(), width);
+        let mut buckets = IndexMap::<&[u8], IndexSet<usize>>::new();
+        for &word in words.keys() {
             buckets
-                .entry(key)
+                .entry(search_key(word, width))
                 .or_default()
-                .push(Phrase { prefix, owners, id });
+                .insert(word.len());
         }
         let matcher = AhoCorasick::builder()
             .kind(Some(AhoCorasickKind::ContiguousNFA))
@@ -66,15 +60,20 @@ impl<'a> Index<'a> {
             .ok()?;
         Some(Self {
             matcher,
-            buckets: buckets.into_values().collect(),
+            lengths: buckets
+                .into_values()
+                .map(|set| set.into_iter().collect())
+                .collect(),
+            phrases: words,
             seen: vec![false; count],
             touched: Vec::new(),
             tail_start,
         })
     }
 
-    // Return the first term needing a direct search. A key only proposes
-    // a match. The bytes immediately before it must complete the phrase.
+    // Check each length once per candidate position, even if thousands
+    // of URLs share an ending. Only a full phrase can resolve a group.
+    // Return the first term needing a direct search.
     fn search(&mut self, line: &[u8], hits: &mut [bool], work: &mut Budget) -> Result<usize> {
         work.charge(line.len() + 1, "indexed search")?;
         for id in self.touched.drain(..) {
@@ -82,7 +81,7 @@ impl<'a> Index<'a> {
         }
         let mut visits = self.seen.len();
         for m in self.matcher.find_overlapping_iter(line) {
-            for phrase in &self.buckets[m.pattern().as_usize()] {
+            for &length in &self.lengths[m.pattern().as_usize()] {
                 work.charge(1, "overlapping matches")?;
                 if visits == 0 {
                     // Repeated endings can produce many candidates. Complete
@@ -90,19 +89,21 @@ impl<'a> Index<'a> {
                     return Ok(0);
                 }
                 visits -= 1;
-                if self.seen[phrase.id] || m.start() < phrase.prefix.len() {
+                let Some(word) = phrase_at(line, m.end(), length) else {
                     continue;
-                }
-                work.charge(phrase.prefix.len(), "literal prefix")?;
-                if line[..m.start()].ends_with(phrase.prefix) {
+                };
+                work.charge(word.len(), "literal lookup")?;
+                if let Some((id, _, owners)) = self.phrases.get_full(word)
+                    && !self.seen[id]
+                {
                     // Pay for setting and clearing the flag on a hit. Most
                     // lines in a guide contain none of the indexed words.
-                    work.charge(phrase.owners.len() + 2, "literal owners and flags")?;
-                    for &id in &phrase.owners {
-                        hits[id] = true;
+                    work.charge(owners.len() + 2, "literal owners and flags")?;
+                    for &owner in owners {
+                        hits[owner] = true;
                     }
-                    self.seen[phrase.id] = true;
-                    self.touched.push(phrase.id);
+                    self.seen[id] = true;
+                    self.touched.push(id);
                 }
             }
         }
@@ -118,7 +119,7 @@ pub(crate) struct Literals<'a> {
 
 impl<'a> Literals<'a> {
     pub fn new(groups: impl Iterator<Item = &'a [String]>) -> Self {
-        let mut indexed = IndexMap::<&str, Vec<usize>>::new();
+        let mut indexed = IndexMap::<&[u8], Vec<usize>>::new();
         let mut terms = Vec::new();
         let mut tail = Vec::new();
         let mut hits = Vec::new();
@@ -128,12 +129,12 @@ impl<'a> Literals<'a> {
                 let word = word.as_str();
                 if word.is_empty()
                     || word.len() > MAX_BYTES
-                    || (indexed.len() == MAX_TERMS && !indexed.contains_key(word))
+                    || (indexed.len() == MAX_TERMS && !indexed.contains_key(word.as_bytes()))
                 {
                     tail.push((group, word));
                     continue;
                 }
-                let owners = indexed.entry(word).or_default();
+                let owners = indexed.entry(word.as_bytes()).or_default();
                 if owners.last() != Some(&group) {
                     owners.push(group);
                     terms.push((group, word));
@@ -217,10 +218,10 @@ mod tests {
                 .collect(),
         ];
         // Two groups and 13 bytes plus terminator. On a repeated
-        // prefix we stop after nine matches, visit one owner and eight terms,
-        // and check only "tail". Its hit resolves that whole group.
+        // prefix we stop after nine matches, look up eight bytes, visit one
+        // owner and eight terms, and check only "tail" for its group.
         let quiet = 4 + 14;
-        let noisy = quiet + 9 + 1 + 2 + 8 + 14;
+        let noisy = quiet + 9 + 8 + 1 + 2 + 8 + 14;
         for (line, allowance, expected) in [
             (".............", quiet, vec![]),
             ("aaaaaaaaatail", noisy, vec![0, 1]),
@@ -332,6 +333,21 @@ mod tests {
             .collect();
         let line = ".".repeat(8192) + "/reference.html#run /reference.html#run";
         assert!(check(&groups, &line, 16 << 10).unwrap().is_empty());
+    }
+
+    #[test]
+    fn repeated_ending_crosses_the_index_limit_without_rescanning_every_url() {
+        // One extra 28-byte word crosses the 32 KiB limit. Two unrelated
+        // links with that same ending used to trigger 1,171 direct scans.
+        for count in [1170, 1171] {
+            let groups: Vec<_> = (0..count)
+                .map(|i| vec![format!("entry{i:04}/reference.html#run")])
+                .collect();
+            let line = ".".repeat(1000) + "/reference.html#run /reference.html#run";
+            assert!(check(&groups, &line, 4096).unwrap().is_empty());
+            let line = format!("{} {}", groups[7][0], groups[count - 1][0]);
+            assert_eq!(check(&groups, &line, 4096).unwrap(), [7, count - 1]);
+        }
     }
 
     proptest! {
