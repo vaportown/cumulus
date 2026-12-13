@@ -1,6 +1,90 @@
 {
   "version": 1,
   "cases": {
+    "literals.key-cap": {
+      "path": "src/literal.rs",
+      "before": "const MAX_KEYS: usize = 2048;",
+      "after": "const MAX_KEYS: usize = 8192;",
+      "expect": [
+        "cli.cases",
+        "cli.discovery",
+        "cli.literals",
+        "cli.passages",
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "literals.secondary": {
+      "path": "src/literal.rs",
+      "before": "prefix.len() >= FILTER_BYTES",
+      "after": "prefix.len() > FILTER_BYTES",
+      "expect": [
+        "cli.cases",
+        "cli.discovery",
+        "cli.literals",
+        "cli.passages",
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "literals.width": {
+      "path": "src/policy.rs",
+      "before": "let mid = yes + (no - yes) / 2;",
+      "after": "let mid = yes + 1;",
+      "expect": [
+        "cli.cases",
+        "cli.discovery",
+        "cli.literals",
+        "cli.passages",
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "literals.docs-cap": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "16,384 distinct phrases",
+      "after": "12,288 distinct phrases",
+      "expect": [
+        "cli.literals"
+      ]
+    },
+    "literals.docs-five": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "by their last five bytes",
+      "after": "by their last eight bytes",
+      "expect": [
+        "cli.literals"
+      ]
+    },
+    "literals.docs-proof": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "at most five checks",
+      "after": "at most eight checks",
+      "expect": [
+        "cli.literals"
+      ]
+    },
+    "literals.docs-scale": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "2,024 keys",
+      "after": "2,060 keys",
+      "expect": [
+        "cli.literals"
+      ]
+    },
+    "literals.docs-base64": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "it kept one.",
+      "after": "it kept three.",
+      "expect": [
+        "cli.literals"
+      ]
+    },
     "literals.ownership": {
       "path": "src/literal.rs",
       "before": "if !self.seen[id] {",

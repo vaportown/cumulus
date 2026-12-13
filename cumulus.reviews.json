@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Both v0.10.0 installation paths passed all four edits. Removing the download marker produced a single missed cli.platforms in restrict-download. Restoring it brought the total back to four. The README project test caught a neighboring pointer and a missing assertion. The independent source and document comparisons passed, including the combined manual. All 230 project edits passed.",
-    "fingerprint": "897b7ef58d817054050022d595b9ef31b1b1c2d17be1ea279873625ae43c0e80"
+    "evidence": "Replayed 238 cases. The README examples detected the removed install marker and passed again after recovery. On a 2,099-phrase site registry, one 1,431-case replay agreed with eight runs of signed 0.10.0 by ID, including the same unrelated navigation hit. The narrower watch passed all 1,431. Compared 44 edits on disk with probes, including source and document controls. The grouped range, broken assertion, JSON, and reversed ordering tests passed.",
+    "fingerprint": "4177ac956785b3a1aa4bafbfe1f3241771f3fcf328e8791bbbd71863aee097ad"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -26,8 +26,8 @@
   "cli.discovery": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Compared candidates with signed 0.9.1 on the same checkout. Five results before filtering and three uncovered results matched exactly. The sibling search test kept an unselected caption searchable beside a selected passage.",
-    "fingerprint": "ce8f05ef3fee632ab945aaf7e293ec897c448bb1cd4b69d39be7441407b2cb01"
+    "evidence": "The old and new binaries returned the same five candidates and three uncovered rows. The site candidate report also matched byte for byte. The neighboring caption and paragraph properties passed. Checked that matches on the same line remain eligible when their JSON string lies outside the selected passage.",
+    "fingerprint": "d31ef593de2410f130a324dc4c5e9ddb753cc40ba68c09c897af0a022d012a62"
   },
   "cli.evidence": {
     "assessment": "supported",
@@ -50,14 +50,14 @@
   "cli.literals": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The bounded split-key and partial-search proofs passed. Two generated matcher tests compared hits with substring searches. A 1,500-URL fixture kept distinct owners, a Unicode split matched only whole phrases, and the shared-ending control stayed within its allowance. The frozen suite used 687,655,100 work units out of 2,147,483,648. At 1,171 URLs with one shared ending, 1,900 lines of unrelated links matched the released scan byte for byte. The mixed-length and repeated 8,192-byte controls matched as well.",
-    "fingerprint": "96867501db3aeff079be1c07f8708c1490c38fa53be9489d4ef02f92b53b446d"
+    "evidence": "Compared adaptive endings with one direct substring test per phrase and group, including split Unicode, duplicate owners, interruptions, short hits, overlap, and a 16,385th phrase. The 2,099-phrase replay used 1,001,743,502 work units. Two runs with 12,000 extra references preserved every result. A 25,000-phrase scan beyond the limit exited 2 with empty output. The same registry with a shorter guide found the last phrase. Kani verified suffix selection, monotonicity, exact comparisons, and group completion within the stated bounds.",
+    "fingerprint": "d7538e14fe78e80a6c517bd779de15b0f320b8636dc397aa4d1db09f3a350b4d"
   },
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The 45 video chunks matched 0.9.1 byte for byte. Decoded 15 pointers for display, speech, and narration and matched each original string. The two builds also produced the same 2,892 source and 9,225 rendered chunks on a site snapshot. The review, expiry, dependency, and location tests passed.",
-    "fingerprint": "00c7e704be8e51ce3491b0ba2e0392b755ca645913263eac43e5432f43c219e9"
+    "evidence": "Compared 3,113 source chunks, 9,719 rendered site chunks, and 45 video chunks byte for byte with signed 0.10.0. Decoded 15 display, speech, and narration pointers against the original strings. Replayed paragraph boundaries, line targets, edits, expiry, and missing dependency reviews in the Rust tests.",
+    "fingerprint": "dd2e8f1fee03b2df1360fc0755a675c13631a8f4a3bc9a9b912f1d25bd8c4340"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -68,8 +68,8 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "At 3b6c5ce, both the downloaded binary and Cargo install reported cli.platforms for the restriction with flags and stdin. The heading returned 1. The file bytes stayed unchanged. Probe tests cover both roles, dependencies, bound sources, broken selectors, ambiguous edits, invalid JSON, and private input.",
-    "fingerprint": "b361194eacd13e54953b5e8e0fd74eab13080d585168e1687b2390edec726a2a"
+    "evidence": "Ran 2,914 saved edits through both flags and standard input against their expected reports across 14 registries. Compared 44 probes with changed fingerprints on disk and ran both install commands on a copy. The malformed input, bound checkout, mixed-role, removal, duplicate key, and quiet-control tests passed.",
+    "fingerprint": "60cdcbb42ba46dd13a165324f44ba75ede21333583ff51aaa38d11393915b4b9"
   },
   "cli.references": {
     "assessment": "supported",

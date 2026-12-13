@@ -119,6 +119,26 @@ pub(crate) fn search_key(word: &[u8], key_bytes: usize) -> &[u8] {
     &word[word.len().saturating_sub(key_bytes)..]
 }
 
+/// Find the longest usable suffix. One byte always fits the key limit.
+/// Equal endings remain equal when shortened, so a narrower width cannot
+/// need more keys. Check the widest choice first for shared URL endings.
+pub(crate) fn suffix_width(max: usize, mut fits: impl FnMut(usize) -> bool) -> usize {
+    assert!(max > 0);
+    if fits(max) {
+        return max;
+    }
+    let (mut yes, mut no) = (1, max);
+    while no - yes > 1 {
+        let mid = yes + (no - yes) / 2;
+        if fits(mid) {
+            yes = mid;
+        } else {
+            no = mid;
+        }
+    }
+    yes
+}
+
 pub(crate) fn phrase_at(line: &[u8], end: usize, length: usize) -> Option<&[u8]> {
     line.get(end.checked_sub(length)?..end)
 }
@@ -407,6 +427,38 @@ mod proofs {
         } else {
             assert!(!key.contains(&b'#'));
             assert!(key.len() == size || input[key.len()] == b'#');
+        }
+    }
+
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn longest_fitting_suffix_keeps_the_key_cap() {
+        let limit: usize = kani::any();
+        kani::assume((1..=16).contains(&limit));
+        let mut checks = 0;
+        let selected = suffix_width(16, |width| {
+            assert!((1..=16).contains(&width));
+            checks += 1;
+            width <= limit
+        });
+        assert_eq!(selected, limit);
+        assert!(checks <= 5);
+    }
+
+    #[kani::proof]
+    #[kani::unwind(10)]
+    fn shorter_suffixes_cannot_split_a_key() {
+        let a: [u8; 8] = kani::any();
+        let b: [u8; 8] = kani::any();
+        let left: usize = kani::any();
+        let right: usize = kani::any();
+        let wide: usize = kani::any();
+        let short: usize = kani::any();
+        kani::assume(left <= a.len() && right <= b.len());
+        kani::assume(short > 0 && short <= wide);
+        let (a, b) = (&a[..left], &b[..right]);
+        if search_key(a, wide) == search_key(b, wide) {
+            assert_eq!(search_key(a, short), search_key(b, short));
         }
     }
 
