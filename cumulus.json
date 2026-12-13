@@ -5,8 +5,15 @@
     "cli.demo": {
       "maxAgeDays": 365,
       "statement": "The demo flags two passages when the Linux build disappears.",
-      "sources": [{"path": "src/lib.rs", "range":{"start":"pub fn demo() -> Result<Analysis> {","end":"project.affected_by_files(OffsetDateTime::now_utc().date(), files)"}}],
-      "review": "Run cumulus demo and compare the output with the README."
+      "sources": [
+        {"path": "src/lib.rs", "range": {"start": "pub fn demo() -> Result<Analysis> {", "end": "project.affected_by_files(OffsetDateTime::now_utc().date(), files)"}},
+        {"path": "src/main.rs", "line": "&cumulus::demo()?.rows().collect::<Vec<_>>(),"}
+      ],
+      "targets": [
+        {"path": "README.md", "quote": "<!-- claim[cli.platforms] -->\nThe CLI runs"},
+        {"path": "README.md", "quote": "<!-- claim[cli.platforms] -->\nDownload the"}
+      ],
+      "review": "Compare cumulus demo with the README output. Copy the two guides and the release list. Change only the color, then remove Linux."
     },
     "cli.paths": {
       "maxAgeDays": 365,
@@ -22,6 +29,8 @@
       "maxAgeDays": 365,
       "statement": "The affected command compares selected values against a Git revision. The changes-only filter follows changed sources through dependents, including broken selections.",
       "sources": [
+        {"path": "src/main.rs", "range": {"start": "} => Comparison::Affected {", "end": "since: Some(since),"}},
+        {"path": "src/main.rs", "line": "changes_only: true,"},
         {"path": "src/history.rs"},
         {"path": "src/source.rs"},
         {"path": "src/main.rs", "line": "&analysis.changes().collect::<Vec<_>>(),"},
@@ -29,7 +38,13 @@
         {"path": "src/lib.rs", "line": "impact.changed |= projection.changed;"},
         {"path": "src/policy.rs", "line": "self.changed |= parent.affected;"}
       ],
-      "mentions": ["affected --since", "--changes-only", "A removed flag shows up"],
+      "mentions": ["A removed flag shows up", "affected --since HEAD", "affected --repo", "affected --changes-only", "`--changes-only`", "Both comparisons read local Git objects"],
+      "targets": [
+        {"path": "README.md", "quote": "| `cumulus affected --since origin/main --summary` |", "context": "line"},
+        {"path": "README.md", "quote": "| `cumulus affected --since origin/main --changes-only` |", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `affected --since REF` |", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `affected --since REF --changes-only` |", "context": "line"}
+      ],
       "review": "Run cargo run --locked --example replay -- ../vapor. Check the two controls and the forge support change. Run the selected_changes test. Compare a release with and without --changes-only. Check a failing selector, an unrelated deadline, and a dependent."
     },
     "cli.selectors": {
@@ -58,7 +73,12 @@
         {"path":"src/policy.rs","range":{"start":"pub(crate) struct WatchOrder {","end":"pub(crate) fn valid_id(id: &[u8]) -> bool {"}},
         {"path":"src/main.rs","range":{"start":"if matches!(cli.command, Test) {","end":"if matches!(cli.command, RecordBatch) {"}}
       ],
-      "mentions": ["cumulus test", "cumulus.tests.json", "The color case reports", "Project::test_sources", "Every selector on the addressed source", "The 8 MiB file limit also applies", "Document cases compare", "A file can serve both roles", "\"kind\":\"document\"", "restrict-download", "The two source cases", "The source cases can pass", "expectBroken", "The affected or broken set", "Cases whose affected or broken"],
+      "mentions": ["cumulus.tests.json", "The color case reports", "Project::test_sources", "Every selector on the addressed source", "The 8 MiB file limit also applies", "Document cases compare", "A file can serve both roles", "\"kind\":\"document\"", "restrict-download", "The two source cases", "The source cases can pass", "expectBroken", "The affected or broken set", "cumulus test --", "The test applies the four edits", "Case definitions do not enter", "Project::test_cases"],
+      "targets": [
+        {"path": "README.md", "quote": "| `cumulus test` |", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `test` |", "context": "line"},
+        {"path": "README.md", "quote": "run: cumulus test", "context": "line"}
+      ],
       "review": "Replay the README changes and deliberately switch to a neighboring field. Check a false alert, a missed claim, and an invalid edit. Compare generated results with independent file snapshots and check that a bound checkout stays unchanged. Remove the install marker, then check a qualifier and an unrelated heading. Compare edits in a combined manual with full scans. Remove an equality test while keeping the surrounding array watch. Check both affected and broken sets."
     },
     "cli.json": {
@@ -78,13 +98,38 @@
     },
     "cli.evidence": {
       "maxAgeDays": 365,
-      "statement": "CI can require evidence for changed inputs or every claim.",
+      "statement": "CI can require current support for changed inputs or every claim. Reviewers check the linked passages and their primary evidence before recording support.",
       "sources": [
+        {"path": "src/main.rs", "range": {"start": "} => Comparison::Check {", "end": "_ => Comparison::Current,"}},
+        {"path": "src/main.rs", "line": "let mut project = Project::open(\".\")?.require_reviews(matches!("},
+        {"path": "src/lib.rs", "line": "status: decision.status,"},
+        {"path": "src/main.rs", "line": "require_reviews: true,"},
+        {"path": "src/main.rs", "line": "Scan { view } => report(out, &analysis.rows().collect::<Vec<_>>(), cli.json, *view)?,"},
+        {"path": "src/main.rs", "range": {"start": "let pending: Vec<_> = analysis.pending().collect();", "end": "report(out, &pending, cli.json, *view)?;"}},
+        {"path": "src/lib.rs", "line": "self.rows().filter(|row| row.status != Status::Ok)"},
+        {"path": "src/lib.rs", "line": "self.require_reviews = required;"},
+        {"path": "src/lib.rs", "range": {"start": "let mut hash = Canonical::default();", "end": "let decision = evidence.decide(!failures.is_empty(), impact, gate);"}},
         {"path": "src/policy.rs", "range": {"start": "pub enum Assessment {", "end": "pub(crate) enum Admission {"}},
         {"path": "src/main.rs", "contains": "require_reviews: bool"}
       ],
-      "mentions": ["check --since", "--require-reviews"],
-      "review": "Run the Git chain test and review a parent before its dependents. Verify that a missing review remains visible."
+      "mentions": ["Run `cumulus check --require-reviews`", "`--require-reviews`", "`check --since`", "under `check --require-reviews`", "cumulus check --require-reviews &&"],
+      "targets": [
+        {"path": "README.md", "quote": "| `cumulus check` |", "context": "line"},
+        {"path": "README.md", "quote": "| `cumulus check --since origin/main` |", "context": "line"},
+        {"path": "README.md", "quote": "| `cumulus check --require-reviews` |", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `scan` |", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `check` |", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `check --since REF` |", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `check --require-reviews` |", "context": "line"},
+        {"path": "README.md", "quote": "run: cumulus check", "context": "line"},
+        {"path": "skills/maintain-content/SKILL.md", "quote": "the stated release, plan, platform, and date"},
+        {"path": "skills/maintain-content/SKILL.md", "quote": "For Vapor marketing copy"},
+        {"path": "skills/maintain-content/SKILL.md", "quote": "Run `cumulus check` and the repository"},
+        {"path": "FORMAT.md", "quote": "Before citing a passage as reviewed"},
+        {"path": "FORMAT.md", "quote": "Assessments are `supported`"},
+        {"path": "README.md", "quote": "Assessments can also be"}
+      ],
+      "review": "Run the Git chain test and review a parent before its dependents. Verify that a missing or expired review stays visible. Compare the commands, review procedure, and research requirements in the guide and skill."
     },
     "cli.batch": {
       "maxAgeDays": 365,
@@ -118,6 +163,7 @@
       "statement": "The uncovered search skips full selected lines for each claim and leaves physical lines with JSON pointer targets searchable.",
       "review": "Compare candidates with and without --uncovered. Check multiple targets in a paragraph, a neighboring example, and an unselected caption on the same JSON line.",
       "sources": [
+        {"path": "src/main.rs", "range": {"start": "let hits = if let Find { text } = &cli.command {", "end": "analysis.candidates()?"}},
         {"path": "src/search.rs"},
         {"path": "src/literal.rs"},
         {"path": "src/main.rs", "line": "analysis.uncovered_candidates()?"},
@@ -125,12 +171,18 @@
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn passage_span(", "end": "start..end"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn finish_matches<T: Copy, E>(", "end": "hits[id] = matches(term)?;"}}
       ],
-      "mentions": ["cumulus candidates", "`candidates --uncovered`", "Candidate searches use case-folded"]
+      "mentions": ["cumulus candidates", "Candidate searches use case-folded", "cumulus find TEXT"],
+      "targets": [
+        {"path": "FORMAT.md", "quote": "| `find TEXT` |", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `candidates` |", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `candidates --uncovered` |", "context": "line"}
+      ]
     },
     "cli.setup": {
       "statement": "The setup action verifies the pinned binary and reports the release source commit.",
       "sources": [
         {"path": "action.yml"},
+        {"path": "src/main.rs", "range": {"start": "if e.kind() == ErrorKind::DisplayVersion {", "end": "std::process::exit(0);"}},
         {"path": "packaging/setup.sh"},
         {"path": "packaging/pin-release.sh"},
         {"path": "packaging/release-digests.txt"}
@@ -143,18 +195,29 @@
         {"path": "README.md", "quote": "gh release verify-asset"}
       ],
       "maxAgeDays": 365,
-      "review": "Regenerate the manifest from the signed release. Run the installer and its offline rejection cases. Compare the digest, outputs, and demo with that release."
+      "review": "Compare the pinned action commit and release manifest. Verify the signed release, installer outputs, and binary digest. Run the four README cases with that binary and exercise the offline rejection paths."
     },
     "cli.passages": {
       "maxAgeDays": 365,
       "statement": "The chunks command exports each selected context and its review status.",
-      "sources": [{"path": "src/chunk.rs"}, {"path": "src/document.rs"}, {"path": "src/literal.rs"}, {"path": "src/registry.rs"}, {"path": "src/policy.rs"}],
-      "mentions": ["cumulus chunks", "\"context\":\"line\""],
+      "sources": [
+        {"path": "src/lib.rs", "line": "status: decision.status,"},
+        {"path": "src/chunk.rs"},
+        {"path": "src/document.rs"},
+        {"path": "src/literal.rs"},
+        {"path": "src/registry.rs"},
+        {"path": "src/policy.rs"},
+        {"path": "src/main.rs", "range": {"start": "Chunks { id, .. } => {", "end": "Find { .. } | Candidates { .. } => {"}},
+        {"path": "src/main.rs", "range": {"start": "Explain { id } => {", "end": "Prepare { ids } => {"}},
+        {"path": "src/lib.rs", "range": {"start": "let mut hash = Canonical::default();", "end": "assessment = Some(opinion);"}}
+      ],
+      "mentions": ["cumulus chunks", "\"context\":\"line\"", "Analysis::chunks"],
       "targets": [
+        {"path": "FORMAT.md", "quote": "| `explain ID` |", "context": "line"},
         {"path": "README.md", "quote": "The quote locates the row."},
         {"path": "FORMAT.md", "quote": "The quote must be unique in the document and fit on one line."}
       ],
-      "review": "Compare decoded caption and speech chunks, move a paragraph and check its key, then edit a neighboring bullet and the selected line separately."
+      "review": "Compare decoded caption and speech chunks. Move a paragraph, edit its neighbor, then qualify the selected line. Check the status and assessment before review, after support, and at expiry. Test the full check with a missing dependency review."
     }
   }
 }

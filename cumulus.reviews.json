@@ -8,32 +8,32 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The guide's four cases detected a lost marker and the missing Linux assertion. Across 192 generated graphs, affected and failed claims agreed with separate snapshots. Kani verified propagation and direct failures over four claims with two selectors each. In the UI example, moving the first slot and changing its color both caught the loss of the required value, even when all 121 affected lists stayed identical. Seven separate edits matched the reported failures, including an append and a reorder that kept the first entry.",
-    "fingerprint": "889bea869c56e7e9c5e4bfc4cdcc4b9fc3cd82b8fc265b2e126d56dddf72bb89"
+    "evidence": "The 0.7.0 binary ran the four README cases. Removing the marker lost the download qualifier. Removing the Linux assertion preserved the affected ID but failed expectBroken. The generated merge checkout rejected the stale edit. In a second fixture the two roles predicted exactly the three reviews opened by a saved edit. The examples use document cases and direct failures, both introduced in 0.7.",
+    "fingerprint": "4bdb84ec8d42f0a30f636c96793b3f639936d92fd61aa904b4a2be28b8889410"
   },
   "cli.demo": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The demo reported the Linux claim at README.md line 2 and install.md line 4. Replacing the release list on both sides of the comparison bypassed the original filename watch. The function range caught that edit and ignored the preceding comment.",
-    "fingerprint": "7d58bd6df77b3cc8098a6050ef361422e5acfff0b7e7d3071e0ab17142125df3"
+    "evidence": "The 0.7.0 demo and a Git comparison of the README fixtures printed identical output at README.md line 2 and install.md line 4. Recoloring stayed quiet. A watch on a fence stopped at the sample marker. Quotes spanning the marker and opening words caught edits to both examples.",
+    "fingerprint": "02b8e75617ba532b60afdbf84d270800954f217ca2d8906f06b9c720b0a64bc7"
   },
   "cli.discovery": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The uncovered-line property and the CLI examples kept adjacent candidates and JSON siblings searchable while skipping selected paragraphs. The parity suite matched 1,585 case folds on Unicode 17.0.0.",
-    "fingerprint": "6d0248d238cc14b3ece3cb1226a8be891f6d5602f7e1c62e5d4a36814581cdd0"
+    "evidence": "The uncovered-line property and term_search_can_skip_entire_passages_without_hiding_siblings preserved unselected captions and nearby examples. Changing the three discovery rows reopened discovery alone. Inverting the flag reached the claim and bypassing the uncovered branch failed its direct check.",
+    "fingerprint": "d631e7f8b0a170ea68365d5ec77c39d2cd7311758f8932276cfc99226a4be769"
   },
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The reviewed chain kept both unreviewed dependents pending until they had support. The CLI checks for absent records, review deadlines, failed selections, and --since passed. Removing the download marker was visible to the document case.",
-    "fingerprint": "0f531a6d77f0a0b5e620cd1d9fd8f3ecef365ecf38b6823b2490171ee3835ef9"
+    "evidence": "The Git chain test required support at every level. The README workflow rejected missing and changed records and accepted current support. The UTC test changed status on day 30. Disabling strict mode broke the selector. Each check row in the two command tables opened only this review.",
+    "fingerprint": "3685fbbc91c7640ef4f241a6c40c8b719af0cdf2c189da7e4a62503fa25e398e"
   },
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Vapor history replay caught the changed forge support and ignored copyright and order. Generated source tests agreed with independent Git-style snapshots on 192 graphs. Selected changes included failed inputs and dependents while leaving unrelated deadlines out. Comparing the two Vapor releases produced the same summary JSON as Cumulus 0.6.1.",
-    "fingerprint": "3e35c21fae4dd74572ad6462fc7e4553c30550040ea49f625e41cd080477f12d"
+    "evidence": "The Vapor history replay found the outdated forge limit and ignored the copyright and order edits. The selected_changes test separated broken selections and dependents from unrelated review dates. Disabling the comparison or filter reached impact and selectors. The command rows left unrelated claims alone.",
+    "fingerprint": "8994d98b075e26f288525ad2ddf40de01175e4d4712570e13bd4356eac95da95"
   },
   "cli.json": {
     "assessment": "supported",
@@ -50,8 +50,8 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The caption and speech test preserved their separate contexts when timing changed. The line target kept its key across a neighboring edit and changed after a qualifier edit. Paragraph properties and the Kani proof checked scope with retained boundaries. Replaying the original release registry produced six matching reports. The seven ordering fixtures checked both directions against full scans.",
-    "fingerprint": "b2bce6b062318a3c584434f445281171717744b3ea692b5347caacb80449e0e3"
+    "evidence": "The README batch exported two supported locations. The leap-day fixture kept the key and fingerprint through an optional unreviewed state, current support, and expiry. Only the middle state had both ok and supported. Timing edits preserved distinct caption and speech keys. Editing a neighboring row left the line target alone.",
+    "fingerprint": "ed605074d70ac1c5a0e31f06646d700adb8e4c4c7679578fd99f37e232bbdf02"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -62,13 +62,13 @@
   "cli.selectors": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Across 39 source selectors on Vapor 0.7.24 and 0.7.25, independent comparisons identified the same ten changes in three claims, including the four selections in profile.session and five in profile.land. The CLI and library agreed on two missing selectors, an unchanged failure, and a dependent with no source findings. Generated comparisons matched the changed flags, positions, and problems on 192 arrays.",
-    "fingerprint": "9378b3f474f7237595f61fee30bdd5d472a291386b1503d6cec41555be6b5921"
+    "evidence": "The three selector report tests compared duplicate paths, current failures, and generated changes with independent comparisons. The 0.7.0 README release edit printed one finding at sources[0] and two occurrences. Both affected rows reopened this dependent review without flagging unrelated commands.",
+    "fingerprint": "21d33ddf3ba6a1336641816889c86da34d8373783ec3153d7363f749795d8ab4"
   },
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Verified the immutable 0.7.0 release at 0e9e938, annotated tag 8adf24e, and all five asset digests against the signed release. The setup script installed the same Apple silicon bytes and returned the version, tag, and source commit. The binary ran the demo and 28 cases. The offline fixtures verified three targets and rejected altered releases. The README example pins 7baa4ac for two source cases and notes the newer version needed for passage edits.",
-    "fingerprint": "d09f83b6ea42a179fc2f351c5379cee643560ec125e7e57faff82741eedf6e8c"
+    "evidence": "Action b884d19 pins release 0.7.0 at source 0e9e938 and tag object 8adf24e. All four binaries and SHA256SUMS matched the release manifest. The installed Apple silicon executable matched the verified asset byte for byte and ran all four README cases. The setup fixtures verified three targets and rejected invalid downloads.",
+    "fingerprint": "c2947f0ec5ecd67ec793820dcb841c44412fa2a8ffafdc09a1634a448a47b27f"
   }
 }

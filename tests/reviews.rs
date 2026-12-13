@@ -1,7 +1,7 @@
 use cumulus::{Assessment, Comparison, Project};
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::Write,
     path::Path,
@@ -279,10 +279,17 @@ fn the_batch_in_the_readme_starts_from_the_platforms_example() {
         "cumulus prepare > decisions.json",
         "cumulus chunks cli.platforms",
         "cumulus record-batch < decisions.json > review.next.json",
+        "cumulus check --require-reviews && cumulus chunks --jsonl",
     ] {
         assert!(guide.lines().any(|line| line == command));
     }
     let packet = prepare(root, &[]);
+    let strict = || {
+        call(root, &["check", "--require-reviews"], &[])
+            .status
+            .code()
+    };
+    assert_eq!(strict(), Some(1));
     let chunks = call(root, &["chunks", "cli.platforms", "--json"], &[]);
     assert!(chunks.status.success());
     assert_eq!(
@@ -302,6 +309,27 @@ fn the_batch_in_the_readme_starts_from_the_platforms_example() {
     )
     .unwrap();
     assert_eq!(prepare(root, &[])["decisions"], json!({}));
+    assert_eq!(strict(), Some(0));
+    let exported = call(root, &["chunks", "--jsonl"], &[]);
+    assert!(exported.status.success());
+    let text = String::from_utf8(exported.stdout).unwrap();
+    let locations: Vec<_> = text
+        .lines()
+        .map(|line| {
+            let chunk: Value = serde_json::from_str(line).unwrap();
+            assert_eq!(chunk["claim"], "cli.platforms");
+            assert_eq!(chunk["status"], "ok");
+            assert_eq!(chunk["assessment"], "supported");
+            (
+                chunk["path"].as_str().unwrap().to_owned(),
+                chunk["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        locations,
+        [("README.md".into(), 2), ("install.md".into(), 4)]
+    );
     let named = prepare(root, &["cli.platforms"]);
     assert_eq!(packet["decisions"], named["decisions"]);
     fs::write(
@@ -309,5 +337,56 @@ fn the_batch_in_the_readme_starts_from_the_platforms_example() {
         color.replace("Linux", "FreeBSD"),
     )
     .unwrap();
+    assert_eq!(strict(), Some(1));
     rejects(root, &named, "evidence inputs changed");
+}
+
+#[test]
+fn a_saved_edit_combines_the_source_and_document_cases() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let registry = json!({"version": 1, "documents":["guide.md"], "claims":{
+        "build":{"statement":"Bundled skill","review":"Check digest","sources":[{"path":"guide.md"}]},
+        "guide":{"statement":"Platforms","review":"Test installation","maxAgeDays":30},
+        "download":{"statement":"Download","review":"Check steps","dependsOn":["build","guide"]}
+    }});
+    fs::write(root.join("cumulus.json"), registry.to_string()).unwrap();
+    let path = root.join("guide.md");
+    let guide = "<!-- claim[guide] -->\nUse Linux.\n\n<!-- watch[download] -->\nDownload the CLI.";
+    fs::write(&path, guide).unwrap();
+    let reviews = batch(root, &prepare(root, &[]));
+    fs::write(root.join("cumulus.reviews.json"), reviews.to_string()).unwrap();
+    let check = || {
+        call(
+            root,
+            &["check", "--require-reviews", "--summary", "--json"],
+            &[],
+        )
+    };
+    assert!(check().status.success());
+
+    let mut source = json!({"path":"guide.md","before":"Linux.","after":"Linux on ARM64 only."});
+    let mut document = source.clone();
+    source["expect"] = json!(["build", "download"]);
+    document["kind"] = json!("document");
+    document["expect"] = json!(["guide", "download"]);
+    let suite = json!({"version":1,"cases":{"file":source,"phrase":document}});
+    fs::write(root.join("cumulus.tests.json"), suite.to_string()).unwrap();
+    let results = Project::open(root).unwrap().test_cases().unwrap();
+    assert_eq!(results.len(), 2);
+    assert!(results.iter().all(|case| case.passed));
+    let predicted: BTreeSet<_> = results
+        .iter()
+        .flat_map(|case| case.affected.iter().map(String::as_str))
+        .collect();
+
+    fs::write(path, guide.replace("Linux.", "Linux on ARM64 only.")).unwrap();
+    let output = check();
+    assert_eq!(output.status.code(), Some(1));
+    let claims: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    let actual: BTreeSet<_> = claims
+        .iter()
+        .map(|row| row["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(predicted, actual);
 }

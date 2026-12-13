@@ -431,6 +431,8 @@ fn saved_reviews_cross_leap_day_and_expire_at_the_utc_boundary() {
     let p = fixture(source.clone(), r#"{"v":1}"#);
     let initial = time::macros::date!(2024 - 02 - 29);
     let report = p.analyze(initial, Comparison::Current).unwrap();
+    let optional = &report.chunks(None).unwrap()[0];
+    assert_eq!((optional.status, optional.assessment), (Status::Ok, None));
     let records = report
         .record("a", Assessment::Supported, "build 1")
         .unwrap();
@@ -453,21 +455,17 @@ fn saved_reviews_cross_leap_day_and_expire_at_the_utc_boundary() {
     .unwrap();
     let result = |when| project.analyze(when, Comparison::Current);
     assert!(result(time::macros::date!(2024 - 02 - 28)).is_err());
-    assert_eq!(
-        result(time::macros::date!(2024 - 03 - 29))
-            .unwrap()
-            .pending()
-            .count(),
-        0
-    );
-    assert_eq!(
-        result(time::macros::date!(2024 - 03 - 30))
-            .unwrap()
-            .row("a")
-            .unwrap()
-            .reasons,
-        ["review due"]
-    );
+    let fresh = result(time::macros::date!(2024 - 03 - 29)).unwrap();
+    let expired = result(time::macros::date!(2024 - 03 - 30)).unwrap();
+    assert_eq!(fresh.pending().count(), 0);
+    assert_eq!(expired.row("a").unwrap().reasons, ["review due"]);
+    for (analysis, expected) in [(&fresh, Status::Ok), (&expired, Status::Review)] {
+        let current = &analysis.chunks(None).unwrap()[0];
+        assert_eq!(current.key, optional.key);
+        assert_eq!(current.fingerprint, optional.fingerprint);
+        assert_eq!(current.assessment, Some(Assessment::Supported));
+        assert_eq!(current.status, expected);
+    }
 }
 
 #[test]
@@ -643,6 +641,7 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         assert!(hash.bytes().all(|b| b.is_ascii_hexdigit()));
     }
     assert!(workflow.contains("fetch-depth: 2"));
+    assert!(workflow.contains("persist-credentials: false"));
     assert!(workflow.contains("run: cumulus check --since \"$BASE\" --summary"));
     assert!(workflow.contains("run: cumulus test"));
     let tagged = guide
@@ -653,6 +652,10 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
             )
         })
         .unwrap();
+    // A source-only release cannot replay the document cases in this workflow.
+    let parts: Vec<u64> = tagged.split('.').map(|v| v.parse().unwrap()).collect();
+    assert_eq!(parts.len(), 3);
+    assert!(parts.as_slice() >= [0, 7, 0].as_slice());
     assert!(guide.contains(&format!("for Cumulus {tagged}.")));
     assert!(guide.contains(&format!(
         "gh release download v{tagged} --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&"
@@ -669,7 +672,6 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     fs::write(root.join("install.md"), markdown[1]).unwrap();
     fs::write(root.join("platforms.json"), examples[0]).unwrap();
     fs::write(root.join("cumulus.json"), examples[1]).unwrap();
-    fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
     git(root, &["init", "-q", "-b", "main"]);
     git(root, &["add", "."]);
     git(root, &["commit", "-qm", "Sample release"]);
@@ -689,6 +691,7 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         );
         String::from_utf8(output.stdout).unwrap()
     };
+    fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
     assert_eq!(cli(root, &["test"], 0).trim(), "2 of 2 cases passed");
     let mut suite: Value = serde_json::from_str(examples[2]).unwrap();
     let passages: Value = serde_json::from_str(examples[3]).unwrap();
@@ -704,7 +707,6 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     assert!(misses.contains("restrict-download") && misses.contains("missed cli.platforms"));
     assert!(misses.contains("3 of 4 cases passed"));
     fs::write(root.join("install.md"), markdown[1]).unwrap();
-    fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
 
     let mut registry: Value = serde_json::from_str(examples[1]).unwrap();
     let rule = r#"{"path":"platforms.json","pointer":"/os/1","equals":"Linux"}"#;
@@ -722,7 +724,11 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     let miss = cli(root, &["test"], 1);
     assert!(miss.contains("expected failure for cli.platforms"));
     assert!(miss.contains("3 of 4 cases passed"));
-    fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
+    suite["cases"]["drop-linux"]
+        .as_object_mut()
+        .unwrap()
+        .remove("expectBroken");
+    fs::write(root.join("cumulus.tests.json"), suite.to_string()).unwrap();
     let source = &mut registry["claims"]["cli.platforms"]["sources"][0];
     source.as_object_mut().unwrap().remove("pointer");
     fs::write(root.join("cumulus.json"), registry.to_string()).unwrap();
@@ -733,6 +739,8 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     let output = cli(root, &["test"], 1);
     assert!(output.contains("unexpected cli.platforms") && output.contains("missed cli.platforms"));
     fs::write(root.join("cumulus.json"), examples[1]).unwrap();
+    // Exercise the published workflow with both roles in the merge checkout.
+    git(root, &["add", "cumulus.tests.json"]);
     let mut release: Value = serde_json::from_str(examples[0]).unwrap();
     release["color"] = json!("green");
     fs::write(root.join("platforms.json"), release.to_string()).unwrap();
@@ -780,7 +788,10 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     );
     assert!(dir.join(".git/shallow").is_file());
     // The release changed. The old examples must ask for an updated edit.
-    assert!(dir.join("cumulus.tests.json").is_file());
+    assert_eq!(
+        fs::read_to_string(dir.join("cumulus.tests.json")).unwrap(),
+        suite.to_string()
+    );
     cli(dir, &["test"], 2);
     let summary = cli(dir, &["check", "--since", "HEAD^1", "--summary"], 1);
     assert!(summary.contains("cli.platforms") && summary.contains("occurrences=2"));

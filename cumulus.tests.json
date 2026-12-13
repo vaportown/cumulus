@@ -1,6 +1,13 @@
 {
   "version": 1,
   "cases": {
+    "docs.minimum": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Use Cumulus 0.7 or later",
+      "after": "Use Cumulus 0.6 or later",
+      "expect": ["cli.cases"]
+    },
     "report.drop-failures": {
       "path": "src/lib.rs",
       "before": "if projection.changed || projection.problem.is_some() {",
@@ -209,6 +216,460 @@
         "cli.selectors",
         "cli.impact"
       ]
+    },
+    "demo.skip-cli": {
+      "path": "src/main.rs",
+      "before": "&cumulus::demo()?.rows().collect::<Vec<_>>(),",
+      "after": "&[],",
+      "expect": ["cli.demo"],
+      "expectBroken": ["cli.demo"]
+    },
+    "demo.misplaced-step": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "install.md:4  Download",
+      "after": "install.md:2  Download",
+      "expect": ["cli.demo"]
+    },
+    "demo.wrong-input": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "{\"os\":[\"macOS\",\"Linux\"],\"color\":\"blue\"}",
+      "after": "{\"os\":[\"macOS\"],\"color\":\"blue\"}",
+      "expect": ["cli.demo"]
+    },
+    "demo.heading": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Put a change through the checker",
+      "after": "Review a change",
+      "expect": []
+    },
+    "cases.source-edit": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "\"after\": \"green\"",
+      "after": "\"after\": \"blue\"",
+      "expect": ["cli.cases"]
+    },
+    "cases.command": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Which edits reach the wrong claims?",
+      "after": "Which files change on disk?",
+      "expect": ["cli.cases"]
+    },
+    "cases.command-result": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Cases whose affected or broken claim IDs differ",
+      "after": "Cases whose affected claim IDs differ",
+      "expect": ["cli.cases"]
+    },
+    "cases.command-header": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "| Command | Result |",
+      "after": "| Invocation | Result |",
+      "expect": []
+    },
+    "evidence.unreviewed": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Are any checks broken or reviews due?",
+      "after": "Does every claim have evidence?",
+      "expect": ["cli.evidence"]
+    },
+    "evidence.since": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "each directly or transitively changed claim",
+      "after": "each directly changed claim",
+      "expect": ["cli.evidence"]
+    },
+    "evidence.drop-strict-mode": {
+      "path": "src/main.rs",
+      "before": "require_reviews: true,",
+      "after": "require_reviews: false,",
+      "expect": ["cli.evidence"],
+      "expectBroken": ["cli.evidence"]
+    },
+    "evidence.skip-deadline": {
+      "path": "src/lib.rs",
+      "before": "(self.require_reviews || batch.is_some())",
+      "after": "batch.is_some()",
+      "expect": ["cli.batch", "cli.evidence", "cli.passages"],
+      "expectBroken": ["cli.batch"]
+    },
+    "impact.command": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Which claims did this revision touch?",
+      "after": "Which reviews have expired?",
+      "expect": ["cli.impact", "cli.selectors"]
+    },
+    "impact.command-result": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "plus unresolved reviews and failures",
+      "after": "without unresolved reviews or failures",
+      "expect": ["cli.impact", "cli.selectors"]
+    },
+    "impact.changes-only": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Changed source selections and every claim that depends on them",
+      "after": "Changed source selections alone",
+      "expect": ["cli.impact", "cli.selectors"]
+    },
+    "impact.skip-dependency": {
+      "path": "src/lib.rs",
+      "before": "self.rows().filter(|row| row.affected)",
+      "after": "self.rows().filter(|_| true)",
+      "expect": ["cli.impact", "cli.selectors"],
+      "expectBroken": ["cli.impact"]
+    },
+    "discovery.command": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "outside the full lines",
+      "after": "inside the full lines",
+      "expect": ["cli.discovery"]
+    },
+    "discovery.first-lines": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Term matches outside that claim's selected starting lines",
+      "after": "Term matches outside each paragraph",
+      "expect": ["cli.discovery"]
+    },
+    "discovery.omit-uncovered": {
+      "path": "src/main.rs",
+      "before": "analysis.uncovered_candidates()?",
+      "after": "analysis.candidates()?",
+      "expect": ["cli.discovery"],
+      "expectBroken": ["cli.discovery"]
+    },
+    "passages.explicit-status": {
+      "path": "src/chunk.rs",
+      "before": "status: row.status,",
+      "after": "status: Status::Ok,",
+      "expect": ["cli.passages"],
+      "expectBroken": []
+    },
+    "passages.skip-verdict": {
+      "path": "src/lib.rs",
+      "before": "assessment = Some(opinion);",
+      "after": "assessment = None;",
+      "expect": ["cli.passages"],
+      "expectBroken": ["cli.passages"]
+    },
+    "passages.lose-expiry": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Current result and matching recorded verdict",
+      "after": "Current result and a verified verdict",
+      "expect": ["cli.passages"]
+    },
+    "passages.range": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Inclusive, one-based context range",
+      "after": "Exclusive, zero-based context range",
+      "expect": ["cli.passages"]
+    },
+    "passages.move": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Remove vanished locations on rebuild.",
+      "after": "Keep vanished locations on rebuild.",
+      "expect": ["cli.passages"]
+    },
+    "passages.next-heading": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "## Export passages",
+      "after": "## Retrieve passages",
+      "expect": []
+    },
+    "setup.binary-version": {
+      "path": "src/main.rs",
+      "before": "println!(\"{}\", env!(\"CARGO_PKG_VERSION\"));",
+      "after": "println!(\"version unavailable\");",
+      "expect": ["cli.setup"],
+      "expectBroken": []
+    },
+    "setup.checkout-head": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "fetch-depth: 2",
+      "after": "fetch-depth: 1",
+      "expect": ["cli.setup"]
+    },
+    "setup.fail-open": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "checks its SHA-256 digest before execution",
+      "after": "checks its SHA-256 digest after execution",
+      "expect": ["cli.setup"]
+    },
+    "setup.command-heading": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "## Check a pull request",
+      "after": "## Review the pull request",
+      "expect": []
+    },
+    "demo.install-qualifier": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Download the Linux build.\n```\n\nGive",
+      "after": "Download the Linux build only on x86-64.\n```\n\nGive",
+      "expect": ["cli.demo"]
+    },
+    "demo.platform-qualifier": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "The CLI runs on macOS and Linux.\n```",
+      "after": "The CLI runs on macOS only.\n```",
+      "expect": ["cli.demo"]
+    },
+    "passages.capture": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "\"/cues/0/speak\"",
+      "after": "\"/cues/0/display\"",
+      "expect": ["cli.passages"]
+    },
+    "passages.command": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "--require-reviews && cumulus chunks",
+      "after": "--since main && cumulus chunks",
+      "expect": ["cli.evidence", "cli.passages"]
+    },
+    "passages.unreviewed": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "`\"assessment\":null`",
+      "after": "`\"assessment\":\"supported\"`",
+      "expect": ["cli.passages"]
+    },
+    "passages.expired": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "the status changes to `review`",
+      "after": "the status stays `ok`",
+      "expect": ["cli.passages"]
+    },
+    "passages.authority": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Require `status` to be `ok` and",
+      "after": "Require `status` to be `ok` or",
+      "expect": ["cli.passages"]
+    },
+    "passages.command-adjacent": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "One statement, its passages",
+      "after": "Every statement, all passages",
+      "expect": ["cli.passages"]
+    },
+    "passages.no-export": {
+      "path": "src/main.rs",
+      "before": "serde_json::to_writer(&mut *out, &chunk)?;",
+      "after": "write!(out, \"null\")?;",
+      "expect": ["cli.passages"],
+      "expectBroken": []
+    },
+    "passages.skill": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Remove vanished locations and refresh",
+      "after": "Keep all locations and refresh",
+      "expect": ["cli.evidence", "cli.passages"]
+    },
+    "cases.skill-dual": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "the union of both sets",
+      "after": "only the source set",
+      "expect": ["cli.cases"]
+    },
+    "cases.skill-omission": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "skips the file",
+      "after": "checks every file",
+      "expect": ["cli.cases"]
+    },
+    "cases.skill-citation": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "a new assertion.",
+      "after": "an assertion.",
+      "expect": []
+    },
+    "discovery.skill": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "skips complete passages",
+      "after": "skips every matching line",
+      "expect": ["cli.discovery"]
+    },
+    "discovery.intro": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Case-insensitive matches in all documents",
+      "after": "Case-sensitive matches in all documents",
+      "expect": ["cli.discovery"]
+    },
+    "evidence.check-exit": {
+      "path": "src/main.rs",
+      "before": "if !pending.is_empty() && matches!(cli.command, Check { .. }) {",
+      "after": "if false {",
+      "expect": ["cli.evidence"],
+      "expectBroken": []
+    },
+    "evidence.expired-check": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "the start of the UTC day",
+      "after": "the end of the UTC day",
+      "expect": ["cli.evidence"]
+    },
+    "evidence.scan": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "All claims in dependency order",
+      "after": "All claims in insertion order",
+      "expect": ["cli.evidence"]
+    },
+    "evidence.toggle": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Does every claim have current support?",
+      "after": "Does every new claim have support?",
+      "expect": ["cli.evidence"]
+    },
+    "impact.skill": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Repeat for each changed repository.",
+      "after": "Skip unchanged documents.",
+      "expect": ["cli.impact", "cli.selectors"]
+    },
+    "impact.unbound": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "--repo cli=../cli --in cli --since origin/main --json",
+      "after": "--repo cli=../cli --since origin/main --json",
+      "expect": ["cli.impact", "cli.selectors"]
+    },
+    "evidence.ignore-changed": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "check --since \"$BASE\" --summary",
+      "after": "check --summary",
+      "expect": ["cli.evidence", "cli.setup"]
+    },
+    "setup.skip-tests": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "run: cumulus test\n",
+      "after": "run: cumulus test || true\n",
+      "expect": ["cli.cases", "cli.setup"]
+    },
+    "evidence.ignore-input": {
+      "path": "src/lib.rs",
+      "before": "review.fingerprint == fingerprint, age",
+      "after": "true, age",
+      "expect": ["cli.evidence", "cli.passages"],
+      "expectBroken": []
+    },
+    "evidence.bypass-strict": {
+      "path": "src/main.rs",
+      "before": "Project::open(\".\")?.require_reviews(matches!",
+      "after": "Project::open(\".\")?.require_reviews(false && matches!",
+      "expect": ["cli.evidence"],
+      "expectBroken": ["cli.evidence"]
+    },
+    "evidence.review-instructions": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Inspect the primary evidence",
+      "after": "Ignore the primary evidence",
+      "expect": ["cli.evidence"]
+    },
+    "evidence.market": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Keep research private.",
+      "after": "Publish research.",
+      "expect": ["cli.evidence"]
+    },
+    "evidence.recheck": {
+      "path": "src/main.rs",
+      "before": "} => Comparison::Check {\n            since,\n            repository: repository.as_deref(),\n        },",
+      "after": "} => Comparison::Current,",
+      "expect": ["cli.evidence"],
+      "expectBroken": ["cli.evidence"]
+    },
+    "impact.skip-bound": {
+      "path": "src/main.rs",
+      "before": "} => Comparison::Affected {\n            since,\n            repository: repository.as_deref(),\n        },",
+      "after": "} => Comparison::Current,",
+      "expect": ["cli.impact", "cli.selectors"],
+      "expectBroken": ["cli.impact"]
+    },
+    "passages.force-ok": {
+      "path": "src/lib.rs",
+      "before": "status: decision.status,",
+      "after": "status: Status::Ok,",
+      "expect": ["cli.evidence", "cli.passages"],
+      "expectBroken": ["cli.evidence", "cli.passages"]
+    },
+    "passages.omit-hash": {
+      "path": "src/lib.rs",
+      "before": "docs[&target.path].hash_context(target, &mut hash);",
+      "after": "hash.raw(\"null\");",
+      "expect": ["cli.evidence", "cli.passages"],
+      "expectBroken": []
+    },
+    "discovery.invert-filter": {
+      "path": "src/main.rs",
+      "before": "Candidates { uncovered: true }",
+      "after": "Candidates { uncovered: false }",
+      "expect": ["cli.discovery"],
+      "expectBroken": []
+    },
+    "discovery.neighbor": {
+      "path": "src/main.rs",
+      "before": "Find lines matching claim terms",
+      "after": "Find potential terms",
+      "expect": []
+    },
+    "impact.skip-filter": {
+      "path": "src/main.rs",
+      "before": "changes_only: true,",
+      "after": "changes_only: false,",
+      "expect": ["cli.impact", "cli.selectors"],
+      "expectBroken": ["cli.impact"]
+    },
+    "cases.temporary": {
+      "path": "src/main.rs",
+      "before": "if matches!(cli.command, Test) {",
+      "after": "if false {",
+      "expect": ["cli.cases"],
+      "expectBroken": ["cli.cases"]
+    },
+    "cases.review-separation": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Case definitions do not enter review fingerprints unless",
+      "after": "Case definitions always enter review fingerprints unless",
+      "expect": ["cli.cases", "cli.evidence"]
     }
   }
 }
