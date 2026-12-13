@@ -20,8 +20,8 @@
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Git chain test kept unreviewed descendants pending after parent approval. The shallow checkout reproduced both Linux passages. The strict review test, generated graph comparison, and five Kani checks passed.",
-    "fingerprint": "c878fa31846f7762021ecc9f4b187c1661780c7499d232350f2c00a275650203"
+    "evidence": "The workflow at 4683211 installs Cumulus 0.4.0. Its signed Apple silicon binary passed both the parent review test and the strict review test. Renewing a parent left its child pending. Strict mode reported every missing review without changing the fingerprints.",
+    "fingerprint": "4680803e07637f4b83a2b91e3a10db5a8cfe7e0e6766b35a7ce9f0900a433a21"
   },
   "cli.impact": {
     "assessment": "supported",
@@ -38,7 +38,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The v0.4.0 manifest and all five downloads match the GitHub attestation for d7e20be. Setup reported that commit, installed identical Apple silicon bytes, and passed the demo and three offline target tests. The README example pins the separate v0.3.0 action at d2958a3.",
-    "fingerprint": "07072f618965086548bc39dc522463aa06c965356db5ded36f010e68c416546a"
+    "evidence": "The README workflow selects 4683211, whose manifest names the signed v0.4.0 release built from d7e20be. All five downloads matched the attestation and manifest. Setup printed that tag and commit. Its Apple silicon executable matched the release bytes and passed the demo. The offline tests verified three targets and rejected altered bytes.",
+    "fingerprint": "9302a71824da1a9151f9ffd2d1e12fd68876b9993dc9171d378160d9af6f435c"
   }
 }
