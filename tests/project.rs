@@ -898,3 +898,109 @@ fn one_index_serves_more_than_two_gib_of_individual_literal_searches() {
         assert_eq!(hits[0].matches, ["entry0", "entry69"]);
     }
 }
+
+#[test]
+fn selected_changes_keep_breakage_and_drop_unrelated_review_debt() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let sources = root.join("cli");
+    fs::create_dir(&sources).unwrap();
+    git(&sources, &["init", "-q"]);
+    let write = |name: &str, text: &str| fs::write(sources.join(name), text).unwrap();
+    write(
+        "config.json",
+        r#"{"size":1,"pin":2,"removed":null,"other":1}"#,
+    );
+    write("usage", "wait\n");
+    write("gone", "");
+    git(&sources, &["add", "."]);
+    git(&sources, &["commit", "-qm", "base"]);
+    fs::write(root.join("guide.md"), "install").unwrap();
+    fs::write(root.join("local"), "local").unwrap();
+    let mut claims = serde_json::Map::new();
+    for (id, selector) in [
+        ("debt", json!({"path":"config.json","pointer":"/size"})),
+        (
+            "pin",
+            json!({"path":"config.json","pointer":"/pin","equals":2}),
+        ),
+        (
+            "removed",
+            json!({"path":"config.json","pointer":"/removed"}),
+        ),
+        ("stale", json!({"path":"config.json","pointer":"/never"})),
+        ("gone", json!({"path":"gone"})),
+        ("absent", json!({"path":"absent"})),
+        ("cli", json!({"path":"usage","line":"wait"})),
+    ] {
+        let mut source = selector;
+        source["repository"] = json!("cli");
+        claims.insert(
+            id.into(),
+            json!({"statement":id,"review":"read","maxAgeDays":1,
+                       "sources":[source],"mentions":["install"]}),
+        );
+    }
+    claims.insert(
+        "shared".into(),
+        json!({"statement":"both","review":"read","dependsOn":["debt","removed"]}),
+    );
+    claims.insert(
+        "guide".into(),
+        json!({"statement":"guide","review":"read","dependsOn":["shared"],"mentions":["install"]}),
+    );
+    claims.insert(
+        "local".into(),
+        json!({"statement":"local","review":"read","maxAgeDays":1,
+                       "sources":[{"path":"local"}],"mentions":["install"]}),
+    );
+    let registry = json!({"version":1,"documents":["guide.md"],"claims":claims});
+    fs::write(root.join("cumulus.json"), registry.to_string()).unwrap();
+    let run = |cmd: &str, flags: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_cumulus"))
+            .current_dir(root)
+            .args([
+                cmd, "--repo", "cli=cli", "--in", "cli", "--since", "HEAD", "--json",
+            ])
+            .args(flags)
+            .output()
+            .unwrap()
+    };
+    let rows = |flags: &[&str]| {
+        let result = run("affected", flags);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        serde_json::from_slice::<Vec<Value>>(&result.stdout).unwrap()
+    };
+    assert_eq!(rows(&[]).len(), 10);
+    assert!(rows(&["--changes-only"]).is_empty());
+    write(
+        "config.json",
+        r#"{"size":1,"pin":2,"removed":null,"other":2}"#,
+    );
+    assert!(rows(&["--changes-only", "--summary"]).is_empty());
+    write("config.json", r#"{"size":1,"pin":3,"other":2}"#);
+    write("usage", "navigate\n");
+    fs::remove_file(sources.join("gone")).unwrap();
+    let changed = rows(&["--changes-only", "--summary"]);
+    let ids: Vec<_> = changed
+        .iter()
+        .map(|item| item["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["pin", "removed", "gone", "cli", "shared", "guide"]);
+    assert!(changed[..4].iter().all(|v| v["status"] == "failed"));
+    assert_eq!(changed[5]["occurrenceCount"], 1);
+    assert_eq!(
+        rows(&["--changes-only"])[5]["occurrences"][0]["path"],
+        "guide.md"
+    );
+    assert_eq!(run("check", &[]).status.code(), Some(1));
+    assert_eq!(run("check", &["--changes-only"]).status.code(), Some(2));
+    write("config.json", "{");
+    let invalid = run("affected", &["--changes-only"]);
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(invalid.stdout.is_empty());
+}

@@ -13,6 +13,7 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
+| Compare two Browser releases during a site's first review | All 105 claims came up for review, although two selections changed | [The change filter](tests/project.rs) follows those sources, including deletions, through dependent claims and keeps unrelated deadlines in the full check. |
 | Repeat a short suffix 1,024 times next to an 8,192-byte phrase | The index inherited every copy at each matching state | [The matcher](src/literal.rs) stores one pattern, retains distinct owners, and limits the number of inherited suffixes. |
 | Add 26 phrases to a 427-phrase site | The budget counted a scan per phrase while the matcher read the page once | The [growth test](tests/project.rs) finds shared watches and folded candidates beyond two GiB of equivalent individual scans. |
 | Quote one method in a playback example and search for the others | Unmarked lines in the same selected passage kept appearing as leads | [Search by covered lines](src/search.rs) checks interval membership against a linear union. The [CLI test](tests/project.rs) keeps a second example and a sibling JSON field visible. |
@@ -45,6 +46,7 @@ kani src/policy.rs --output-format terse
 - `finishing_a_search_preserves_every_group` checks four pending terms across three groups, all initial group hits, all owner assignments and match results, and all eight-bit probe budgets. A successful fallback returns the union of the hits. Too few probes return an error.
 - `a_batch_cannot_hide_a_pending_ancestor` checks the parent and leaf submissions in a chain of three claims with a retained middle record. It varies verdicts, fingerprint matches, hard failures, and the middle record's presence, age, and interval.
 - `every_review_decision` checks all combinations of review presence, fingerprint match, verdict, 64-bit ages and intervals, hard failures, dependency state, changed sources, and comparison mode against a separate pass condition.
+- `change_reachability_is_independent_of_review_debt` checks four claims in a diamond. It varies every direct change, failure, and expiry independently in both comparison modes. The historical report follows each changed input through both branches. A pending review or failed check on either branch always reaches the final claim.
 - `a_review_cannot_hide_an_affected_descendant` checks two reviewed parents, a reviewed intermediate claim, and an unreviewed descendant. Each incoming change can originate independently.
 - `passage_bounds_preserve_the_quote_and_only_its_context` compares the production binary search with a linear scan over every nonempty span and every pattern of paragraph breaks in up to six lines. It also checks that selection without expansion preserves the exact span.
 - `selectors_up_to_twelve_bytes` verifies ID and pointer grammar equivalence and bounds for every byte sequence of length 0 through 12. The length bound applies to this proof only.

@@ -78,7 +78,8 @@ If a search keeps pointing at lines in a paragraph you already track, use `cumul
 | Question | Command |
 | --- | --- |
 | Are any checks broken or reviews due? | `cumulus check` |
-| Which sources changed, even if reviewed? | `cumulus affected --since origin/main --summary` |
+| Which sources changed, and what else needs review? | `cumulus affected --since origin/main --summary` |
+| Which claims did this revision touch? | `cumulus affected --since origin/main --changes-only` |
 | Does each affected claim have current support? | `cumulus check --since origin/main` |
 | Does every claim have current support? | `cumulus check --require-reviews` |
 
@@ -147,6 +148,14 @@ A website can watch a separate CLI checkout. Add `"repository":"cli"` to a sourc
 ```sh
 cumulus affected --repo cli=../cli --in cli --since origin/main --json
 ```
+
+If the first review of a site is due, the report can include every claim. With Cumulus 0.5 or later, use `--changes-only` to isolate one release.
+
+```sh
+cumulus affected --repo cli=../cli --in cli --since origin/main --changes-only --summary
+```
+
+A removed flag shows up even if the watch fails. A review due on an unrelated page stays in `cumulus check`. Keep the full check in CI.
 
 The revision and working files come from `../cli`. Cumulus never fetches a revision or visits a URL. For a service or outside reference, save a permitted snapshot and document how to refresh it, or set a review interval.
 

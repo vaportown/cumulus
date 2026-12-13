@@ -320,6 +320,51 @@ mod proofs {
     }
 
     #[kani::proof]
+    fn change_reachability_is_independent_of_review_debt() {
+        // A source fans out through two branches, one of which can have
+        // unrelated overdue work. A selector can fail on any branch.
+        let changed: [bool; 4] = kani::any();
+        let failed: [bool; 4] = kani::any();
+        let overdue: [bool; 4] = kani::any();
+        let gate: bool = kani::any();
+        let visit = |index: usize, mut impact: Impact| {
+            impact.changed |= changed[index];
+            let evidence = Evidence::classify(
+                Some((Assessment::Supported, true, u64::from(overdue[index]))),
+                Some(1),
+            );
+            evidence.decide(failed[index], impact, gate)
+        };
+        let root = visit(0, Impact::default());
+        let mut fork = Impact::default();
+        fork.include(root);
+        let left = visit(1, fork);
+        let right = visit(2, fork);
+        let mut joined = Impact::default();
+        joined.include(left);
+        joined.include(right);
+        let leaf = visit(3, joined);
+        assert_eq!(left.affected, changed[0] || changed[1]);
+        assert_eq!(right.affected, changed[0] || changed[2]);
+        assert_eq!(
+            leaf.affected,
+            changed[0] || changed[1] || changed[2] || changed[3]
+        );
+        let blocked = failed[0]
+            || failed[1]
+            || failed[2]
+            || failed[3]
+            || overdue[0]
+            || overdue[1]
+            || overdue[2]
+            || overdue[3];
+        assert_eq!(
+            leaf.status != Status::Ok,
+            blocked || (!gate && leaf.affected)
+        );
+    }
+
+    #[kani::proof]
     #[kani::unwind(4)]
     fn a_review_cannot_hide_an_affected_descendant() {
         let local: bool = kani::any();

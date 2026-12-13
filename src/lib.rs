@@ -104,6 +104,13 @@ impl Analysis {
         self.rows().filter(|row| row.status != Status::Ok)
     }
 
+    /// Claims whose selected inputs changed, and their transitive dependents.
+    /// Includes newly broken selectors and resolved reviews. An analysis
+    /// without a comparison has no changes, even when reviews are overdue.
+    pub fn changes(&self) -> impl Iterator<Item = &Row> {
+        self.rows().filter(|row| row.affected)
+    }
+
     /// Return an updated review map for inspection. No files are changed.
     pub fn record(
         &self,
@@ -291,12 +298,14 @@ impl Project {
             let claim = &registry.claims[id];
             let mut failures = Vec::new();
             let mut changes = Vec::new();
+            let mut impact = Impact::default();
             let mut inputs = BTreeMap::new();
             for source in &claim.sources {
                 let projection = sources
                     .select(source, &mut budget)
                     .with_context(|| id.clone())?;
                 inputs.insert(source.key.as_str(), projection.hash);
+                impact.changed |= projection.changed;
                 if let Some(problem) = projection.problem {
                     failures.push(format!("{} {problem}", source.location()));
                 } else if projection.changed {
@@ -304,10 +313,6 @@ impl Project {
                 }
             }
             let mut dependencies = Vec::new();
-            let mut impact = Impact {
-                changed: !changes.is_empty(),
-                pending: false,
-            };
             let source_keys: std::collections::HashSet<_> = inputs.keys().copied().collect();
             for parent in &claim.depends_on {
                 let row = &rows[parent];

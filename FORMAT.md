@@ -122,6 +122,7 @@ Use `record` for a single decision about the files at invocation. Use `prepare` 
 | `candidates` | Term matches outside that claim's selected starting lines |
 | `candidates --uncovered` | Term matches outside the full lines in that claim's selected passages |
 | `affected --since REF` | Changed inputs and dependents, plus unresolved reviews and failures |
+| `affected --since REF --changes-only` | Changed source selections and every claim that depends on them |
 | `check` | Broken checks and pending reviews |
 | `check --since REF` | Also require support on each directly or transitively changed claim |
 | `check --require-reviews` | Require support on every claim, even after deletion of the review file |
@@ -129,6 +130,8 @@ Use `record` for a single decision about the files at invocation. Use `prepare` 
 Candidate searches use case-folded substring matches on document lines. With `--uncovered` (Cumulus 0.4 or later), paragraph targets exclude their full spans and line targets exclude one row. A JSON pointer covers one decoded string, so its physical line remains searchable for other fields. Review these hits as leads. Use `chunks` to inspect the selected text and its status.
 
 Both comparisons read local Git objects and working files in one checkout. `--in NAME` selects a bound checkout. A supported review can resolve a change for `check --since`. The historical report includes the change regardless of review. A review of a parent does not clear its dependents. A revision comparison selects sources using the current registry. Store reviews to detect changed wording and selector edits.
+
+With `--changes-only` (Cumulus 0.5 or later), a selector that starts or stops matching counts as a change. A missing file, a missing pointer, and a present JSON null are distinct. Two values that both violate `equals` count as a change if the values differ. A selector that returns the same failure on both sides stays out of this report. Reading an invalid document or revision can stop the comparison. Use `check` for unresolved failures, deadlines, and reviews invalidated by edits to passages. In Rust, `Analysis::changes()` iterates over the same claims in dependency order, including changes with current support.
 
 Use `--json` for structured reports. `--summary` on `scan`, `affected`, and `check` replaces passages with an occurrence count. `check` exits 1 when a claim fails or needs review. Invalid input, broken document quotes, and Git failures exit 2. Successful reports exit 0 even when they list work.
 
