@@ -874,7 +874,7 @@
     "reference.lookup-row": {
       "kind": "document",
       "path": "README.md",
-      "before": "Which guides depend on a vendor page?",
+      "before": "Which claims depend on a vendor page?",
       "after": "Which guides have a review?",
       "expect": [
         "cli.references"

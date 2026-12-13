@@ -144,7 +144,7 @@ Run `cumulus test`. Expect `4 of 4 cases passed`. Delete the marker above the do
 
 | Question | Command |
 | --- | --- |
-| Which guides depend on a vendor page? | `cumulus references URL --summary` |
+| Which claims depend on a vendor page? | `cumulus references URL --summary` |
 | Which edits reach the wrong claims? | `cumulus test` |
 | Are any checks broken or reviews due? | `cumulus check` |
 | Which sources changed, and what else needs review? | `cumulus affected --since origin/main --summary` |
@@ -185,7 +185,7 @@ On success, compare `review.next.json` with `cumulus.reviews.json`, check that t
 
 ## Check a pull request
 
-Commit `cumulus.tests.json` with all four cases alongside the four example files. Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.7.1. The release tag identifies the source used to build the binaries.
+Commit `cumulus.tests.json` with all four cases alongside the four example files. Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.8.0. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -200,7 +200,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: vaportown/cumulus@1326825dd00e09e6eb2b6c919ac9a562b6ace20b
+      - uses: vaportown/cumulus@14497866c5d0068bc41d15733b242696a66fa0c6
       - name: Check the passages affected by this pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -335,14 +335,14 @@ The narrower selector skipped both unrelated edits. A refactor can remove the ex
 ## Install a pinned release
 
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.7.1
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.8.0
 ```
 
 On Apple silicon, download the binary in an empty directory. The GitHub CLI verifies the file against the signed release before installation.
 
 ```sh
-gh release download v0.7.1 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
-  gh release verify-asset v0.7.1 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
+gh release download v0.8.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
+  gh release verify-asset v0.8.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus" &&
   "$HOME/.local/bin/cumulus" --version
