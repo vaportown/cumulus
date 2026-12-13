@@ -111,6 +111,7 @@ When the product changes, check the source and update the example edit with it. 
 
 | Question | Command |
 | --- | --- |
+| Which source edits reach the wrong claims? | `cumulus test` |
 | Are any checks broken or reviews due? | `cumulus check` |
 | Which sources changed, and what else needs review? | `cumulus affected --since origin/main --summary` |
 | Which claims did this revision touch? | `cumulus affected --since origin/main --changes-only` |
@@ -148,7 +149,7 @@ On success, compare `review.next.json` with `cumulus.reviews.json`, check that t
 
 ## Check a pull request
 
-Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a reviewed commit. That commit includes the [manifest](packaging/release-digests.txt) for Cumulus 0.5.0. The release tag identifies the source used to build the binaries.
+Commit `cumulus.tests.json` alongside the four files in the example. Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a reviewed commit. That commit includes the [manifest](packaging/release-digests.txt) for Cumulus 0.6.0. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -163,17 +164,21 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: vaportown/cumulus@976016d2a4e077631045d45ed462c9e6f0dbf567
+      - uses: vaportown/cumulus@7baa4ac78d3521cc61953a7327b236bb307bf1de
       - name: Check the passages affected by this pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: cumulus check --since "$BASE" --summary
+      - name: Test which claims each example edit reaches
+        run: cumulus test
 ```
 
 <!-- claim[cli.setup] -->
 The action downloads one binary, checks its SHA-256 digest before execution, and puts `cumulus` on the path for later steps. Its outputs give the release `tag`, `version`, and source `commit`. The default pull request checkout contains a test merge. A depth of two includes its parents, including the base revision. If you check out the head branch directly, fetch the base commit too.
 
-The example checks for changed sources. After recording evidence for every claim, add `--require-reviews` to the command. This also flags changed prose, an expired assessment, or a missing review file. Test the gate by changing a qualifier beside a quote while leaving the quote intact.
+The check compares sources with the base revision. The test applies the edits in memory. If you have no source cases yet, omit the `cumulus test` step.
+
+After recording evidence for every claim, add `--require-reviews` to `cumulus check`. This also flags changed prose, an expired assessment, or a missing review file. Test the gate by changing a qualifier beside a quote while leaving the quote intact.
 
 ## Follow a source across repositories
 
@@ -235,20 +240,22 @@ The narrower selector skipped both unrelated edits. A refactor can remove the ex
 ## Build from source
 
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.5.0
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.6.0
 ```
 
-For a downloaded binary, verify the asset before installing it. Run this example on Apple silicon from the download directory.
+On Apple silicon, download the binary in an empty directory. The GitHub CLI verifies the file against the signed release before installation.
 
 ```sh
-gh release verify-asset v0.5.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus
-mkdir -p "$HOME/.local/bin"
-install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus"
+gh release download v0.6.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
+  gh release verify-asset v0.6.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus" &&
+  "$HOME/.local/bin/cumulus" --version
 ```
 
 ## Verification & architecture
 
-The library exposes `Project::open`, `Project::from_files`, `Project::analyze`, and `Analysis::chunks`. The CLI uses the same code as the historical replay. See [the registry for this README](cumulus.json), [the tests and proof boundaries](VERIFICATION.md), and [the compatibility suite](parity/README.md).
+The library exposes `Project::open`, `Project::from_files`, `Project::analyze`, `Project::test_sources`, and `Analysis::chunks`. The CLI uses the same code as the historical replay. See [the registry for this README](cumulus.json), [the tests and proof boundaries](VERIFICATION.md), and [the compatibility suite](parity/README.md).
 
 Cumulus checks declared evidence, deadlines, and selected text. It can miss a paraphrase or a change in behavior that preserves a selector. A reviewer decides whether the assertion holds.
 

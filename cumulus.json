@@ -96,6 +96,7 @@
         {"path": "README.md", "quote": "It installs the [setup action]"},
         {"path": "README.md", "quote": "- uses: vaportown/cumulus@"},
         {"path": "README.md", "quote": "cargo install --locked --git"},
+        {"path": "README.md", "quote": "gh release download"},
         {"path": "README.md", "quote": "gh release verify-asset"}
       ],
       "maxAgeDays": 365,
