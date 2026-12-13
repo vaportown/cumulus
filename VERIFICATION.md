@@ -13,6 +13,7 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
+| Edit the rotation bullet next to a forge count in the Vapor README | Paragraph review reopened the unrelated count | [A line target](tests/project.rs) ignores adjacent rows and catches a qualifier on its own line. |
 | Approve a changed source with two unreviewed dependents | Passing the parent erased the change signal downstream | [A chain of three claims](tests/project.rs) requires each review separately. |
 | Edit a helper below the forge table | Watching the entire file flagged an unrelated change | Select the table by unique boundary lines and compare its contents. |
 | Close the report pipe | A write error changed a pending check into a pass | Both buffered and streamed checks retain exit 1. |
@@ -38,13 +39,14 @@ kani src/policy.rs --output-format terse
 
 - `every_review_decision` checks all combinations of review presence, fingerprint match, verdict, 64-bit ages and intervals, hard failures, dependency state, changed sources, and comparison mode against a separate pass condition.
 - `a_review_cannot_hide_an_affected_descendant` checks two reviewed parents, a reviewed intermediate claim, and an unreviewed descendant. Each incoming change can originate independently.
+- `passage_bounds_preserve_the_quote_and_only_its_context` compares the production binary search with a linear scan over every nonempty span and every pattern of paragraph breaks in up to six lines. It also checks that selection without expansion preserves the exact span.
 - `selectors_up_to_twelve_bytes` verifies ID and pointer grammar equivalence and bounds for every byte sequence of length 0 through 12. The length bound applies to this proof only.
 
 These checks cover the named functions. They do not prove Git, the JSON decoder, SHA-256, the filesystem, or the accuracy of a claim.
 
 ## Generate inputs
 
-[Property tests](src/properties.rs) compare cycle detection with a transitive closure algorithm and changed-claim propagation with an independent reachability calculation. Generated strings exercise selector syntax, escaped JSON fields, duplicates, arbitrary UTF-8, paths, globs, markers, and passage export.
+[Property tests](src/properties.rs) compare cycle detection with a transitive closure algorithm and changed-claim propagation with an independent reachability calculation. Random lists and Unicode separators test that moving a line target preserves its key and review fingerprint while changing text on either side of the quote changes both. Generated strings exercise selector syntax, escaped JSON fields, duplicates, arbitrary UTF-8, paths, globs, markers, and passage export.
 
 [CLI tests](tests/test_cli.py) run Git comparisons in disposable repositories and check exit codes, record expiry, source binding, and terminal escaping. The [differential suite](parity/README.md) compares reports and review fingerprints with a frozen copy of the original Python release. Its stress cases cover Unicode case folding and finite binary64 values. The suite documents the stricter input handling.
 

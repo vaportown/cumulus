@@ -13,7 +13,7 @@ cargo build --locked
 cargo test --locked
 CUMULUS_BIN=target/debug/cumulus python3 tests/test_cli.py
 CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases 40 --stress
-./cumulus check
+./cumulus check --require-reviews
 ./cumulus demo
 ```
 

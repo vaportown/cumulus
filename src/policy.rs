@@ -94,6 +94,21 @@ impl Evidence {
     }
 }
 
+/// Expand a matched span to the nearest outside paragraph boundaries.
+/// Breaks are sorted zero-based line indices. None keeps the match's lines.
+pub(crate) fn passage_span(
+    span: std::ops::Range<usize>,
+    lines: usize,
+    breaks: Option<&[usize]>,
+) -> std::ops::Range<usize> {
+    let Some(breaks) = breaks else { return span };
+    let left = breaks.partition_point(|&i| i < span.start);
+    let right = breaks.partition_point(|&i| i < span.end);
+    let start = if left == 0 { 0 } else { breaks[left - 1] + 1 };
+    let end = breaks.get(right).copied().unwrap_or(lines);
+    start..end
+}
+
 // Validate the grammar over bytes. A dot starts a nonempty segment, whose
 // first character may be a digit, underscore, or hyphen after the first dot.
 pub(crate) fn valid_id(id: &[u8]) -> bool {
@@ -204,6 +219,38 @@ mod proofs {
         leaf.include(middle);
         let decision = Evidence::Optional.decide(false, leaf, true);
         assert_eq!(decision.status == Status::Review, local || left || right);
+    }
+
+    #[kani::proof]
+    #[kani::unwind(10)]
+    fn passage_bounds_preserve_the_quote_and_only_its_context() {
+        let mask: [bool; 6] = kani::any();
+        let lines: usize = kani::any();
+        let start: usize = kani::any();
+        let end: usize = kani::any();
+        kani::assume(start < end && end <= lines && lines <= mask.len());
+        let mut breaks = [0; 6];
+        let mut count = 0;
+        for i in 0..lines {
+            if mask[i] {
+                breaks[count] = i;
+                count += 1;
+            }
+        }
+        let narrow = passage_span(start..end, lines, None);
+        assert!(narrow.start == start && narrow.end == end);
+        let wide = passage_span(start..end, lines, Some(&breaks[..count]));
+        assert!(wide.start <= start && end <= wide.end && wide.end <= lines);
+        // Independent linear scan, including quotes across internal boundaries.
+        let mut left = start;
+        let mut right = end;
+        while left > 0 && !mask[left - 1] {
+            left -= 1;
+        }
+        while right < lines && !mask[right] {
+            right += 1;
+        }
+        assert!(wide.start == left && wide.end == right);
     }
 
     #[kani::proof]

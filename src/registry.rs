@@ -166,11 +166,32 @@ impl TryFrom<Value> for Source {
     }
 }
 
+/// Explicit bounds for quoted text. Omission keeps the document default.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase", try_from = "String")]
+pub enum QuoteContext {
+    /// The full physical line of a self-contained list item or table row.
+    Line,
+}
+
+impl TryFrom<String> for QuoteContext {
+    type Error = &'static str;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        match value.as_str() {
+            "line" => Ok(Self::Line),
+            _ => Err("target context must be 'line' or omitted"),
+        }
+    }
+}
+
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Target {
     pub path: String,
     pub quote: String,
+    #[serde(default, deserialize_with = "present")]
+    pub context: Option<QuoteContext>,
     #[serde(default, deserialize_with = "present")]
     pub scene: Option<String>,
     #[serde(default, deserialize_with = "present")]
@@ -288,6 +309,16 @@ impl Registry {
             );
             for target in &c.targets {
                 validate_path(&target.path)?;
+                if let Some(QuoteContext::Line) = target.context {
+                    ensure!(
+                        target.pointer.is_none(),
+                        "{id}: a JSON pointer selects the entire string, omit context"
+                    );
+                    ensure!(
+                        !target.quote.contains(crate::LINE_ENDS),
+                        "{id}: line context requires a quote on a single line"
+                    );
+                }
                 ensure!(
                     target
                         .pointer

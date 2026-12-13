@@ -53,6 +53,16 @@ Cumulus fingerprints the entire selected string, including any qualifiers. Refor
 
 Ordinary quotes match the listed document with line breaks normalized to LF. Matches can overlap. A missing or ambiguous quote fails. In Markdown, MDX, and text files (`.md`, `.mdx`, `.markdown`, and `.txt`), the context extends to the next blank line or marker in either direction. Other file types include the selected lines. Moving a passage without changing its context preserves its fingerprint. Reordering several passages can change it.
 
+A target can opt into `"context":"line"` for an independent list item or table row.
+
+```json
+{"path":"README.md","quote":"Shepherds pull requests across 10 Git forge families","context":"line"}
+```
+
+Cumulus 0.3 and later select the complete physical line, including text before and after the quote. The quote must be unique in the document and fit on one line. A JSON pointer already selects a complete string and cannot take `context`. Omit `context` to keep the default. Other values, including `null`, fail. Earlier readers reject the field.
+
+Changing the context setting invalidates the review and the passage key even if the text is identical. A later line wrap can put qualifying text outside a line target. Reserve this setting for rows that stand alone. Markers and `mentions` keep the document default.
+
 ## Select source values
 
 Each source has a `path`. To bind a different checkout, add a `repository` ID and pass `--repo NAME=PATH` on every command. The optional `url` records where a local snapshot came from. Cumulus never fetches it.
@@ -115,6 +125,7 @@ Omit the ID to export every occurrence. The default output is one JSON object pe
 | `path`, `line` | Document and one-based marker target or quote start |
 | `startLine`, `endLine` | Inclusive, one-based context range in the document |
 | `scene`, `pointer` | Quote label and optional JSON selector |
+| `context` | Present as `line` for a quote with explicit line context |
 | `text` | Passage context, or the decoded string at a JSON pointer |
 | `status`, `assessment` | Current result and matching recorded verdict, if any |
 | `fingerprint` | Claim-wide review fingerprint |

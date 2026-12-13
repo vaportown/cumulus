@@ -1,4 +1,28 @@
 {
+  "cli.demo": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "The native demo reported cli.platforms after removing Linux, with README.md line 2 and install.md line 4. The README integration test reproduced the two passages and kept a color change quiet.",
+    "fingerprint": "d320ac126baa537d46d0960a6fe005e22f842ed2094a4fd97faddfdea3c82414"
+  },
+  "cli.evidence": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "The shallow Git integration and dependency chain tests passed. Reviewing the parent preserved both outstanding dependents. Kani verified the decision and propagation functions. Requiring reviews flagged the four claims without a record.",
+    "fingerprint": "1a6d36136385918cf165a7cab51c68e6d56e9500f450a92099c813dbfb7cf95f"
+  },
+  "cli.impact": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "The replay at Vapor 61d9761d found docs/landing.md line 179 and the guide candidate at line 25. The updated claims at 4cb59224 passed. Changes to the copyright and enum order left the selected text unchanged. Changing forge support triggered review.",
+    "fingerprint": "289cd907845327e1ebf6881e5c4c2887820ebd44d028b1480a573f19e041e898"
+  },
+  "cli.passages": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "The integration tests covered distinct decoded caption and speech strings, plus line and paragraph targets. The list control kept the moved line key and caught a qualifier outside the quote. All 192 generated line cases passed. Kani verified paragraph and line selection through six lines.",
+    "fingerprint": "20d4b847bcb2d78cc9c1e207a88d842ffe2835a258227b19eeaa746e1631dac8"
+  },
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-12",
