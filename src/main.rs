@@ -1,7 +1,9 @@
+#[cfg(test)]
+mod cli_properties;
 mod reference_cli;
 
-use anyhow::{Context, Result, ensure};
-use clap::{Parser, Subcommand, ValueEnum, error::ErrorKind};
+use anyhow::{Result, ensure};
+use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum, error::ErrorKind};
 use cumulus::{Assessment, Comparison, Project, Row, Status};
 use indexmap::IndexMap;
 use reference_cli::{ReferenceArgs, references};
@@ -16,14 +18,40 @@ use time::OffsetDateTime;
 #[command(version, about)]
 /// Find passages to review when their sources change
 struct Cli {
-    /// Bind a trusted local checkout. Repeat for each repository.
-    #[arg(long, global = true, value_name = "NAME=PATH")]
-    repo: Vec<String>,
+    #[command(flatten)]
+    repositories: Repositories,
     /// Print machine-readable output
     #[arg(long, global = true)]
     json: bool,
     #[command(subcommand)]
     command: Command,
+}
+
+#[derive(Args)]
+struct Repositories {
+    /// Bind a local checkout. The references command checks only the spelling.
+    #[arg(long, value_name = "NAME=PATH")]
+    repo: Vec<String>,
+}
+
+// A global repeatable option in clap can replace all values before
+// the subcommand with the list after it. Parse the same typed option
+// on each side, then validate every binding together.
+fn parse_cli(
+    args: impl IntoIterator<Item = impl Into<std::ffi::OsString> + Clone>,
+) -> clap::error::Result<Cli> {
+    let mut matches = Cli::command()
+        .mut_subcommands(Repositories::augment_args)
+        .try_get_matches_from(args)?;
+    let after = matches
+        .subcommand()
+        .map(|(_, args)| Repositories::from_arg_matches(args))
+        .transpose()?;
+    let mut cli = Cli::from_arg_matches_mut(&mut matches)?;
+    if let Some(after) = after {
+        cli.repositories.repo.extend(after.repo);
+    }
+    Ok(cli)
 }
 
 #[derive(clap::Args, Clone, Copy, Default)]
@@ -78,10 +106,10 @@ enum Command {
         /// Limit the export to one claim
         id: Option<String>,
         /// Emit one object per line (default)
-        #[arg(long, conflicts_with = "json")]
+        #[arg(long)]
         jsonl: bool,
     },
-    /// List source URLs or trace a reference to passages offline
+    /// List URLs or trace a URL or repository to passages offline
     References(ReferenceArgs),
     /// Search registered documents, including unmarked lines
     Find { text: String },
@@ -127,8 +155,10 @@ impl From<Verdict> for Assessment {
 fn safe(text: &str) -> String {
     let mut out = String::new();
     for c in text.chars() {
-        if (c.is_control() && !matches!(c, '\n' | '\t'))
-            || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+        // Registry values and passages must stay on the report line that
+        // owns them. Preserve the original strings in machine output.
+        if c.is_control()
+            || matches!(c, '\u{061c}' | '\u{200e}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
         {
             out.extend(c.escape_default());
         } else {
@@ -233,6 +263,11 @@ fn report(out: &mut impl Write, rows: &[&Row], machine: bool, view: ReportView) 
 
 fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
     use Command::*;
+    let bindings = cumulus::repository_bindings(cli.repositories.repo.iter().map(String::as_str))?;
+    ensure!(
+        !(cli.json && matches!(cli.command, Chunks { jsonl: true, .. })),
+        "choose --json or --jsonl"
+    );
     if matches!(cli.command, Demo) {
         report(
             out,
@@ -250,14 +285,11 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                 ..
             }
     ));
-    for binding in &cli.repo {
-        let (name, path) = binding
-            .split_once('=')
-            .context("use --repo NAME=PATH once per repository")?;
-        project.bind(name, path)?;
-    }
     if let References(args) = &cli.command {
         return references(&project, args, out, cli.json, status);
+    }
+    for (name, path) in bindings {
+        project.bind(name, path)?;
     }
     if matches!(cli.command, Test) {
         let rows = project.test_cases()?;
@@ -416,7 +448,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::try_parse().unwrap_or_else(|e| {
+    let cli = parse_cli(std::env::args_os()).unwrap_or_else(|e| {
         if e.kind() == ErrorKind::DisplayVersion {
             println!("{}", env!("CARGO_PKG_VERSION"));
             std::process::exit(0);

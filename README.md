@@ -145,6 +145,8 @@ Run `cumulus test`. Expect `4 of 4 cases passed`. Delete the marker above the do
 | Question | Command |
 | --- | --- |
 | Which claims depend on a vendor page? | `cumulus references URL --summary` |
+| What uses the CLI checkout? | `cumulus references --in cli --summary` (0.9+) |
+| Which claims can I trace before building the guides? | `cumulus references URL --registry-only` (0.9+) |
 | Which edits reach the wrong claims? | `cumulus test` |
 | Are any checks broken or reviews due? | `cumulus check` |
 | Which sources changed, and what else needs review? | `cumulus affected --since origin/main --summary` |
@@ -218,7 +220,21 @@ After recording evidence for every claim, add `--require-reviews` to `cumulus ch
 
 ## Follow a source across repositories
 
-A website can watch a separate CLI checkout. Add `"repository":"cli"` to a source and bind its directory at the command line.
+A website can watch a separate CLI checkout. Add `"repository":"cli"` to the source for `platforms.json`. With Cumulus 0.9 or later, list the claims that use this repository before you download a release.
+
+```sh
+cumulus references --in cli --registry-only
+```
+
+<!-- watch[cli.references] -->
+```text
+cli.platforms  passages=unscanned
+  sources[0]  cli:platforms.json
+  The CLI ships for Linux.
+  Inspect the release assets and test the Linux download.
+```
+
+The repository lookup includes sources without a URL. Omit `--registry-only` to see the passages. To find which inputs changed, check out the release in `../cli`, pick a base revision there, and compare the selected values.
 
 ```sh
 cumulus affected --repo cli=../cli --in cli --since origin/main --json
@@ -231,6 +247,9 @@ cumulus affected --repo cli=../cli --in cli --since origin/main --changes-only -
 ```
 
 A removed flag shows up even if the watch fails. A review due on an unrelated page stays in `cumulus check`. Keep the full check in CI. If the JSON you compare is malformed at the base revision, the command can exit 2 even when the current pointer is missing. Inspect the base file before trusting the comparison.
+
+<!-- watch[cli.bindings] -->
+Bind each repository name once. With Cumulus 0.9 or later, `--repo` options on either side of the command belong to one list. A repeated name stops the command, even if both paths agree.
 
 The revision and working files come from `../cli`. Cumulus never fetches a revision or visits a URL. For a service or outside reference, save a permitted snapshot and document how to refresh it, or set a review interval.
 
@@ -258,6 +277,24 @@ Omit `--summary` to read the passages and review procedure. Add `--exact` when t
 The lookup works offline. Visit the primary source, compare the saved list, and update the evidence before recording a decision. A URL match alone says nothing about whether Linux support changed.
 
 For many notices, run `cumulus references --graph --json` once. Process the rows in order. Keep a row if a URL in `direct` matches or an ID in `via` was kept. The [report format](FORMAT.md#trace-outside-references) describes matching, output fields, and exit codes.
+
+### Trace a notice before the build
+
+A release arrives before `install.md` has been generated. With Cumulus 0.9 or later, copy `cumulus.json` into an empty directory and repeat the lookup there.
+
+```sh
+cumulus references 'https://example.org/downloads' --registry-only
+```
+
+<!-- watch[cli.references] -->
+```text
+cli.platforms  passages=unscanned
+  sources[0]  https://example.org/downloads#linux  platforms.json
+  The CLI ships for Linux.
+  Inspect the release assets and test the Linux download.
+```
+
+Use the result to plan the review. In JSON, `"occurrences": null` means Cumulus skipped the documents. An empty array means it scanned them and found no passage for that claim. After the build, repeat the lookup without `--registry-only` and run `cumulus check --require-reviews`.
 
 ### Find the selector that changed
 

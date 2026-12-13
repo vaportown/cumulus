@@ -46,6 +46,14 @@ The [README integration test](tests/project.rs) copies the four sample files, ch
 
 A release notice names a page while two citations name different sections. Exact matching can miss one. Listing all paths can repeat a shared descendant. The [reference tests](tests/references.rs) compare one graph export and individual lookups with an independent walk over generated dependencies.
 
+The [bounded graph test](src/reference/tests.rs) compares the Rust traversal with an independent transitive closure. With five vertices in topological order, ten edges are possible. The test checks all 1,024 edge sets and all 32 sets of matching citations per graph. It compares membership, immediate parents, and order, including nodes that cite the source and inherit it. The bound covers 32,768 inputs. Generated cases extend the comparison to sixteen vertices and both URL modes.
+
+A renamed version constant in an unrelated document stopped a pricing lookup. The registry-only test renames a target, checks that the full lookup fails, and compares the plan with the report after repair.
+
+The [CLI properties](src/cli_properties.rs) also vary argument order. Supplying `--repo` on both sides of a command once let a passing checkout hide a failed comparison. The tests require every distinct alias to survive and every duplicate to fail.
+
+The [repository lookup tests](tests/references.rs) generate sources with and without URLs, local files, and similar aliases. An upstream release can affect a guide through a second claim. The tests compare each immediate parent, the original source indices, and the scanned and unscanned reports.
+
 ## Check the review rule
 
 Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI uses.

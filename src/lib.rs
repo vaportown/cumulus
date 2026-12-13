@@ -38,7 +38,9 @@ pub use document::{Anchor, Occurrence};
 pub use exercise::{CaseKind, CaseResult};
 pub use history::read_revision;
 pub use policy::{Assessment, Status};
-pub use reference::{Citation, ReferenceImpact, ReferenceMode, References};
+pub use reference::{
+    Citation, ReferenceImpact, ReferenceMode, References, RepositoryImpact, Unscanned,
+};
 pub use registry::{QuoteContext, Review};
 pub use search::Hit;
 
@@ -167,6 +169,31 @@ impl Analysis {
     }
 }
 
+const BINDING_USAGE: &str = "use --repo NAME=PATH once per repository";
+
+fn check_binding(name: &str, path: &Path, duplicate: bool) -> Result<()> {
+    ensure!(
+        valid_id(name.as_bytes()) && !duplicate && !path.as_os_str().is_empty(),
+        BINDING_USAGE
+    );
+    Ok(())
+}
+
+/// Parse repeated `NAME=PATH` options without touching the filesystem.
+/// Query-only callers can validate shared options without opening checkouts.
+pub fn repository_bindings<'a>(
+    args: impl IntoIterator<Item = &'a str>,
+) -> Result<BTreeMap<&'a str, &'a Path>> {
+    let mut paths = BTreeMap::new();
+    for arg in args {
+        let (name, path) = arg.split_once('=').context(BINDING_USAGE)?;
+        let path = Path::new(path);
+        check_binding(name, path, paths.contains_key(name))?;
+        paths.insert(name, path);
+    }
+    Ok(paths)
+}
+
 impl Project {
     pub fn open(root: impl AsRef<Path>) -> Result<Self> {
         Ok(Self {
@@ -202,12 +229,7 @@ impl Project {
     }
 
     pub fn bind(&mut self, name: &str, path: impl AsRef<Path>) -> Result<()> {
-        ensure!(
-            valid_id(name.as_bytes())
-                && !self.repos.contains_key(name)
-                && !path.as_ref().as_os_str().is_empty(),
-            "use --repo NAME=PATH once per repository"
-        );
+        check_binding(name, path.as_ref(), self.repos.contains_key(name))?;
         self.repos
             .insert(name.to_owned(), Root::open(path.as_ref())?);
         Ok(())

@@ -624,6 +624,18 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
             .map(|rest| rest.split_once("```").unwrap().0)
             .collect::<Vec<_>>()
     };
+    let output_after = |heading: &str| {
+        guide
+            .split_once(heading)
+            .unwrap()
+            .1
+            .split_once("```text\n")
+            .unwrap()
+            .1
+            .split_once("```")
+            .unwrap()
+            .0
+    };
     let workflow = blocks("yaml")[0];
     let uses: Vec<_> = workflow
         .lines()
@@ -709,17 +721,37 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     fs::write(root.join("install.md"), markdown[1]).unwrap();
 
     let mut registry: Value = serde_json::from_str(examples[1]).unwrap();
+    let mut external = registry.clone();
+    external["claims"]["cli.platforms"]["sources"][0]["repository"] = json!("cli");
+    let plan = tempfile::tempdir().unwrap();
+    fs::write(plan.path().join("cumulus.json"), external.to_string()).unwrap();
+    assert_eq!(
+        cli(
+            plan.path(),
+            &["references", "--in", "cli", "--registry-only"],
+            0
+        ),
+        output_after("## Follow a source across repositories")
+    );
     let mut cited = registry.clone();
     cited["claims"]["cli.platforms"]["sources"][0] = serde_json::from_str(examples[4]).unwrap();
     fs::write(root.join("cumulus.json"), cited.to_string()).unwrap();
     let page = "https://example.org/downloads";
     let summary = cli(root, &["references", page, "--summary"], 0);
-    assert_eq!(summary, blocks("text")[1]);
+    assert_eq!(summary, output_after("### Start with a release notice"));
     assert!(cli(root, &["references", page, "--exact", "--json"], 1).trim() == "[]");
     assert_eq!(
         cli(root, &["references", "--graph", "--summary"], 0),
         summary
     );
+    let before_build = tempfile::tempdir().unwrap();
+    let plan_root = before_build.path();
+    fs::write(plan_root.join("cumulus.json"), cited.to_string()).unwrap();
+    assert_eq!(
+        cli(plan_root, &["references", page, "--registry-only"], 0),
+        output_after("### Trace a notice before the build")
+    );
+    assert!(cli(plan_root, &["references", page], 2).is_empty());
     fs::write(root.join("cumulus.json"), examples[1]).unwrap();
     let rule = r#"{"path":"platforms.json","pointer":"/os/1","equals":"Linux"}"#;
     assert!(guide.contains(rule));
@@ -761,7 +793,7 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     fs::write(root.join("platforms.json"), release.to_string()).unwrap();
     assert_eq!(
         cli(root, &["affected", "--since", "HEAD"], 0),
-        blocks("text")[0]
+        output_after("# Cumulus")
     );
     assert_eq!(
         cli(
@@ -775,7 +807,7 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
             ],
             0
         ),
-        blocks("text")[2]
+        output_after("### Find the selector that changed")
     );
     git(root, &["commit", "-qam", "Remove Linux"]);
     git(root, &["checkout", "-q", "main"]);

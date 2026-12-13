@@ -745,8 +745,8 @@
     },
     "reference.filter": {
       "path": "src/reference.rs",
-      "before": "let url = s.url.as_ref().filter(|url| matches(url))?;",
-      "after": "let url = s.url.as_ref()?;",
+      "before": "s.url.as_ref().filter(|url| matches(url)).cloned()",
+      "after": "s.url.clone()",
       "expect": [
         "cli.references"
       ],
@@ -754,8 +754,8 @@
     },
     "reference.index": {
       "path": "src/reference.rs",
-      "before": "index,\n                url:",
-      "after": "index: index + 1,\n                url:",
+      "before": "index,\n                url,",
+      "after": "index: index + 1,\n                url,",
       "expect": [
         "cli.references"
       ],
@@ -939,6 +939,373 @@
       "path": "README.md",
       "before": "## Decide what should block a change",
       "after": "## Review a change",
+      "expect": []
+    },
+    "bindings.collect": {
+      "path": "src/main.rs",
+      "before": "cli.repositories.repo.extend(after.repo);",
+      "after": "cli.repositories.repo = after.repo;",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.declare": {
+      "path": "src/main.rs",
+      "before": "#[command(flatten)]\n    repositories:",
+      "after": "#[command(skip)]\n    repositories:",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.alias": {
+      "path": "src/main.rs",
+      "before": "[arg(long, value_name = \"NAME=PATH\")]",
+      "after": "[arg(long, value_name = \"PATH\")]",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.children": {
+      "path": "src/main.rs",
+      "before": ".mut_subcommands(Repositories::augment_args)",
+      "after": ".mut_subcommands(|command| command)",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.args": {
+      "path": "src/main.rs",
+      "before": "parse_cli(std::env::args_os())",
+      "after": "parse_cli([\"cumulus\", \"demo\"])",
+      "expect": ["cli.bindings", "cli.references"],
+      "expectBroken": ["cli.bindings"]
+    },
+    "bindings.input": {
+      "path": "src/main.rs",
+      "before": "repository_bindings(cli.repositories.repo.iter()",
+      "after": "repository_bindings(cli.repositories.repo.iter().skip(1)",
+      "expect": ["cli.bindings", "cli.references"],
+      "expectBroken": ["cli.bindings"]
+    },
+    "bindings.real": {
+      "path": "src/main.rs",
+      "before": "project.bind(name, path)?;",
+      "after": "project.bind(name, \".\")?;",
+      "expect": ["cli.bindings", "cli.references"],
+      "expectBroken": ["cli.bindings"]
+    },
+    "bindings.split": {
+      "path": "src/lib.rs",
+      "before": "arg.split_once('=')",
+      "after": "arg.rsplit_once('=')",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.repeat": {
+      "path": "src/lib.rs",
+      "before": "paths.contains_key(name)",
+      "after": "false",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.reject": {
+      "path": "src/lib.rs",
+      "before": "&& !duplicate &&",
+      "after": "&&",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.empty": {
+      "path": "src/lib.rs",
+      "before": "!path.as_os_str().is_empty()",
+      "after": "true",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.path": {
+      "path": "src/lib.rs",
+      "before": "Root::open(path.as_ref())?",
+      "after": "Root::open(Path::new(\".\"))?",
+      "expect": ["cli.bindings", "cli.references"],
+      "expectBroken": ["cli.bindings"]
+    },
+    "bindings.other-field": {
+      "path": "src/main.rs",
+      "before": "Print machine-readable output",
+      "after": "Print JSON",
+      "expect": []
+    },
+    "bindings.guide": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Bind each repository name once.",
+      "after": "Bind the same repository name twice.",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.skill": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "later list from replacing",
+      "after": "earlier list from replacing",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.format": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "A malformed binding or a second use of a name exits 2.",
+      "after": "A second use of a name takes precedence.",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "bindings.proof": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "every duplicate to fail",
+      "after": "the last duplicate to win",
+      "expect": ["cli.bindings", "cli.references"]
+    },
+    "reference.unscanned": {
+      "path": "src/reference.rs",
+      "before": "pub struct Unscanned;",
+      "after": "pub struct Unscanned(Vec<Occurrence>);",
+      "expect": ["cli.references"]
+    },
+    "reference.registry-graph": {
+      "path": "src/reference.rs",
+      "before": "None => trace(&registry, |_| true)",
+      "after": "None => trace(&registry, |_| false)",
+      "expect": ["cli.references"]
+    },
+    "reference.registry-query": {
+      "path": "src/reference.rs",
+      "before": "Some((url, mode)) => trace(&registry, match_url(url, mode)?)",
+      "after": "Some((_url, _mode)) => trace(&registry, |_| true)",
+      "expect": ["cli.references"]
+    },
+    "reference.registry-flag": {
+      "path": "src/reference_cli.rs",
+      "before": "if args.registry_only {\n        let rows = project.registry_references",
+      "after": "if !args.registry_only {\n        let rows = project.registry_references",
+      "expect": ["cli.references"]
+    },
+    "reference.registry-display": {
+      "path": "src/reference_cli.rs",
+      "before": "passages=unscanned",
+      "after": "occurrences=0",
+      "expect": ["cli.references"]
+    },
+    "reference.registry-count": {
+      "path": "src/reference_cli.rs",
+      "before": ", conflicts_with = \"summary\"",
+      "after": "",
+      "expect": ["cli.references"]
+    },
+    "reference.location-miss": {
+      "path": "src/reference.rs",
+      "before": "if rows.is_empty() {",
+      "after": "if false {",
+      "expect": ["cli.references"]
+    },
+    "reference.terminal": {
+      "path": "src/main.rs",
+      "before": "if c.is_control()",
+      "after": "if c == '\\r'",
+      "expect": ["cli.references"]
+    },
+    "reference.terminal-control": {
+      "path": "src/main.rs",
+      "before": "serde_json::to_writer_pretty(&mut *out, value)?;",
+      "after": "serde_json::to_writer(&mut *out, value)?;",
+      "expect": []
+    },
+    "reference.option-output": {
+      "path": "src/main.rs",
+      "before": "if let References(args) = &cli.command {",
+      "after": "if let References(args) = &cli.command && false {",
+      "expect": ["cli.references"],
+      "expectBroken": ["cli.references"]
+    },
+    "reference.readme-plan": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Which claims can I trace before building",
+      "after": "Which claims can I approve before building",
+      "expect": ["cli.references"]
+    },
+    "reference.readme-flag": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "'https://example.org/downloads' --registry-only",
+      "after": "'https://example.org/downloads' --summary",
+      "expect": ["cli.references"]
+    },
+    "reference.readme-report": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "cli.platforms  passages=unscanned\n  sources[0]  https:",
+      "after": "cli.platforms  occurrences=0\n  sources[0]  https:",
+      "expect": ["cli.references"]
+    },
+    "reference.readme-null": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "means Cumulus skipped the documents",
+      "after": "means Cumulus found no passages",
+      "expect": ["cli.references"]
+    },
+    "reference.format-option": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Matching claims and review instructions with passage locations left unknown",
+      "after": "Approved claims and supported passages",
+      "expect": ["cli.references"]
+    },
+    "reference.format-null": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "is `null` on every returned row",
+      "after": "is `[]` on every returned row",
+      "expect": ["cli.references"]
+    },
+    "reference.format-controls": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "escapes control characters",
+      "after": "preserves control characters",
+      "expect": ["cli.references"]
+    },
+    "reference.skill-export": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Leave the last complete search index in place",
+      "after": "Replace the search index",
+      "expect": ["cli.references"]
+    },
+    "reference.test-bound": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "The bound covers 32,768 inputs",
+      "after": "The bound covers every graph",
+      "expect": ["cli.references"]
+    },
+    "reference.test-target": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "checks that the full lookup fails",
+      "after": "expects the full lookup to pass",
+      "expect": ["cli.references"]
+    },
+    "passages.output-clash": {
+      "path": "src/main.rs",
+      "before": "!(cli.json && matches!(cli.command, Chunks { jsonl: true, .. }))",
+      "after": "true",
+      "expect": ["cli.passages"],
+      "expectBroken": ["cli.passages"]
+    },
+    "passages.output-flags": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "rejects `--json` together with `--jsonl`",
+      "after": "accepts `--json` together with `--jsonl`",
+      "expect": ["cli.passages"]
+    },
+    "reference.repository-field": {
+      "path": "src/registry.rs",
+      "before": "repository: fields.repository,",
+      "after": "repository: None,",
+      "expect": ["cli.references"],
+      "expectBroken": ["cli.references"]
+    },
+    "reference.repository-equality": {
+      "path": "src/reference.rs",
+      "before": "s.repository.as_deref() == Some(name)",
+      "after": "s.repository.as_deref() != Some(name)",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-no-url": {
+      "path": "src/reference.rs",
+      "before": "then(|| s.url.clone())",
+      "after": "then(|| s.url.clone()).filter(Option::is_some)",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-scan": {
+      "path": "src/reference.rs",
+      "before": "self.locate(&registry, rows)",
+      "after": "Ok(Vec::new())",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-lookup": {
+      "path": "src/reference_cli.rs",
+      "before": "project.repository_references(name)?",
+      "after": "project.repository_references(\"app\")?",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-plan": {
+      "path": "src/reference_cli.rs",
+      "before": "project.repository_plan(name)?",
+      "after": "project.repository_plan(\"app\")?",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-miss": {
+      "path": "src/reference_cli.rs",
+      "before": "if empty && !args.graph {",
+      "after": "if empty && args.url.is_some() {",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-option": {
+      "path": "src/reference_cli.rs",
+      "before": "long = \"in\", value_name = \"NAME\", group = \"lookup\"",
+      "after": "long = \"in\", value_name = \"NAME\"",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-guide": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "What uses the CLI checkout?",
+      "after": "Which rows prove a CLI change?",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-output": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "sources[0]  cli:platforms.json",
+      "after": "sources[1]  cli:platforms.json",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-omit": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "includes sources without a URL",
+      "after": "requires a URL on every source",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-report": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "the JSON `url` is `null`",
+      "after": "the JSON `url` is an empty string",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-docs": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Claims with a source in that repository",
+      "after": "Claims with a local source",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-skill": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "A path can name a dependency without a URL",
+      "after": "A path requires a URL",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-verify": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "sources with and without URLs",
+      "after": "only sources with URLs",
+      "expect": ["cli.references"]
+    },
+    "reference.repository-compare": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "The revision comparison tells you which selectors changed.",
+      "after": "The revision comparison checks only file names.",
+      "expect": ["cli.selectors"]
+    },
+    "reference.repository-control": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "### Trace a notice before the build",
+      "after": "### Look up a notice before building",
       "expect": []
     }
   }

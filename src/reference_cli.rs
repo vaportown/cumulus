@@ -7,15 +7,21 @@ use std::io::Write;
 
 #[derive(clap::Args)]
 pub(crate) struct ReferenceArgs {
-    /// Trace this URL to passages and dependents. Omit to list citations.
+    /// Trace this URL to passages and dependents. With no lookup, list URLs.
     #[arg(group = "lookup")]
     url: Option<String>,
+    /// Trace a repository alias, including sources without a URL
+    #[arg(long = "in", value_name = "NAME", group = "lookup")]
+    repository: Option<String>,
     /// Export every citation and its dependents in one document scan
     #[arg(long, group = "lookup")]
     graph: bool,
     /// Match the full spelling, including the fragment
     #[arg(long, requires = "url", conflicts_with = "graph")]
     exact: bool,
+    /// Read only cumulus.json. Report passages as unscanned.
+    #[arg(long, requires = "lookup", conflicts_with = "summary")]
+    registry_only: bool,
     /// Return the source indices, dependencies, and passage counts
     #[arg(long, requires = "lookup")]
     summary: bool,
@@ -23,16 +29,25 @@ pub(crate) struct ReferenceArgs {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ReferenceSummary<'a> {
+struct ReferenceSummary<'a, U> {
     id: &'a str,
-    direct: &'a [cumulus::Citation],
+    direct: &'a [cumulus::Citation<U>],
     via: &'a [String],
     occurrence_count: usize,
 }
 
-fn print_citations(out: &mut impl Write, citations: &[cumulus::Citation]) -> Result<()> {
+type Url<U> = fn(&U) -> Option<&str>;
+
+fn print_citations<U>(
+    out: &mut impl Write,
+    citations: &[cumulus::Citation<U>],
+    url: Url<U>,
+) -> Result<()> {
     for c in citations {
-        write!(out, "  sources[{}]  {}  ", c.index, c.url.escape_debug())?;
+        write!(out, "  sources[{}]  ", c.index)?;
+        if let Some(value) = url(&c.url) {
+            write!(out, "{}  ", value.escape_debug())?;
+        }
         if let Some(repo) = &c.repository {
             write!(out, "{repo}:")?;
         }
@@ -48,30 +63,83 @@ pub(crate) fn references(
     machine: bool,
     status: &mut u8,
 ) -> Result<()> {
-    let rows = if let Some(url) = args.url.as_deref() {
-        let mode = if args.exact {
-            cumulus::ReferenceMode::Exact
-        } else {
-            cumulus::ReferenceMode::Resource
-        };
-        project.referencing(url, mode)?
-    } else if args.graph {
-        project.reference_graph()?
-    } else {
+    if args.url.is_none() && args.repository.is_none() && !args.graph {
         let groups = project.references()?;
         if machine {
             return json(out, &groups);
         }
         for group in groups {
             writeln!(out, "{}", group.id)?;
-            print_citations(out, &group.direct)?;
+            print_citations(out, &group.direct, |url| Some(url))?;
         }
         return Ok(());
-    };
-    if rows.is_empty() && args.url.is_some() {
-        *status = 1;
     }
-    if machine && args.summary {
+    let mode = if args.exact {
+        cumulus::ReferenceMode::Exact
+    } else {
+        cumulus::ReferenceMode::Resource
+    };
+    let mut report_miss = |empty: bool| -> Result<()> {
+        if empty && !args.graph {
+            *status = 1;
+            if !machine {
+                let key = if args.repository.is_some() {
+                    "repository"
+                } else {
+                    "source URL"
+                };
+                writeln!(out, "No registered {key} matched.")?;
+            }
+        }
+        Ok(())
+    };
+    if let Some(name) = &args.repository {
+        if args.registry_only {
+            let rows = project.repository_plan(name)?;
+            report_miss(rows.is_empty())?;
+            return print_plan(out, machine, &rows, Option::as_deref);
+        }
+        let rows = project.repository_references(name)?;
+        report_miss(rows.is_empty())?;
+        return print_rows(out, machine, &rows, args.summary, Option::as_deref);
+    }
+    if args.registry_only {
+        let rows = project.registry_references(args.url.as_deref().map(|url| (url, mode)))?;
+        report_miss(rows.is_empty())?;
+        return print_plan(out, machine, &rows, |url| Some(url));
+    }
+    let rows = match args.url.as_deref() {
+        Some(url) => project.referencing(url, mode)?,
+        None => project.reference_graph()?,
+    };
+    report_miss(rows.is_empty())?;
+    print_rows(out, machine, &rows, args.summary, |url| Some(url))
+}
+
+fn print_plan<U: Serialize>(
+    out: &mut impl Write,
+    machine: bool,
+    rows: &[cumulus::ReferenceImpact<cumulus::Unscanned, U>],
+    url: Url<U>,
+) -> Result<()> {
+    if machine {
+        return json(out, &rows);
+    }
+    for row in rows {
+        write!(out, "{}  passages=unscanned", row.id)?;
+        print_claim(out, row, false, url)?;
+    }
+    Ok(())
+}
+
+fn print_rows<U: Serialize>(
+    out: &mut impl Write,
+    machine: bool,
+    rows: &[cumulus::ReferenceImpact<Vec<cumulus::Occurrence>, U>],
+    summary: bool,
+    url: Url<U>,
+) -> Result<()> {
+    if machine && summary {
         return json(
             out,
             &rows
@@ -88,20 +156,11 @@ pub(crate) fn references(
     if machine {
         return json(out, &rows);
     }
-    if *status == 1 {
-        writeln!(out, "No registered source URL matched.")?;
-    }
     for row in rows {
         write!(out, "{}  occurrences={}", row.id, row.occurrences.len())?;
-        if !row.via.is_empty() {
-            write!(out, "  via {}", row.via.join(", "))?;
-        }
-        writeln!(out)?;
-        print_citations(out, &row.direct)?;
-        if !args.summary {
-            writeln!(out, "  {}", safe(&row.statement))?;
-            writeln!(out, "  {}", safe(&row.review))?;
-            for occurrence in row.occurrences {
+        print_claim(out, row, summary, url)?;
+        if !summary {
+            for occurrence in &row.occurrences {
                 write!(
                     out,
                     "  {}:{}",
@@ -119,6 +178,24 @@ pub(crate) fn references(
                 writeln!(out, "  {}", safe(&occurrence.text))?;
             }
         }
+    }
+    Ok(())
+}
+
+fn print_claim<T, U>(
+    out: &mut impl Write,
+    row: &cumulus::ReferenceImpact<T, U>,
+    summary: bool,
+    url: Url<U>,
+) -> Result<()> {
+    if !row.via.is_empty() {
+        write!(out, "  via {}", row.via.join(", "))?;
+    }
+    writeln!(out)?;
+    print_citations(out, &row.direct, url)?;
+    if !summary {
+        writeln!(out, "  {}", safe(&row.statement))?;
+        writeln!(out, "  {}", safe(&row.review))?;
     }
     Ok(())
 }
