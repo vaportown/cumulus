@@ -316,6 +316,7 @@ pub(crate) fn collect(
                 if line.is_empty() {
                     continue;
                 }
+                let text = crate::trim(line);
                 for group in watches.matching(line, &mut work)? {
                     let id = groups[group].0;
                     add(
@@ -324,7 +325,7 @@ pub(crate) fn collect(
                         path,
                         i + 1,
                         Anchor::Watch,
-                        crate::trim(line),
+                        text,
                     )?;
                 }
             }

@@ -15,7 +15,7 @@
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "Both candidate modes matched all 4,323 expected claim and line pairs across 731 documents with 640 folded terms assigned to other claims. The paragraph and JSON fixtures suppressed covered lines and retained a neighboring example and a sibling caption.",
-    "fingerprint": "51d9154caa6a7445a13185c24129d0e9bbc0d760a7defeca2618c32632dabdda"
+    "fingerprint": "aab9802aa5d50d8c557f391266a950ddfac87309a1a4b8d26e199dbb2daa3e5e"
   },
   "cli.evidence": {
     "assessment": "supported",
@@ -32,14 +32,14 @@
   "cli.literals": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "On a 731-document projection with 640 phrases, a separate literal scan agreed on all 4,066 claim, path, and line combinations. The limit tests retained a term outside the index. Repeated prefixes and oversized output each exhausted a budget with exit 2 and no report.",
-    "fingerprint": "59fd52433269d4109cafc935d18877d6ae9aeffd21b8022e7a354a2be884a55c"
+    "evidence": "A separate scan matched all 4,066 claim, file, and line combinations for 640 phrases across 731 documents. One test reduced 1,024 copies of a shared suffix to one pattern with both owners. Terms outside the index remained searchable. Repeated overlaps and excessive output each reached the applicable limit with exit 2 and no report.",
+    "fingerprint": "3e7cb84df0b3d637f23b8a4061c755e5f93b8f91d22f63993b16f55e2980456d"
   },
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The scene tests kept separate keys for speech and caption through timing edits. Moving a paragraph preserved its key. Changing a neighboring bullet left the selected row alone, and changing a qualifier on that row changed the key. The prior 664-document chunk export matched byte for byte.",
-    "fingerprint": "162791942e48c99fa94731637e5259ad8c14295d242c7a1409e19979e826e563"
+    "fingerprint": "966ff7a5a5edc1dce87bfe9a95cca2bf9b7fd6f54428aa30a7a3fd5ae5a7c077"
   },
   "cli.setup": {
     "assessment": "supported",
