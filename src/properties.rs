@@ -88,6 +88,38 @@ proptest! {
     }
 
     #[test]
+    fn line_context_changes_only_with_its_own_full_line(
+        before in prop::collection::vec("[a-z A-Z0-9*|é文]{0,32}",0..16),
+        after in prop::collection::vec("[a-z A-Z0-9*|é文]{0,32}",0..16),
+        left in "[a-z 0-9*|é文]{0,64}",
+        right in "[a-z 0-9*|é文]{0,64}",
+        sep in prop::sample::select(vec!["\n","\r\n","\r","\u{2028}","\u{85}","\u{2029}"]),
+        prefix in any::<bool>(),
+    ) {
+        let config = json!({"version":1, "documents":["guide.md"], "claims":{
+            "row":{"statement":"Count", "review":"Inspect", "maxAgeDays":30,
+                   "targets":[{"path":"guide.md","quote":"◆","context":"line"}]}
+        }});
+        let inspect = |text:String| Project::from_files(BTreeMap::from([
+            ("cumulus.json".into(),config.to_string()), ("guide.md".into(),text)
+        ])).unwrap().scan().unwrap();
+        let sentence = format!("{left}◆{right}");
+        let single = inspect(sentence.clone());
+        let full = before.iter().chain([&sentence]).chain(after.iter()).cloned().collect::<Vec<_>>().join(sep);
+        let moved = inspect(full);
+        let edited = inspect(if prefix {format!("?{sentence}")} else {format!("{sentence}?")});
+        let clean = &single.chunks(None).unwrap()[0];
+        let row = &moved.chunks(None).unwrap()[0];
+        let changed = &edited.chunks(None).unwrap()[0];
+        prop_assert_eq!(row.text,sentence);
+        prop_assert_eq!((row.start_line,row.line,row.end_line),(before.len()+1,before.len()+1,before.len()+1));
+        prop_assert_eq!(&row.key,&clean.key);
+        prop_assert_eq!(row.fingerprint,clean.fingerprint);
+        prop_assert_ne!(&row.key,&changed.key);
+        prop_assert_ne!(row.fingerprint,changed.fingerprint);
+    }
+
+    #[test]
     fn ranges_require_one_ordered_pair_of_whole_lines(
         rows in prop::collection::vec(
             prop_oneof![Just("BEGIN".to_string()),Just(" END ".to_string()),".{0,20}"],0..24

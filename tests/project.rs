@@ -642,3 +642,120 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     assert!(summary.contains("cli.platforms") && summary.contains("occurrences=2"));
     assert!(!summary.contains("Download the Linux build."));
 }
+
+fn quoted_row(
+    quote: &str,
+    doc: &str,
+    options: Value,
+    reviews: &str,
+) -> anyhow::Result<cumulus::Analysis> {
+    let mut target = json!({"path":"README.md","quote":quote});
+    target
+        .as_object_mut()
+        .unwrap()
+        .extend(options.as_object().unwrap().clone());
+    Project::from_files(BTreeMap::from([
+        (
+            "cumulus.json".into(),
+            json!({"version":1, "documents":["README.md"], "claims":{
+                "row":{"statement":"Forge support","review":"Count the forges.","maxAgeDays":30,
+                       "targets":[target]}
+            }})
+            .to_string(),
+        ),
+        ("README.md".into(), doc.into()),
+        ("cumulus.reviews.json".into(), reviews.into()),
+    ]))?
+    .require_reviews(true)
+    .analyze(time::macros::date!(2026 - 12 - 12), Comparison::Current)
+}
+
+#[test]
+fn line_context_ignores_other_bullets_but_keeps_the_entire_qualifier() {
+    let quote = "10 forge families";
+    let old = "- Account rotation\r\n- Supports 10 forge families on macOS.\r\n- Privacy";
+    let next =
+        "## Changes\n\n- Rotation can pause\n- Supports 10 forge families on macOS.\n- Price";
+    let line = json!({"context":"line"});
+    for (scope, expected) in [(json!({}), Status::Review), (line.clone(), Status::Ok)] {
+        let first = quoted_row(quote, old, scope.clone(), "{}").unwrap();
+        let records = first
+            .record("row", Assessment::Supported, "Counted in the CLI.")
+            .unwrap();
+        let reviews = serde_json::to_string(&records).unwrap();
+        let moved = quoted_row(quote, next, scope.clone(), &reviews).unwrap();
+        let chunks = moved.chunks(None).unwrap();
+        let row = &chunks[0];
+        assert_eq!(row.line, 4);
+        assert_eq!(row.status, expected);
+        assert_eq!(
+            row.key == first.chunks(None).unwrap()[0].key,
+            expected == Status::Ok
+        );
+        let output = serde_json::to_value(row).unwrap();
+        if expected == Status::Ok {
+            assert_eq!(output["context"], "line");
+            assert_eq!(row.text, "- Supports 10 forge families on macOS.");
+            assert_eq!((row.start_line, row.end_line), (4, 4));
+        } else {
+            assert!(output.get("context").is_none());
+            assert_eq!((row.start_line, row.end_line), (3, 5));
+        }
+        let edit = next.replace("on macOS", "on Linux only");
+        let changed = quoted_row(quote, &edit, scope, &reviews).unwrap();
+        let changed = changed.chunks(None).unwrap();
+        assert_eq!(changed[0].status, Status::Review);
+        assert_ne!(row.key, changed[0].key);
+        assert_ne!(row.fingerprint, changed[0].fingerprint);
+    }
+    let table = "| Feature | OS |\u{2028}| accès | Linux |\u{85}| 日 | macOS |";
+    let analysis = quoted_row("accès", table, line.clone(), "{}").unwrap();
+    let chunk = &analysis.chunks(None).unwrap()[0];
+    assert_eq!(chunk.text, "| accès | Linux |");
+    assert_eq!(chunk.line, 2);
+    let old = quoted_row("accès", chunk.text, json!({}), "{}").unwrap();
+    let reviews = old
+        .record("row", Assessment::Supported, "Read table.")
+        .unwrap();
+    let new = quoted_row(
+        "accès",
+        chunk.text,
+        line,
+        &serde_json::to_string(&reviews).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(new.row("row").unwrap().status, Status::Review);
+    assert_ne!(
+        new.chunks(None).unwrap()[0].key,
+        old.chunks(None).unwrap()[0].key
+    );
+}
+
+#[test]
+fn line_context_requires_a_unique_single_line_quote_outside_json_pointers() {
+    for bad in [
+        json!(null),
+        json!("row"),
+        json!(""),
+        json!({"line":null}),
+        json!(true),
+    ] {
+        assert!(quoted_row("x", "x", json!({"context":bad}), "{}").is_err());
+    }
+    let invalid = json!({"context":"line","pointer":"/cue"});
+    assert!(quoted_row("x", r#"{"cue":"x"}"#, invalid, "{}").is_err());
+    let line = json!({"context":"line"});
+    for separator in [
+        '\n', '\r', '\x0b', '\x0c', '\x1c', '\x1d', '\x1e', '\u{85}', '\u{2028}', '\u{2029}',
+    ] {
+        let quote = format!("x{separator}y");
+        let err = quoted_row(&quote, &quote, line.clone(), "{}")
+            .err()
+            .unwrap();
+        assert!(format!("{err:#}").contains("single line"), "{err:#}");
+    }
+    for text in ["missing", "xxx", "xx\nxx"] {
+        let err = quoted_row("xx", text, line.clone(), "{}").err().unwrap();
+        assert!(format!("{err:#}").contains("missing or ambiguous"));
+    }
+}

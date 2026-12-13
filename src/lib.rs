@@ -32,8 +32,14 @@ pub use chunk::Chunk;
 pub use document::{Anchor, Occurrence};
 pub use history::read_revision;
 pub use policy::{Assessment, Status};
-pub use registry::Review;
+pub use registry::{QuoteContext, Review};
 pub use search::Hit;
+
+// Storage normalizes CRLF and CR before documents are split. The same
+// alphabet also rejects line breaks in registry strings decoded from JSON.
+const LINE_ENDS: [char; 10] = [
+    '\n', '\r', '\x0b', '\x0c', '\x1c', '\x1d', '\x1e', '\u{85}', '\u{2028}', '\u{2029}',
+];
 
 pub struct Project {
     root: Root,

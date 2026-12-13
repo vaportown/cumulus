@@ -117,6 +117,8 @@ jobs:
 <!-- claim[cli.setup] -->
 The action downloads one binary, checks its SHA-256 digest before execution, and puts `cumulus` on the path for later steps. Its outputs give the release `tag`, `version`, and source `commit`. The default pull request checkout contains a test merge. A depth of two includes its parents, including the base revision. If you check out the head branch directly, fetch the base commit too.
 
+The example checks for changed sources. After recording evidence for every claim, add `--require-reviews` to the command. This also flags changed prose, an expired assessment, or a missing review file. Test the gate by changing a qualifier beside a quote while leaving the quote intact.
+
 ## Follow a source across repositories
 
 A website can watch a separate CLI checkout. Add `"repository":"cli"` to a source and bind its directory at the command line.
@@ -126,6 +128,16 @@ cumulus affected --repo cli=../cli --in cli --since origin/main --json
 ```
 
 The revision and working files come from `../cli`. Cumulus never fetches a revision or visits a URL. For a service or outside reference, save a permitted snapshot and document how to refresh it, or set a review interval.
+
+## Separate neighboring facts
+
+A change to a rotation bullet in the Vapor README reopened a review of the next bullet about supported Git forges. Cumulus includes the surrounding paragraph by default to catch qualifiers. For a self-contained bullet or table row, add this target to the claim's `targets` array with Cumulus 0.3 or later.
+
+```json
+{"path":"README.md","quote":"Shepherds pull requests across 10 Git forge families","context":"line"}
+```
+
+The quote locates the row. Cumulus tracks the whole line, so adding “on Linux only” reopens its review. Keep the paragraph default if a following line can change the meaning. [Read the selection rules](FORMAT.md#select-passages).
 
 ## Cover scripts and retrieval
 

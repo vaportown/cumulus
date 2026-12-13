@@ -19,6 +19,8 @@ Ask what would make a passage misleading. Prioritize commands, prices, platform 
 
 Use `<!-- claim[cli.platforms] -->` for a direct Markdown assertion and `// watch[cli.platforms]` for related code. Use a unique quote if the renderer rejects comments. Scope repeated captions or narration with `pointer` and `scene`. Pair positional selectors with an identity check.
 
+Keep paragraph context if another sentence can qualify the claim. For an independent one-line bullet or table row, use a unique `quote` with `"context":"line"` in Cumulus 0.3 or later. Confirm that editing the neighboring row stays quiet and that a change beside the quote on its own line reopens review.
+
 Use `equals` for a specific JSON value, `line` for a complete literal line, `range` for text between two unique lines, or a JSON pointer for a value that can change. A substring can survive in a comment. Test the selection against one breaking change and one harmless change in disposable files. Add a regression for each false alarm or miss.
 
 ## Record the decision

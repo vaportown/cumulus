@@ -52,7 +52,7 @@ jobs:
           if grep -E '(^parity/|__pycache__|\.py[co]?$)' "$RUNNER_TEMP/contents"; then exit 1; fi
       - name: Check the project and the published example
         run: |
-          ./cumulus check
+          ./cumulus check --require-reviews
           ./cumulus demo
           shellcheck cumulus packaging/*.sh
           bash packaging/test-setup.sh
@@ -70,12 +70,12 @@ jobs:
           test "v$VERSION" = "$TAG"
           test "$(cumulus --version)" = "$VERSION"
           cumulus demo
-          cumulus check --summary
+          cumulus check --require-reviews --summary
       - name: Check changed sources with the candidate build
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: ./cumulus check --since "$BASE" --summary
+        run: ./cumulus check --since "$BASE" --require-reviews --summary
 
   proofs:
     name: Verify review decisions and selector bounds

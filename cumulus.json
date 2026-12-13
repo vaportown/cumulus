@@ -3,17 +3,20 @@
   "documents": ["README.md", "FORMAT.md", "skills/maintain-content/SKILL.md"],
   "claims": {
     "cli.demo": {
+      "maxAgeDays": 365,
       "statement": "The demo flags two passages when the Linux build disappears.",
       "sources": [{"path": "src/lib.rs", "contains": "platforms.json"}],
       "review": "Run cumulus demo and compare the output with the README."
     },
     "cli.impact": {
+      "maxAgeDays": 365,
       "statement": "The affected command compares selected values against a Git revision.",
       "sources": [{"path": "src/history.rs"}, {"path": "src/source.rs"}],
       "mentions": ["affected --since"],
       "review": "Run cargo run --locked --example replay -- ../vapor. Check the two controls and the forge support change."
     },
     "cli.evidence": {
+      "maxAgeDays": 365,
       "statement": "CI can require evidence for changed inputs or every claim.",
       "sources": [
         {"path": "src/policy.rs"},
@@ -35,10 +38,11 @@
       "review": "Regenerate the manifest from the signed release. Run the installer and its offline rejection cases. Compare the digest, outputs, and demo with that release."
     },
     "cli.passages": {
+      "maxAgeDays": 365,
       "statement": "The chunks command exports each selected context and its review status.",
-      "sources": [{"path": "src/chunk.rs"}, {"path": "src/document.rs"}],
-      "mentions": ["cumulus chunks"],
-      "review": "Compare decoded caption and speech chunks, then move the paragraph and check its key."
+      "sources": [{"path": "src/chunk.rs"}, {"path": "src/document.rs"}, {"path": "src/registry.rs"}, {"path": "src/policy.rs"}],
+      "mentions": ["cumulus chunks", "\"context\":\"line\""],
+      "review": "Compare decoded caption and speech chunks, move a paragraph and check its key, then edit a neighboring bullet and the selected line separately."
     }
   }
 }

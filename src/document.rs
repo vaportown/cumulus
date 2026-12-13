@@ -1,7 +1,7 @@
 use crate::{
     json::{self, Canonical},
-    policy::valid_id,
-    registry::{Registry, Target},
+    policy::{passage_span, valid_id},
+    registry::{QuoteContext, Registry, Target},
     storage::{Budget, Root},
 };
 use anyhow::{Context, Result, ensure};
@@ -22,6 +22,8 @@ pub enum Anchor {
         scene: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pointer: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        context: Option<QuoteContext>,
     },
 }
 
@@ -95,12 +97,7 @@ impl Document {
         let mut fence: Option<&str> = None;
         // CRLF and CR were normalized by the reader. Match v1 splitlines for
         // text exported from other platforms and Unicode paragraph separators.
-        for (i, line) in input
-            .split_terminator([
-                '\n', '\x0b', '\x0c', '\x1c', '\x1d', '\x1e', '\u{85}', '\u{2028}', '\u{2029}',
-            ])
-            .enumerate()
-        {
+        for (i, line) in input.split_terminator(crate::LINE_ENDS).enumerate() {
             budget.charge(24, "document lines")?;
             if i > 0 {
                 doc.text.push('\n');
@@ -196,7 +193,7 @@ impl Document {
     }
 
     pub fn context(&self, target: &Occurrence) -> (Range<usize>, &str) {
-        let mut start = target.line - 1;
+        let start = target.line - 1;
         if let Anchor::Quote {
             pointer: Some(pointer),
             ..
@@ -204,18 +201,17 @@ impl Document {
         {
             return (start..start + 1, &self.strings[pointer].1);
         }
-        let mut end = start + 1 + target.text.bytes().filter(|&c| c == b'\n').count();
-        if self.paragraphs {
-            let left = self.breaks.partition_point(|&i| i < start);
-            start = if left == 0 {
-                0
-            } else {
-                self.breaks[left - 1] + 1
-            };
-            let right = self.breaks.partition_point(|&i| i < end);
-            end = self.breaks.get(right).copied().unwrap_or(self.starts.len());
-        }
-        (start..end, self.slice(start..end))
+        let end = start + 1 + target.text.bytes().filter(|&c| c == b'\n').count();
+        let narrow = matches!(
+            target.anchor,
+            Anchor::Quote {
+                context: Some(QuoteContext::Line),
+                ..
+            }
+        );
+        let breaks = (self.paragraphs && !narrow).then_some(self.breaks.as_slice());
+        let span = passage_span(start..end, self.starts.len(), breaks);
+        (span.clone(), self.slice(span))
     }
 
     pub fn hash_context(&self, target: &Occurrence, hash: &mut Canonical) {
@@ -270,19 +266,7 @@ pub(crate) fn collect(
                 let offset = json::string_offset(&text, pointer, &mut work)?;
                 let line = 1 + text[..offset]
                     .chars()
-                    .filter(|c| {
-                        matches!(
-                            c,
-                            '\n' | '\x0b'
-                                | '\x0c'
-                                | '\x1c'
-                                | '\x1d'
-                                | '\x1e'
-                                | '\u{85}'
-                                | '\u{2028}'
-                                | '\u{2029}'
-                        )
-                    })
+                    .filter(|c| crate::LINE_ENDS.contains(c))
                     .count();
                 budget.charge(
                     selected.len() + pointer.len() + 64,
@@ -310,6 +294,7 @@ pub(crate) fn collect(
                 Anchor::Quote {
                     scene: t.scene.clone(),
                     pointer: t.pointer.clone(),
+                    context: t.context,
                 },
                 &t.quote,
             )?;
