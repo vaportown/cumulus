@@ -114,7 +114,7 @@ On success, compare `review.next.json` with `cumulus.reviews.json`, check that t
 
 ## Check a pull request
 
-Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a reviewed commit. That commit includes the [manifest](packaging/release-digests.txt) for Cumulus 0.4.1. The release tag identifies the source used to build the binaries.
+Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a reviewed commit. That commit includes the [manifest](packaging/release-digests.txt) for Cumulus 0.5.0. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -129,7 +129,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: vaportown/cumulus@9831e3d2672552adc25ea79a2d0e05fa4b0888b6
+      - uses: vaportown/cumulus@976016d2a4e077631045d45ed462c9e6f0dbf567
       - name: Check the passages affected by this pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -155,7 +155,7 @@ If the first review of a site is due, the report can include every claim. With C
 cumulus affected --repo cli=../cli --in cli --since origin/main --changes-only --summary
 ```
 
-A removed flag shows up even if the watch fails. A review due on an unrelated page stays in `cumulus check`. Keep the full check in CI.
+A removed flag shows up even if the watch fails. A review due on an unrelated page stays in `cumulus check`. Keep the full check in CI. If the JSON you compare is malformed at the base revision, the command can exit 2 even when the current pointer is missing. Inspect the base file before trusting the comparison.
 
 The revision and working files come from `../cli`. Cumulus never fetches a revision or visits a URL. For a service or outside reference, save a permitted snapshot and document how to refresh it, or set a review interval.
 
@@ -201,13 +201,13 @@ The narrower selector skipped both unrelated edits. A refactor can remove the ex
 ## Build from source
 
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.4.1
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.5.0
 ```
 
 For a downloaded binary, verify the asset before installing it. Run this example on Apple silicon from the download directory.
 
 ```sh
-gh release verify-asset v0.4.1 cumulus-aarch64-apple-darwin --repo vaportown/cumulus
+gh release verify-asset v0.5.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus
 mkdir -p "$HOME/.local/bin"
 install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus"
 ```
