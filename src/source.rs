@@ -33,17 +33,22 @@ impl LineRange {
     }
 }
 
-struct File {
+pub(crate) struct File {
     body: Option<String>,
     parsed: Option<Value>,
 }
 
 impl File {
-    fn new(body: Option<String>) -> Self {
+    pub(crate) fn new(body: Option<String>) -> Self {
         Self { body, parsed: None }
     }
 
-    fn select(&mut self, s: &Source, work: &mut Budget, values: &mut usize) -> Result<Projection> {
+    pub(crate) fn select(
+        &mut self,
+        s: &Source,
+        work: &mut Budget,
+        values: &mut usize,
+    ) -> Result<Projection> {
         let mut hash = Canonical::default();
         let mut problem = None;
         if let Some(text) = &self.body {

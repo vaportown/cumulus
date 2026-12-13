@@ -143,6 +143,33 @@ pub(crate) fn passage_span(
     start..end
 }
 
+/// Close the direct hits over a graph in dependency order. The registry
+/// rejects cycles, so each parent has its final state before this visit.
+pub(crate) fn propagate_sources<P: AsRef<[usize]>>(parents: &[P], changed: &mut [bool]) {
+    for (index, incoming) in parents.iter().enumerate() {
+        for &parent in incoming.as_ref() {
+            changed[index] |= changed[parent];
+        }
+    }
+}
+
+/// Validate a literal replacement before allocating. Opposite search
+/// directions also detect overlapping matches (such as "aa" in "aaa").
+pub(crate) fn edit_span(
+    len: usize,
+    first: Option<usize>,
+    last: Option<usize>,
+    before: usize,
+    after: usize,
+    limit: usize,
+) -> Option<std::ops::Range<usize>> {
+    let start = first?;
+    if first != last || before == 0 || before > len || start > len - before {
+        return None;
+    }
+    ((len - before).checked_add(after)? <= limit).then_some(start..start + before)
+}
+
 // Validate the grammar over bytes. A dot starts a nonempty segment, whose
 // first character may be a digit, underscore, or hyphen after the first dot.
 pub(crate) fn valid_id(id: &[u8]) -> bool {
@@ -177,6 +204,69 @@ pub(crate) fn valid_pointer(bytes: &[u8]) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    #[kani::unwind(7)]
+    fn source_edits_follow_exactly_the_reachable_paths() {
+        // Four ordered claims, all six possible edges and all direct hits.
+        let edges: [bool; 6] = kani::any();
+        let direct: [bool; 4] = kani::any();
+        let mut result = direct;
+        let mut slots = [[0usize; 3]; 4];
+        let mut sizes = [0usize; 4];
+        for child in 1..4 {
+            for parent in 0..child {
+                if edges[child * (child - 1) / 2 + parent] {
+                    slots[child][sizes[child]] = parent;
+                    sizes[child] += 1;
+                }
+            }
+        }
+        let parents = [
+            &slots[0][..sizes[0]],
+            &slots[1][..sizes[1]],
+            &slots[2][..sizes[2]],
+            &slots[3][..sizes[3]],
+        ];
+        propagate_sources(&parents, &mut result);
+        let [a, b, c, d] = direct;
+        let [ab, ac, bc, ad, bd, cd] = edges;
+        assert_eq!(result[0], a);
+        assert_eq!(result[1], b || (a && ab));
+        assert_eq!(result[2], c || (b && bc) || (a && (ac || (ab && bc))));
+        assert_eq!(
+            result[3],
+            d || (c && cd)
+                || (b && (bd || (bc && cd)))
+                || (a && (ad || (ab && bd) || (ac && cd) || (ab && bc && cd)))
+        );
+    }
+
+    #[kani::proof]
+    fn accepted_edits_have_one_bounded_span() {
+        let len: usize = kani::any();
+        let first: Option<usize> = kani::any();
+        let last: Option<usize> = kani::any();
+        let before: usize = kani::any();
+        let after: usize = kani::any();
+        let limit: usize = kani::any();
+        let span = edit_span(len, first, last, before, after, limit);
+        // Independent predicate using the remaining allowance, without
+        // assuming any arithmetic preconditions on the search results.
+        let allowed = first.is_some()
+            && first == last
+            && before > 0
+            && first.unwrap() <= len
+            && before <= len - first.unwrap()
+            && after <= limit
+            && len - before <= limit - after;
+        assert_eq!(span.is_some(), allowed);
+        if let Some(r) = span {
+            assert!(r.start < r.end && r.end <= len);
+            assert!(r.end - r.start == before);
+            assert!(r.start + after + (len - r.end) <= limit);
+        }
+    }
 
     #[kani::proof]
     #[kani::unwind(6)]

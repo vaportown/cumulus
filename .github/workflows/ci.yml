@@ -53,6 +53,7 @@ jobs:
       - name: Check the project and the published example
         run: |
           ./cumulus check --require-reviews
+          ./cumulus test
           ./cumulus demo
           shellcheck cumulus packaging/*.sh
           bash packaging/test-setup.sh

@@ -376,3 +376,150 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn shared_source_cases_charge_each_unique_selector_once_per_edit() {
+    let mut claims = serde_json::Map::new();
+    for n in 0..128 {
+        claims.insert(
+            format!("guide{n}"),
+            json!({
+                "statement":"Setup","review":"Read",
+                "sources":[{"path":"release","contains":"ready"}],
+            }),
+        );
+    }
+    let ids = claims.keys().collect::<Vec<_>>();
+    let cases = (0..16)
+        .map(|n| {
+            (
+                format!("change{n}"),
+                json!({
+                    "path":"release","before":"ready","after":format!("draft{n}"),"expect":ids,
+                }),
+            )
+        })
+        .collect::<serde_json::Map<_, _>>();
+    let project = Project::from_files(BTreeMap::from([
+        (
+            "cumulus.json".into(),
+            json!({"version":1, "documents":[], "claims":claims}).to_string(),
+        ),
+        (
+            "cumulus.tests.json".into(),
+            json!({"version":1, "cases":cases}).to_string(),
+        ),
+        ("release".into(), format!("ready\n{}", ".".repeat(1 << 20))),
+    ]))
+    .unwrap();
+    let rows = project.test_sources().unwrap();
+    assert_eq!(rows.len(), 16);
+    assert!(rows.iter().all(|row| row.passed));
+}
+
+#[test]
+fn source_cases_and_scans_reject_digest_collisions() {
+    let source = (0..100).map(|n| json!({"path":"release","contains":"ready","url":format!("https://example.org/{n}")}))
+        .find(|s|valid_id(json::digest(s).as_bytes())).unwrap();
+    let parent = json::digest(&source);
+    let claims = json!({
+        (parent.clone()): {"statement":"Timing","review":"Read","maxAgeDays":30},
+        "guide":{"statement":"Setup","review":"Read","sources":[source],"dependsOn":[parent]}
+    });
+    let project = Project::from_files(BTreeMap::from([
+        ("cumulus.json".into(),json!({"version":1, "documents":[], "claims":claims}).to_string()),
+        ("cumulus.tests.json".into(),json!({"version":1,"cases":{"v":{"path":"release","before":"ready","after":"draft","expect":["guide"]}}}).to_string()),
+        ("release".into(),"ready".into()),
+    ])).unwrap();
+    assert!(project.scan().is_err());
+    assert!(project.test_sources().is_err());
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(192))]
+
+    // The edit runner and a comparison against an independent file snapshot
+    // must agree on failed, successful, and unchanged projections. Vary graph
+    // order, diamonds, repeated selectors, broken pointers and irrelevant edits.
+    #[test]
+    fn source_cases_match_the_snapshot_comparison(
+        nodes in prop::collection::vec((any::<u16>(), 0u8..7), 1..=12),
+        edit in 0u8..5,
+        reverse in any::<bool>(),
+    ) {
+        let original = "{\r\n  \"v\": null,\r\n  \"side\": 1\r\n}";
+        let (before, after) = match edit {
+            0 => ("null", r#""updated""#),
+            1 => (r#""v""#, r#""absent""#),
+            2 => ("1", "2"),
+            3 => ("  \"v\": null,", " \"v\" : null,"),
+            _ => ("null,", "null, \n"),
+        };
+        let mut claims = IndexMap::new();
+        let mut passages = String::new();
+        for (i, &(mask, kind)) in nodes.iter().enumerate() {
+            let selector = match kind {
+                0 => json!({"path":"cfg","pointer":"/v","equals":null}),
+                1 => json!({"path":"cfg","pointer":"/side"}),
+                2 => json!({"path":"cfg","range":{"start":"{","end":"}"}}),
+                3 => json!({"path":"cfg","line":r#""v": null,"#}),
+                4 => json!({"path":"cfg","contains":"null"}),
+                5 => json!({"path":"cfg"}),
+                _ => json!({"path":"other","contains":"null"}),
+            };
+            let parents: Vec<_> = (0..i).filter(|j| mask & (1 << j) != 0)
+                .map(|j|format!("c{j}")).collect();
+            let id = format!("c{i}");
+            claims.insert(id.clone(),json!({
+                "statement":"Installation","review":"Read","dependsOn":parents,
+                "sources":[selector],"maxAgeDays":1
+            }));
+            passages.push_str(&format!("<!-- claim[{id}] -->\nSetup\n\n"));
+        }
+        // Always register the edited file. This term never changes.
+        claims.insert("control".into(),json!({
+            "statement":"Configuration","review":"Read",
+            "sources":[{"path":"cfg","contains":"side"}]
+        }));
+        if reverse { claims.reverse(); }
+        let mut files = BTreeMap::from([
+            ("cumulus.json".to_owned(),json!({"version":1,"documents":["guide.md"],"claims":claims}).to_string()),
+            ("guide.md".into(),passages),
+            ("cfg".into(),original.to_owned()),
+            ("other".into(),original.to_owned()),
+        ]);
+        let old = BTreeMap::from([("cfg".into(),original.into()),("other".into(),original.into())]);
+        let mut new = files.clone();
+        new.insert("cfg".into(),original.replacen(before,after,1));
+        let expected = Project::from_files(new).unwrap()
+             .affected_by_files(time::macros::date!(2026-12-13),old).unwrap()
+             .changes().map(|row|row.id.clone()).collect::<std::collections::BTreeSet<_>>();
+        files.insert("cumulus.tests.json".into(),json!({"version":1,"cases":{"sample":{
+            "before":before,"after":after,"path":"cfg","expect":expected
+        }}}).to_string());
+        let rows = Project::from_files(files).unwrap().test_sources().unwrap();
+        prop_assert_eq!(rows.len(),1);
+        prop_assert!(rows[0].passed,"{:?}",rows[0]);
+        prop_assert_eq!(&rows[0].affected, &expected.into_iter().collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_source_edit_needs_one_match_even_with_overlapping_unicode(
+        text in "[abé🐈]{0,50}", needle in "[abé🐈]{1,4}", insert in 0usize..4,
+    ) {
+        let text = format!("{text}{}",needle.repeat(insert));
+        let count = text.char_indices().filter(|&(i,_)| text[i..].starts_with(&needle)).count();
+        let files = BTreeMap::from([
+            ("cumulus.json".to_string(),json!({"version":1,"documents":[],"claims":{"g":{
+                "statement":"S","review":"Read","sources":[{"path":"cfg"}]
+            }}}).to_string()),
+            ("cumulus.tests.json".into(),json!({"version":1,"cases":{"edit":{
+                "path":"cfg","before":needle,"after":"","expect":["g"]
+            }}}).to_string()),
+            ("cfg".into(),text),
+        ]);
+        let result = Project::from_files(files).unwrap().test_sources();
+        prop_assert_eq!(result.is_ok(),count==1);
+        if let Ok(rows)=result { prop_assert!(rows[0].passed); }
+    }
+}

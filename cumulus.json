@@ -5,7 +5,7 @@
     "cli.demo": {
       "maxAgeDays": 365,
       "statement": "The demo flags two passages when the Linux build disappears.",
-      "sources": [{"path": "src/lib.rs", "contains": "platforms.json"}],
+      "sources": [{"path": "src/lib.rs", "range":{"start":"pub fn demo() -> Result<Analysis> {","end":"project.affected_by_files(OffsetDateTime::now_utc().date(), files)"}}],
       "review": "Run cumulus demo and compare the output with the README."
     },
     "cli.impact": {
@@ -21,6 +21,18 @@
       ],
       "mentions": ["affected --since", "--changes-only", "A removed flag shows up"],
       "review": "Run cargo run --locked --example replay -- ../vapor. Check the two controls and the forge support change. Run the selected_changes test. Compare a release with and without --changes-only. Check a failing selector, an unrelated deadline, and a dependent."
+    },
+    "cli.cases": {
+      "maxAgeDays": 365,
+      "statement": "The test command applies named source edits in memory and checks the exact set of affected claims, including dependents.",
+      "sources": [
+        {"path":"src/exercise.rs"},
+        {"path":"src/source.rs","range":{"start":"impl File {","end":"pub(crate) struct Base<'a> {"}},
+        {"path":"src/policy.rs","range":{"start":"pub(crate) fn propagate_sources<P: AsRef<[usize]>>(parents: &[P], changed: &mut [bool]) {","end":"pub(crate) fn valid_id(id: &[u8]) -> bool {"}},
+        {"path":"src/main.rs","range":{"start":"if matches!(cli.command, Test) {","end":"if matches!(cli.command, RecordBatch) {"}}
+      ],
+      "mentions": ["cumulus test", "cumulus.tests.json", "The color case reports", "Project::test_sources", "Every selector on the addressed source", "The 8 MiB file limit also applies"],
+      "review": "Replay the README changes and deliberately switch to a neighboring field. Check a false alert, a missed claim, and an invalid edit. Compare generated results with independent file snapshots and check that a bound checkout stays unchanged."
     },
     "cli.evidence": {
       "maxAgeDays": 365,

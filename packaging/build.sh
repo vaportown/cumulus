@@ -28,3 +28,4 @@ run_offline demo --json | jq -e '
   length == 1 and .[0].status == "review" and
   ([.[0].occurrences[].path] | sort) == ["README.md", "install.md"]'
 run_offline check
+run_offline test

@@ -13,6 +13,9 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
+| Delete Linux from both sides of the demo | A filename watch survived, so the demo could lose its contrast | [The project suite](cumulus.tests.json) tests the function body and leaves a change to the preceding comment alone. |
+| Remove provider forwarding while preserving the flag name | A matching help string hid a dispatch change | [Source cases](tests/source_cases.rs) compare affected IDs with explicit expectations, including controls and transitive dependents. |
+| Run 16 edits on a 1 MiB source selected by 128 claims | Charging the same selector 128 times exhausted the work budget | [The shared selector regression](src/properties.rs) exercises all 2,048 expected hits. |
 | Compare two Browser releases during a site's first review | All 105 claims came up for review, although two selections changed | [The change filter](tests/project.rs) follows those sources, including deletions, through dependent claims and keeps unrelated deadlines in the full check. |
 | Repeat a short suffix 1,024 times next to an 8,192-byte phrase | The index inherited every copy at each matching state | [The matcher](src/literal.rs) stores one pattern, retains distinct owners, and limits the number of inherited suffixes. |
 | Add 26 phrases to a 427-phrase site | The budget counted a scan per phrase while the matcher read the page once | The [growth test](tests/project.rs) finds shared watches and folded candidates beyond two GiB of equivalent individual scans. |
@@ -43,6 +46,8 @@ Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI use
 kani src/policy.rs --output-format terse
 ```
 
+- `accepted_edits_have_one_bounded_span` checks all machine-sized source and edit lengths, both optional search results, and the byte limit. It proves that accepted offsets agree, empty selections fail, the span fits, and the edited length stays within the limit. The search algorithm and Unicode slicing are outside this proof.
+- `source_edits_follow_exactly_the_reachable_paths` compares the edit runner's propagation function with every explicit path in four ordered claims. It varies all six possible edges and all four starting bits.
 - `finishing_a_search_preserves_every_group` checks four pending terms across three groups, all initial group hits, all owner assignments and match results, and all eight-bit probe budgets. A successful fallback returns the union of the hits. Too few probes return an error.
 - `a_batch_cannot_hide_a_pending_ancestor` checks the parent and leaf submissions in a chain of three claims with a retained middle record. It varies verdicts, fingerprint matches, hard failures, and the middle record's presence, age, and interval.
 - `every_review_decision` checks all combinations of review presence, fingerprint match, verdict, 64-bit ages and intervals, hard failures, dependency state, changed sources, and comparison mode against a separate pass condition.
@@ -56,6 +61,8 @@ These checks cover the named functions. They do not prove Git, the JSON decoder,
 ## Generate inputs
 
 [Property tests](src/properties.rs) compare cycle detection with a transitive closure algorithm and changed-claim propagation with an independent reachability calculation. The batch property compares submitted decisions with a separate reachability calculation on graphs of up to eight claims, reverses submission order, and reopens the emitted reviews. Random lists and Unicode separators test that moving a line target preserves its key and review fingerprint while changing text on either side of the quote changes both. Generated strings exercise selector syntax, escaped JSON fields, duplicates, arbitrary UTF-8, paths, globs, markers, and passage export.
+
+The [source case properties](src/properties.rs) compare the runner with separate `affected_by_files` comparisons on up to twelve claims. Cases mix ranges, pointers, file watches, lines, and substrings. A second property counts Unicode matches at every character boundary, including overlaps. The [integration tests](tests/source_cases.rs) exercise alias isolation, ambiguity, malformed input, and CLI exit status.
 
 [CLI tests](tests/test_cli.py) run Git comparisons in disposable repositories and check exit codes, record expiry, source binding, and terminal escaping. The [differential suite](parity/README.md) compares reports and review fingerprints with a frozen copy of the original Python release. Its stress cases cover Unicode case folding and finite binary64 values. The suite documents the stricter input handling.
 
@@ -73,7 +80,7 @@ A build of vapor.town had 664 documents and 427 watch phrases. Adding 26 phrases
 
 ## Admit a release
 
-Each [package build](packaging/build.sh) checks the version, demo, and project using a binary with an empty executable search path. Linux musl builds also check for a dynamic loader or linked libraries. [Publisher tests](packaging/test-release.sh) exercise upload interruption, retry, tag movement, and digest disagreement. A release tag must resolve to a commit on main. Publication checks the signed tag and every asset digest. Never replace published bytes.
+Each [package build](packaging/build.sh) checks the version, demo, project, and source cases using a binary with an empty executable search path. Linux musl builds also check for a dynamic loader or linked libraries. [Publisher tests](packaging/test-release.sh) exercise upload interruption, retry, tag movement, and digest disagreement. A release tag must resolve to a commit on main. Publication checks the signed tag and every asset digest. Never replace published bytes.
 
 ## Install the release in a workflow
 

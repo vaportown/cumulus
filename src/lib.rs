@@ -7,6 +7,7 @@
 mod batch;
 mod chunk;
 mod document;
+mod exercise;
 mod history;
 mod json;
 mod literal;
@@ -33,6 +34,7 @@ use time::OffsetDateTime;
 pub use batch::{ReviewBatch, review_json};
 pub use chunk::Chunk;
 pub use document::{Anchor, Occurrence};
+pub use exercise::CaseResult;
 pub use history::read_revision;
 pub use policy::{Assessment, Status};
 pub use registry::{QuoteContext, Review};
@@ -313,13 +315,8 @@ impl Project {
                 }
             }
             let mut dependencies = Vec::new();
-            let source_keys: std::collections::HashSet<_> = inputs.keys().copied().collect();
             for parent in &claim.depends_on {
                 let row = &rows[parent];
-                ensure!(
-                    !source_keys.contains(parent.as_str()),
-                    "{id}: dependency collides with a source digest"
-                );
                 inputs.insert(parent, row.fingerprint.clone());
                 impact.include(Decision {
                     status: row.status,

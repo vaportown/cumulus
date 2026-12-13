@@ -1,6 +1,6 @@
 [package]
 name = "cumulus"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.90"
 license = "MIT"
@@ -8,7 +8,7 @@ description = "Find passages to review when their sources change"
 repository = "https://github.com/vaportown/cumulus"
 include = [
     "src/**/*.rs", "tests/*.rs", "examples/*.rs", "Cargo.lock", "LICENSE",
-    "/README.md", "/FORMAT.md", "VERIFICATION.md", "cumulus.json", "skills/**/*.md",
+    "/README.md", "/FORMAT.md", "VERIFICATION.md", "cumulus.json", "cumulus.tests.json", "skills/**/*.md",
 ]
 
 [dependencies]
