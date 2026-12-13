@@ -20,8 +20,8 @@
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Git chain tests and the README workflow required a separate review of a dependent claim after its parent passed. The strict CLI cases rejected missing reviews. Kani verified the decision and change propagation rules.",
-    "fingerprint": "6c97ac60b8128b0d5053887e79d6747401419f71b3a5bbb741bb025b65780237"
+    "evidence": "The 25 CLI tests also passed with the signed 0.4.1 binary. The Git chain needed separate reviews of each affected dependency. Strict checks failed for missing reviews. Changing only the action and release pins reopened cli.setup and cli.evidence.",
+    "fingerprint": "674fd500619993ddfb39c1cf5b4180a82074abafce6db93b10ecc55a72ba9385"
   },
   "cli.impact": {
     "assessment": "supported",
@@ -44,7 +44,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The signed v0.4.1 statement and all five asset hashes match the installer manifest. Setup downloaded the same arm64 Mac binary, printed commit d857f44, and reproduced both demo passages. Offline tests rejected bad manifests and downloads. The README pins the preceding verified v0.4.0 action.",
-    "fingerprint": "1118f2568d2d1ec625f0d7a81442fb925358fd8ba3418d1480f3ea92a5e0c608"
+    "evidence": "The README uses action commit 9831e3d. Its manifest matches the signed 0.4.1 statement, the installer outputs d857f44, and the downloaded arm64 executable matches the installed bytes. The source tag resolves to d857f44 and the Cargo manifest names Rust 1.90.",
+    "fingerprint": "6f0da7f53a17bffacd7af629a6f1422e6a91e6ba715434f5f05ce94c85e7b8a9"
   }
 }
