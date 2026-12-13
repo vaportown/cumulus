@@ -14,20 +14,20 @@
   "cli.discovery": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Both candidate modes matched all 4,323 expected claim and line pairs across 731 documents with 640 folded terms assigned to other claims. The paragraph and JSON fixtures suppressed covered lines and retained a neighboring example and a sibling caption.",
-    "fingerprint": "aab9802aa5d50d8c557f391266a950ddfac87309a1a4b8d26e199dbb2daa3e5e"
+    "evidence": "The CLI tests and coverage properties kept neighboring examples searchable, coalesced overlapping paragraph spans, and retained the other caption on the same JSON line. The site scan kept 600 lower-priority groups in view.",
+    "fingerprint": "a9c59cb1a6ee0eb909962cdbfe0c09716eb8d1b43a867154edf511e2e052a472"
   },
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The 25 CLI tests also passed with the signed 0.4.1 binary. The Git chain needed separate reviews of each affected dependency. Strict checks failed for missing reviews. Changing only the action and release pins reopened cli.setup and cli.evidence.",
-    "fingerprint": "674fd500619993ddfb39c1cf5b4180a82074abafce6db93b10ecc55a72ba9385"
+    "evidence": "The Git chain required each changed claim to have its own review. The CLI refused --changes-only on check. The cross-repository test kept the full gate pending when the filter returned no unrelated work. Strict mode required missing reviews.",
+    "fingerprint": "6eee8d5c4326a04dd3df7f608d13bb141ccc2f5e8af6db139ed6ef5cf9de3d2c"
   },
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The replay at Vapor 61d9761d found docs/landing.md line 179 and the guide candidate at line 25. The updated claims at 4cb59224 passed. Changes to the copyright and enum order left the selected text unchanged. Changing forge support triggered review.",
-    "fingerprint": "a5f590e560be8f53eea9af0445ef427bc3d456a7abb7bf23ddcf45b2d00339d9"
+    "evidence": "Compared Browser 0.9.1 and 0.9.2 against 105 published claims. The filter returned browser.install and mcp.settings with 89 and 27 occurrences. Tests retained deletions, broken selectors, and their dependents. The Vapor replay found the forge change and ignored the copyright and enum edits.",
+    "fingerprint": "2928c50b5ff062582393bdb3da84b511e83a34fdcc0dd88b271ac33462ca9128"
   },
   "cli.literals": {
     "assessment": "supported",
@@ -38,8 +38,8 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The scene tests kept separate keys for speech and caption through timing edits. Moving a paragraph preserved its key. Changing a neighboring bullet left the selected row alone, and changing a qualifier on that row changed the key. The prior 664-document chunk export matched byte for byte.",
-    "fingerprint": "966ff7a5a5edc1dce87bfe9a95cca2bf9b7fd6f54428aa30a7a3fd5ae5a7c077"
+    "evidence": "The scene fixture kept distinct keys for speech and captions after timing edits. The generated passage tests preserved keys on a move and unrelated bullet edits. Changing a qualifier in the selected line invalidated the review and changed its key.",
+    "fingerprint": "2b31f040d6ff9f6013d5458b3c7c8ac3a760173824a902f5b259456f2570279d"
   },
   "cli.setup": {
     "assessment": "supported",

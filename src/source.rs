@@ -173,14 +173,17 @@ impl<'a> Sources<'a> {
             }
         };
         let mut value = file.select(source, &mut self.work, &mut self.values)?;
-        if self.comparing == Some(repo) && value.problem.is_none() {
+        // A removed source or a failing selector can be the change a reader
+        // came to find. Compare the selected value independently of success.
+        if self.comparing == Some(repo) {
             value.changed = match self.old.get_mut(path) {
-                None => true,
+                None => file.body.is_some(),
+                Some(_) if file.body.is_none() => true,
                 Some(old) => {
                     let was = old
                         .select(source, &mut self.work, &mut self.values)
                         .context("base revision")?;
-                    was.problem.is_some() || was.hash != value.hash
+                    was.hash != value.hash
                 }
             };
         }

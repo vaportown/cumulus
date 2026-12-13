@@ -2,7 +2,7 @@
 
 Cumulus is a stable Rust library and CLI. Keep the released executable offline and installable by copying one file. Git supplies local revision comparisons and tracked globs. The source checkout's `./cumulus` runs the Rust binary through Cargo. Keep `parity/reference.py` frozen at the original release and out of runtime paths.
 
-Read [the maintenance skill](skills/maintain-content/SKILL.md) for changes to claims or evidence. Use `./cumulus affected --since origin/main --summary` and `./cumulus candidates` to find passages to verify. Test the README examples, including their controls. Record missed passages and unnecessary reviews alongside fixes.
+Read [the maintenance skill](skills/maintain-content/SKILL.md) for changes to claims or evidence. Use `./cumulus affected --since origin/main --summary` and `./cumulus candidates` to find passages to verify. To isolate a revision, add `--changes-only` to the historical report. Keep the full CI check. Test the README examples, including their controls. Record missed passages and unnecessary reviews alongside fixes.
 
 Run before a pull request with a current build of the native binary.
 

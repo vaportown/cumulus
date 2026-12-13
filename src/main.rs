@@ -42,10 +42,13 @@ enum Command {
         #[arg(long)]
         summary: bool,
     },
-    /// List selected changes, including reviewed changes, against a Git revision
+    /// List changed inputs, their dependents, and other pending reviews
     Affected {
         #[arg(long)]
         since: String,
+        /// Show only changes to selected sources and their dependents, including breakage
+        #[arg(long)]
+        changes_only: bool,
         #[arg(long = "in", value_name = "NAME")]
         repository: Option<String>,
         /// Replace passage text with counts
@@ -293,6 +296,18 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             cli.json,
             *summary,
         )?,
+        Affected {
+            summary,
+            changes_only: true,
+            ..
+        } => {
+            report(
+                out,
+                &analysis.changes().collect::<Vec<_>>(),
+                cli.json,
+                *summary,
+            )?;
+        }
         Check { summary, .. } | Affected { summary, .. } => {
             let pending: Vec<_> = analysis.pending().collect();
             // Establish the decision before writing either buffered or streamed

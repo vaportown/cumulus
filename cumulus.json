@@ -10,10 +10,17 @@
     },
     "cli.impact": {
       "maxAgeDays": 365,
-      "statement": "The affected command compares selected values against a Git revision.",
-      "sources": [{"path": "src/history.rs"}, {"path": "src/source.rs"}],
-      "mentions": ["affected --since"],
-      "review": "Run cargo run --locked --example replay -- ../vapor. Check the two controls and the forge support change."
+      "statement": "The affected command compares selected values against a Git revision. The changes-only filter follows changed sources through dependents, including broken selections.",
+      "sources": [
+        {"path": "src/history.rs"},
+        {"path": "src/source.rs"},
+        {"path": "src/main.rs", "line": "&analysis.changes().collect::<Vec<_>>(),"},
+        {"path": "src/lib.rs", "line": "self.rows().filter(|row| row.affected)"},
+        {"path": "src/lib.rs", "line": "impact.changed |= projection.changed;"},
+        {"path": "src/policy.rs", "line": "self.changed |= parent.affected;"}
+      ],
+      "mentions": ["affected --since", "--changes-only", "A removed flag shows up"],
+      "review": "Run cargo run --locked --example replay -- ../vapor. Check the two controls and the forge support change. Run the selected_changes test. Compare a release with and without --changes-only. Check a failing selector, an unrelated deadline, and a dependent."
     },
     "cli.evidence": {
       "maxAgeDays": 365,

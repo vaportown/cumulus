@@ -7,7 +7,7 @@ Start with one change. Read the diff and identify what a reader might do differe
 
 ## Trace the change
 
-1. Run `cumulus affected --since origin/main --summary`. Choose a local revision that predates the change. Bind trusted sibling checkouts with `--repo NAME=PATH`. Use `--in NAME` to compare that checkout. Repeat for each changed repository.
+1. Run `cumulus affected --since origin/main --summary`. Choose a local revision that predates the change. Bind trusted sibling checkouts with `--repo NAME=PATH`. Use `--in NAME` to compare that checkout. Repeat for each changed repository. With Cumulus 0.5 or later, add `--changes-only` to isolate that revision when other reviews are due. A filtered report cannot replace the full check.
 2. Run `cumulus explain ID --json`. Inspect the entire passage and its prerequisites. Use `cumulus chunks ID --jsonl` to retrieve each paragraph, caption, or speech cue with its source location. Check the full context when a qualifier can reverse the meaning.
 3. Run `cumulus candidates` and `cumulus find TEXT` for alternative wording. With Cumulus 0.4 or later, `cumulus candidates --uncovered` skips complete passages for each claim and keeps lines with JSON pointer matches searchable. Include guides, metadata, code examples, captions, and scenes. Compare rendered output with its source.
 4. Inspect the primary evidence for the stated release, plan, platform, and date. A historical observation can remain accurate after behavior changes. Distinguish a contradiction from a narrower example or an unrelated edit.

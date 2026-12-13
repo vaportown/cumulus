@@ -282,6 +282,48 @@ proptest! {
     }
 
     #[test]
+    fn changes_ignore_deadlines_and_follow_broken_inputs(
+        nodes in prop::collection::vec((any::<u16>(),0u8..5,0u8..5,any::<bool>()),1..=12)
+    ) {
+        // Model five distinct projections. Alter the unselected neighbor on
+        // every run, including when both files lack the requested pointer.
+        let source = |state, side| match state {
+            0 => None,
+            1 => Some(json!({"side":side})),
+            2 => Some(json!({"side":side,"v":null})),
+            n => Some(json!({"side":side,"v":n})),
+        };
+        let mut files = BTreeMap::from([("guide.md".to_owned(),"word".to_owned())]);
+        let mut prior = BTreeMap::new();
+        let mut claims = IndexMap::new();
+        let mut expected = std::collections::BTreeSet::new();
+        for (i, &(edges,before,after,due)) in nodes.iter().enumerate() {
+            let id = format!("c{i}");
+            let path = format!("f{i}");
+            let parents:Vec<_> = (0..i).filter(|j| edges & (1<<j)!=0).map(|j|format!("c{j}")).collect();
+            if before!=after || parents.iter().any(|parent|expected.contains(parent)) {
+                expected.insert(id.clone());
+            }
+            if let Some(old)=source(before,0){ prior.insert(path.clone(),old.to_string()); }
+            if let Some(new)=source(after,1){ files.insert(path.clone(),new.to_string()); }
+            let mut definition=json!({"statement":"sample","review":"read","mentions":["word"],
+                "dependsOn":parents,"sources":[{"path":path,"pointer":"/v","equals":3}]});
+            if due { definition["maxAgeDays"]=json!(7); }
+            claims.insert(id,definition);
+        }
+        files.insert("cumulus.json".into(),json!({"version":1,"documents":["guide.md"],"claims":claims}).to_string());
+        let project=Project::from_files(files).unwrap();
+        let date = time::macros::date!(2026-12-12);
+        let current=project.analyze(date,Comparison::Current).unwrap();
+        prop_assert_eq!(current.changes().count(),0);
+        let report=project.affected_by_files(date,prior).unwrap();
+        prop_assert_eq!(report.changes().map(|r|r.id.clone()).collect::<std::collections::BTreeSet<_>>(),expected);
+        for row in report.rows() {
+            prop_assert_eq!(&row.fingerprint, &current.row(&row.id).unwrap().fingerprint);
+        }
+    }
+
+    #[test]
     fn only_reachable_claims_are_invalidated(
         edges in prop::collection::vec(any::<u16>(),1..=12),
         changed in any::<usize>(), reviewed in any::<u16>(),
