@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Ran the four README cases with the signed Apple silicon binary from v0.8.0. Removing the install.md marker produced three passes and one missed cli.platforms in restrict-download. Restoring the marker and adding the URL preserved all four matches. All 123 project cases passed.",
-    "fingerprint": "fb868242ae045c5ba8ec697c168daab6968cd2efa9ccf8f0e126c28ea4df04e9"
+    "evidence": "Both v0.9.0 installation paths passed all four edits. Removing the download marker produced a single missed cli.platforms in restrict-download. Restoring it brought the total back to four. The README project test caught a neighboring pointer and a missing assertion. The independent source and document comparisons passed, including the combined manual. All 181 project edits passed.",
+    "fingerprint": "610320d10b1727617a121234a428bc47080508c89e83ae37055a29a5f222963c"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -80,7 +80,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "GitHub signed tag af7522f for v0.9.0 at 086a13f. Both the four executables and SHA256SUMS matched the signed digests. The action returned the commit, tag, and version. The installed Mac binary matched the release byte for byte. It passed four README edits and caught restrict-download alone after removal of its marker. The offline setup rejection suite passed. The README action example stays at 0.8.0 until this manifest has an action commit.",
-    "fingerprint": "73035d6d55245073b403276a0e52b2dc60e18056d9e881845bd313c260f4cca1"
+    "evidence": "Action 82e37f0 pins the signed v0.9.0 release at 086a13f. All four assets and SHA256SUMS matched. The installed Apple silicon binary matched the release bytes and the action exported the expected commit, tag, and version. Actionlint accepted the README workflow and the shallow checkout test passed. Both the locked Cargo install and the downloaded CLI ran the examples. Offline rejection paths passed.",
+    "fingerprint": "3b1e9de6762e58073939d3e1432e032ea144fc56ea9e08a3309d966fad699c6e"
   }
 }
