@@ -289,6 +289,72 @@ fn huge_integers_and_user_keys_remain_distinct() {
 }
 
 #[test]
+fn source_names_match_git_even_on_a_case_insensitive_checkout() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let exact = "Sources/HttpServer.swift";
+    let other = "Sources/HTTPServer.swift";
+    fs::create_dir(root.join("Sources")).unwrap();
+    fs::write(root.join(exact), "let version = 7").unwrap();
+    fs::write(root.join("guide.md"), "<!-- claim[api] -->\nAPI 7.").unwrap();
+    git(root, &["init", "-q"]);
+    git(root, &["add", exact]);
+    git(root, &["commit", "-qm", "Save the source"]);
+    let day = time::macros::date!(2026 - 12 - 13);
+    let project = Project::open(root).unwrap().require_reviews(true);
+    let comparison = Comparison::Affected {
+        since: "HEAD",
+        repository: None,
+    };
+    for path in [exact, other, "sources/HttpServer.swift"] {
+        let registry = json!({"version":1,"documents":["guide.md"],"claims":{
+            "api":{"statement":"API version","review":"Inspect","sources":[{"path":path}]}
+        }});
+        let suite = json!({"version":1,"cases":{
+            "raise":{"path":path,"before":"7","after":"8","expect":["api"]}
+        }});
+        fs::write(root.join("cumulus.json"), registry.to_string()).unwrap();
+        fs::write(root.join("cumulus.tests.json"), suite.to_string()).unwrap();
+        let report = project.analyze(day, comparison).unwrap();
+        assert_eq!(report.changes().count(), 0, "{path}");
+        let records = report.record("api", Assessment::Supported, "Saw 7");
+        if path != exact {
+            assert_eq!(report.row("api").unwrap().status, Status::Failed);
+            assert!(records.is_err());
+            assert!(project.test_sources().is_err());
+            continue;
+        }
+
+        assert!(project.test_sources().unwrap()[0].passed);
+        let saved = serde_json::to_vec(&records.unwrap()).unwrap();
+        fs::write(root.join("cumulus.reviews.json"), saved).unwrap();
+        let current = || project.analyze(day, Comparison::Current).unwrap();
+        assert_eq!(current().pending().count(), 0);
+        fs::rename(root.join(exact), root.join(other)).unwrap();
+        assert_eq!(current().row("api").unwrap().status, Status::Failed);
+        fs::rename(root.join(other), root.join(exact)).unwrap();
+    }
+}
+
+#[test]
+fn literal_source_names_retain_their_unicode_spelling_in_git() {
+    let (nfc, nfd) = ("café.md", "cafe\u{301}.md");
+    for (exact, alias) in [(nfc, nfd), (nfd, nfc)] {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        git(root, &["init", "-q"]);
+        git(root, &["config", "core.precomposeUnicode", "false"]);
+        fs::write(root.join(exact), "body").unwrap();
+        git(root, &["add", "--", exact]);
+        git(root, &["commit", "-qm", "Store the given spelling"]);
+        git(root, &["config", "core.precomposeUnicode", "true"]);
+        let lookup = |name: &str| cumulus::read_revision(root, "HEAD", &[name]).unwrap();
+        assert_eq!(lookup(exact)[exact], "body");
+        assert!(lookup(alias).is_empty());
+    }
+}
+
+#[test]
 fn descriptor_traversal_refuses_directory_links_and_oversized_files() {
     let project = tempfile::tempdir().unwrap();
     let outside = tempfile::tempdir().unwrap();

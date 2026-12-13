@@ -78,6 +78,12 @@ The [literal matcher](src/literal.rs) shares an index across claims. Watches use
 
 A build of vapor.town had 664 documents and 427 watch phrases. Adding 26 phrases or copying 67 pages exceeded the old limit. On the original build, ten CLI invocations produced identical output and exit codes with 0.4.0 and the 0.4.1 release build. With 731 documents and 640 phrases drawn from the site, an independent search found the same 4,066 claim, file, and line combinations. Inputs that exceeded either the work or occurrence limit produced exit 2 with no report.
 
+## Compare path names across filesystems
+
+Run `cargo test --locked source_names` and `cargo test --locked --lib storage::tests` on macOS and Linux. The fixtures change the case of a recorded file, substitute a directory with another spelling, and compare composed and decomposed accents with Git’s Unicode conversion enabled. The property test compares disk and in-memory lookups. A fallback test checks the work limit for directory entries.
+
+Path resolution keeps an open descriptor for each step. Cumulus compares the final name on the descriptor with the requested bytes. When the platform cannot report the name, it looks for the exact directory entry under the parent descriptor. The fallback spends up to 32 MiB per path, charging each entry its name length plus 64 bytes. It reads file contents through the original descriptor. Use a stable checkout for a review.
+
 ## Admit a release
 
 Each [package build](packaging/build.sh) checks the version, demo, project, and source cases using a binary with an empty executable search path. Linux musl builds also check for a dynamic loader or linked libraries. [Publisher tests](packaging/test-release.sh) exercise upload interruption, retry, tag movement, and digest disagreement. A release tag must resolve to a commit on main. Publication checks the signed tag and every asset digest. Never replace published bytes.

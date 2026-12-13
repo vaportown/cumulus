@@ -104,8 +104,13 @@ fn tree(
     names: &[&str],
     objects: &mut BTreeMap<String, String>,
 ) -> Result<()> {
+    // On macOS Git can precompose even literal path arguments. Compare the
+    // registry spelling with the tree bytes, including combining characters.
     let text = output(
-        git(root).args(["ls-tree", "-z", hash, "--"]).args(names),
+        git(root)
+            .args(["-c", "core.precomposeUnicode=false"])
+            .args(["ls-tree", "-z", hash, "--"])
+            .args(names),
         4 << 20,
     )
     .context("list source blobs")?;

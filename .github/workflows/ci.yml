@@ -79,6 +79,22 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: ./cumulus check --since "$BASE" --require-reviews --summary
 
+  paths:
+    name: Case and Unicode on macOS
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: 1.100.1
+      - name: Compare disk, Git, and in-memory names
+        run: |
+          cargo test --locked --test project source_names
+          cargo test --locked --lib storage::tests
+
   proofs:
     name: Verify review decisions and selector bounds
     runs-on: ubuntu-24.04
@@ -95,12 +111,13 @@ jobs:
 
   Required:
     if: always()
-    needs: [native, proofs]
+    needs: [native, paths, proofs]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
-      - name: Verify both results
+      - name: Verify all results
         env:
           NATIVE: ${{ needs.native.result }}
+          PATHS: ${{ needs.paths.result }}
           PROOFS: ${{ needs.proofs.result }}
-        run: test "$NATIVE" = success && test "$PROOFS" = success
+        run: test "$NATIVE" = success && test "$PATHS" = success && test "$PROOFS" = success

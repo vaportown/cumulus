@@ -191,6 +191,9 @@ The distinction between text and its target follows the [W3C Web Annotation mode
 
 ## Input limits
 
+<!-- claim[cli.paths] -->
+Match each directory and file name byte for byte. With Cumulus 0.6.1 or later, a source named `Sources/HTTPServer.swift` reads as missing if the checkout contains `Sources/HttpServer.swift`, even on a case-insensitive volume. The same rule applies to different Unicode spellings of an accented name. Compare the directory entries with `git ls-files` and the names in the registry. A file missing on both sides of a comparison can produce an empty change list. Run `cumulus check --require-reviews` to catch it.
+
 Files must be regular UTF-8 files up to 8 MiB. Cumulus rejects symlinks beneath the supplied root, parent traversal, Git metadata, and nonprinting path characters. Paths have a 4,096-byte limit. Use trusted local checkouts.
 
 JSON input permits 64 nested levels, 500,000 values per file, 4,300 digits per integer, and finite floating-point values. Source JSON shares a one-million-value budget across the current and base revisions. The registry reserves keys starting with `$serde_json::private::`. A scan also limits total file and occurrence storage, expanded contexts, and repeated searches. Split a large registry by independent project if a budget is exceeded. A limit produces an error instead of a partial report.

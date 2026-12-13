@@ -26,14 +26,14 @@
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The base comparison reported the changed source without requiring evidence on unrelated rows. The strict command rejected absent reviews. A supported ancestor left its unreviewed dependents pending. The README workflow runs the source cases after a successful check. The setup action installs the CLI.",
-    "fingerprint": "b1616fe2d96a7cd34ebef82054c324eb0819a4dbd074b92ace578cf341cd38c1"
+    "evidence": "The reviewed-source chain test kept the unreviewed dependents pending. In the Browser fixture the full check rejected both missing selections even with an empty historical delta. Restoring the exact path made the strict check pass.",
+    "fingerprint": "9ad2408dc83033c23999f4a8c7bb9901e68cb9641f59ebf98e080d8045509e34"
   },
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The shallow pull request fixture returned the same two affected passages as the working tree. The Vapor replay caught forge support and skipped copyright and order controls. The selected changes tests cover broken pointers and transitive impacts.",
-    "fingerprint": "8aa376ea84d6296c91454dca73fde34c8c3c57a16441bab6b1aa240e5506f3ed"
+    "evidence": "The Vapor replay caught the change in forge support and ignored copyright and order controls. The selected_changes tests cover broken selectors and dependency propagation. Both accented Git names round-tripped. A misnamed Swift source was absent on both sides of the comparison.",
+    "fingerprint": "f1bdf0d6fb98ddc3136b14e33d7477c50fafcc60c8a0e2f39422075b5bc5fab8"
   },
   "cli.literals": {
     "assessment": "supported",
@@ -46,6 +46,12 @@
     "date": "2026-12-13",
     "evidence": "The scene fixture kept timing edits separate from speech and caption text. Line context preserved moved rows, ignored edits to adjacent bullets, and caught changed conditions on the same row. The bounded proof checked the context of every span in up to six lines.",
     "fingerprint": "a327c88d1d84668383355f9900b8a40265b8e0240a94bb888de08709c0e49f76"
+  },
+  "cli.paths": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "The source_names fixtures exercised both Unicode spellings in Git and a case-only rename in a reviewed project. The storage properties compared disk and in-memory paths 1,728 times. In a Browser checkout, 40 source cases passed with HttpServer.swift. Changing both inputs to HTTPServer.swift failed two claims, rejected source tests, and left the historical change list empty.",
+    "fingerprint": "edf01b9aa5ed1fde5766aa113c02e663a1012e26af8efd5576f9be53ff879544"
   },
   "cli.setup": {
     "assessment": "supported",
