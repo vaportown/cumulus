@@ -223,6 +223,21 @@ A removed flag shows up even if the watch fails. A review due on an unrelated pa
 
 The revision and working files come from `../cli`. Cumulus never fetches a revision or visits a URL. For a service or outside reference, save a permitted snapshot and document how to refresh it, or set a review interval.
 
+### Find the selector that changed
+
+A single file can supply several pieces of evidence. With Cumulus 0.7 or later, use `--selectors` to identify the entries to inspect. Try the Linux removal from the opening example before committing the change.
+
+```sh
+cumulus affected --since HEAD --changes-only --selectors
+```
+
+```text
+review  cli.platforms  platforms.json changed  occurrences=2
+  sources[0]  pointer  platforms.json  changed
+```
+
+Open `claims["cli.platforms"].sources[0]` in `cumulus.json`. The pointer is `/os`. For scripts, add `--json` and read `sourceFindings`. An entry can be both changed and broken. A dependent can have no entries of its own.
+
 ## Separate neighboring facts
 
 A change to a rotation bullet in the Vapor README reopened a review of the next bullet about supported Git forges. Cumulus includes the surrounding paragraph by default to catch qualifiers. For a self-contained bullet or table row, add this target to the claim's `targets` array with Cumulus 0.3 or later.

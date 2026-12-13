@@ -68,11 +68,30 @@ pub enum Comparison<'a> {
     },
 }
 
+/// One directly changed or broken source. The zero-based index addresses
+/// the entry in the claim's `sources` array at this registry revision.
+/// Keep selected file contents and local checkout paths out of reports.
+#[derive(Serialize, Debug)]
+pub struct SourceFinding {
+    pub index: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repository: Option<String>,
+    pub path: String,
+    pub kind: &'static str,
+    pub changed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub problem: Option<&'static str>,
+}
+
 #[derive(Serialize, Debug)]
 pub struct Row {
     pub id: String,
     pub status: Status,
     pub reasons: Vec<String>,
+    /// Direct source findings in registry order. Available to Rust callers
+    /// and the CLI's `--selectors` report. Ordinary JSON rows stay compatible.
+    #[serde(skip)]
+    pub source_findings: Vec<SourceFinding>,
     pub fingerprint: String,
     pub assessment: Option<Assessment>,
     pub occurrences: Vec<Occurrence>,
@@ -302,12 +321,23 @@ impl Project {
             let mut changes = Vec::new();
             let mut impact = Impact::default();
             let mut inputs = BTreeMap::new();
-            for source in &claim.sources {
+            let mut source_findings = Vec::new();
+            for (index, source) in claim.sources.iter().enumerate() {
                 let projection = sources
                     .select(source, &mut budget)
                     .with_context(|| id.clone())?;
                 inputs.insert(source.key.as_str(), projection.hash);
                 impact.changed |= projection.changed;
+                if projection.changed || projection.problem.is_some() {
+                    source_findings.push(SourceFinding {
+                        index,
+                        repository: source.repository.clone(),
+                        path: source.path.clone(),
+                        kind: source.kind(),
+                        changed: projection.changed,
+                        problem: projection.problem,
+                    });
+                }
                 if let Some(problem) = projection.problem {
                     failures.push(format!("{} {problem}", source.location()));
                 } else if projection.changed {
@@ -388,6 +418,7 @@ impl Project {
                     id: id.clone(),
                     status: decision.status,
                     reasons,
+                    source_findings,
                     fingerprint,
                     assessment,
                     occurrences,

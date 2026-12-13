@@ -3,7 +3,7 @@
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The six Rust review tests covered source, passage, and review-map drift, omitted dependencies, conflicting decisions, and unchanged neighbors. A fresh batch for this registry passed the same checks.",
-    "fingerprint": "43b87f9f7f1903638b2738ab749208f678a83ba06254123b3f7cc8ed357325cb"
+    "fingerprint": "600725c1622ab31bf5d151cf652486b5765e16b33f5e89e6063778174caa43e1"
   },
   "cli.cases": {
     "assessment": "supported",
@@ -32,8 +32,8 @@
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Vapor history replay caught the changed forge support and ignored copyright and order. Generated source tests agreed with independent Git-style snapshots on 192 graphs. Selected changes included failed inputs and dependents while leaving unrelated deadlines out.",
-    "fingerprint": "afa1eb0257df3798c4e6d2baaf680776cb97a860c57bf7459bc4d75dc77db68e"
+    "evidence": "The Vapor history replay caught the changed forge support and ignored copyright and order. Generated source tests agreed with independent Git-style snapshots on 192 graphs. Selected changes included failed inputs and dependents while leaving unrelated deadlines out. Comparing the two Vapor releases produced the same summary JSON as Cumulus 0.6.1.",
+    "fingerprint": "7a34acc9d6774436825fa4513b8f2ed2a2cf787a9ce390e31e12137d2295c823"
   },
   "cli.json": {
     "assessment": "supported",
@@ -51,13 +51,19 @@
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The caption and speech test preserved their separate contexts when timing changed. The line target kept its key across a neighboring edit and changed after a qualifier edit. Paragraph properties and the Kani proof checked scope with retained boundaries. Replaying the original release registry produced six matching reports. The seven ordering fixtures checked both directions against full scans.",
-    "fingerprint": "c3c79b5e15adc830b81168fa3775b2f9bb27b41de59c6a6f98f27505b7187884"
+    "fingerprint": "2a683b2baedb0d5039c1721e7dad330c6661c6b1b9137b97010441d7f4a6e5ce"
   },
   "cli.paths": {
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The source_names fixtures exercised both Unicode spellings in Git and a case-only rename in a reviewed project. The storage properties compared disk and in-memory paths 1,728 times. In a Browser checkout, 40 source cases passed with HttpServer.swift. Changing both inputs to HTTPServer.swift failed two claims, rejected source tests, and left the historical change list empty.",
     "fingerprint": "edf01b9aa5ed1fde5766aa113c02e663a1012e26af8efd5576f9be53ff879544"
+  },
+  "cli.selectors": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "Across 39 source selectors on Vapor 0.7.24 and 0.7.25, independent comparisons identified the same ten changes in three claims, including the four selections in profile.session and five in profile.land. The CLI and library agreed on two missing selectors, an unchanged failure, and a dependent with no source findings. Generated comparisons matched the changed flags, positions, and problems on 192 arrays.",
+    "fingerprint": "65dead7a5cd855dbce0228ad5b70a25013b11064ba803cc8fa33f364454d69e0"
   },
   "cli.setup": {
     "assessment": "supported",
