@@ -166,10 +166,35 @@ impl WatchOrder {
     }
 }
 
+/// A broken selector affects its owner. A downstream claim can require a
+/// review, but only its own selections can fail.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
+pub(crate) enum EditImpact {
+    #[default]
+    Quiet,
+    Affected,
+    Broken,
+}
+
+impl EditImpact {
+    pub fn observe(&mut self, changed: bool, broken: bool) {
+        if broken {
+            *self = Self::Broken;
+        } else if changed && *self == Self::Quiet {
+            *self = Self::Affected;
+        }
+    }
+
+    pub fn affected(self) -> bool {
+        self != Self::Quiet
+    }
+}
+
 /// Compare in registry order. A claim can gain its first passage or lose
 /// its last one. Never treat a truncated projection as a quiet suffix.
 pub(crate) fn passage_hits<T: Eq>(
-    changed: &mut [bool],
+    changed: &mut [EditImpact],
     before: &[Option<T>],
     after: &[Option<T>],
 ) -> bool {
@@ -177,17 +202,22 @@ pub(crate) fn passage_hits<T: Eq>(
         return false;
     }
     for i in 0..changed.len() {
-        changed[i] = before[i] != after[i];
+        changed[i] = if before[i] != after[i] {
+            EditImpact::Affected
+        } else {
+            EditImpact::Quiet
+        };
     }
     true
 }
 
 /// Close the direct hits over a graph in dependency order. The registry
 /// rejects cycles, so each parent has its final state before this visit.
-pub(crate) fn propagate_edits<P: AsRef<[usize]>>(parents: &[P], changed: &mut [bool]) {
+pub(crate) fn propagate_edits<P: AsRef<[usize]>>(parents: &[P], changed: &mut [EditImpact]) {
     for (index, incoming) in parents.iter().enumerate() {
         for &parent in incoming.as_ref() {
-            changed[index] |= changed[parent];
+            let inherited = changed[parent].affected();
+            changed[index].observe(inherited, false);
         }
     }
 }
@@ -276,7 +306,7 @@ mod proofs {
     fn passage_edits_cover_added_removed_and_replaced_contexts() {
         let old: [Option<u8>; 4] = kani::any();
         let new: [Option<u8>; 4] = kani::any();
-        let mut changed: [bool; 4] = kani::any();
+        let mut changed: [EditImpact; 4] = kani::any();
         let initial = changed;
         let n: usize = kani::any();
         let a: usize = kani::any();
@@ -290,7 +320,12 @@ mod proofs {
                 (Some(x), Some(y)) => x != y,
                 _ => true,
             };
-            assert_eq!(changed[i], if ok && i < n { diff } else { initial[i] });
+            if ok && i < n {
+                assert_eq!(changed[i].affected(), diff);
+                assert_ne!(changed[i], EditImpact::Broken);
+            } else {
+                assert_eq!(changed[i], initial[i]);
+            }
         }
     }
 
@@ -299,8 +334,18 @@ mod proofs {
     fn edits_follow_exactly_the_reachable_paths() {
         // Four ordered claims, all six possible edges and all direct hits.
         let edges: [bool; 6] = kani::any();
-        let direct: [bool; 4] = kani::any();
-        let mut result = direct;
+        let mut result = [EditImpact::Quiet; 4];
+        let changes: [[bool; 2]; 4] = kani::any();
+        let problems: [[bool; 2]; 4] = kani::any();
+        let mut direct = [false; 4];
+        let mut broken = [false; 4];
+        for i in 0..4 {
+            for k in 0..2 {
+                result[i].observe(changes[i][k], problems[i][k]);
+            }
+            broken[i] = problems[i][0] || problems[i][1];
+            direct[i] = changes[i][0] || changes[i][1] || broken[i];
+        }
         let mut slots = [[0usize; 3]; 4];
         let mut sizes = [0usize; 4];
         for child in 1..4 {
@@ -318,13 +363,18 @@ mod proofs {
             &slots[3][..sizes[3]],
         ];
         propagate_edits(&parents, &mut result);
+        let mut hits = [false; 4];
+        for i in 0..4 {
+            assert_eq!(result[i] == EditImpact::Broken, broken[i]);
+            hits[i] = result[i].affected();
+        }
         let [a, b, c, d] = direct;
         let [ab, ac, bc, ad, bd, cd] = edges;
-        assert_eq!(result[0], a);
-        assert_eq!(result[1], b || (a && ab));
-        assert_eq!(result[2], c || (b && bc) || (a && (ac || (ab && bc))));
+        assert_eq!(hits[0], a);
+        assert_eq!(hits[1], b || (a && ab));
+        assert_eq!(hits[2], c || (b && bc) || (a && (ac || (ab && bc))));
         assert_eq!(
-            result[3],
+            hits[3],
             d || (c && cd)
                 || (b && (bd || (bc && cd)))
                 || (a && (ad || (ab && bd) || (ac && cd) || (ab && bc && cd)))

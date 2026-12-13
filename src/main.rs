@@ -281,6 +281,18 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                     writeln!(out, "  unexpected {id}")?;
                 }
             }
+            if let (Some(expected), Some(broken)) = (&row.expect_broken, &row.broken) {
+                for id in expected {
+                    if broken.binary_search(id).is_err() {
+                        writeln!(out, "  expected failure for {id}")?;
+                    }
+                }
+                for id in broken {
+                    if expected.binary_search(id).is_err() {
+                        writeln!(out, "  unexpected failure for {id}")?;
+                    }
+                }
+            }
         }
         writeln!(
             out,

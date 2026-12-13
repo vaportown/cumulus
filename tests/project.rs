@@ -707,6 +707,22 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
 
     let mut registry: Value = serde_json::from_str(examples[1]).unwrap();
+    let rule = r#"{"path":"platforms.json","pointer":"/os/1","equals":"Linux"}"#;
+    assert!(guide.contains(rule));
+    let mut guarded = registry.clone();
+    guarded["claims"]["cli.platforms"]["sources"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::from_str(rule).unwrap());
+    fs::write(root.join("cumulus.json"), guarded.to_string()).unwrap();
+    suite["cases"]["drop-linux"]["expectBroken"] = json!(["cli.platforms"]);
+    fs::write(root.join("cumulus.tests.json"), suite.to_string()).unwrap();
+    assert_eq!(cli(root, &["test"], 0).trim(), "4 of 4 cases passed");
+    fs::write(root.join("cumulus.json"), examples[1]).unwrap();
+    let miss = cli(root, &["test"], 1);
+    assert!(miss.contains("expected failure for cli.platforms"));
+    assert!(miss.contains("3 of 4 cases passed"));
+    fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();
     let source = &mut registry["claims"]["cli.platforms"]["sources"][0];
     source.as_object_mut().unwrap().remove("pointer");
     fs::write(root.join("cumulus.json"), registry.to_string()).unwrap();

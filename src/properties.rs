@@ -476,6 +476,9 @@ proptest! {
             }));
             passages.push_str(&format!("<!-- claim[{id}] -->\nSetup\n\n"));
         }
+        // Give the control a passage too so only the edited selectors
+        // can cause a failed status in the independent full scan.
+        passages.push_str("<!-- claim[control] -->\nConfiguration\n");
         // Always register the edited file. This term never changes.
         claims.insert("control".into(),json!({
             "statement":"Configuration","review":"Read",
@@ -491,16 +494,19 @@ proptest! {
         let old = BTreeMap::from([("cfg".into(),original.into()),("other".into(),original.into())]);
         let mut new = files.clone();
         new.insert("cfg".into(),original.replacen(before,after,1));
-        let expected = Project::from_files(new).unwrap()
-             .affected_by_files(time::macros::date!(2026-12-13),old).unwrap()
-             .changes().map(|row|row.id.clone()).collect::<std::collections::BTreeSet<_>>();
+        let scan = Project::from_files(new).unwrap()
+             .affected_by_files(time::macros::date!(2026-12-13),old).unwrap();
+        let expected = scan.changes().map(|row|row.id.clone()).collect::<std::collections::BTreeSet<_>>();
+        let broken = scan.rows().filter(|r| r.status == Status::Failed)
+             .map(|row|row.id.clone()).collect::<std::collections::BTreeSet<_>>();
         files.insert("cumulus.tests.json".into(),json!({"version":1,"cases":{"sample":{
-            "before":before,"after":after,"path":"cfg","expect":expected
+            "before":before,"after":after,"path":"cfg","expect":expected,"expectBroken":broken
         }}}).to_string());
         let rows = Project::from_files(files).unwrap().test_sources().unwrap();
         prop_assert_eq!(rows.len(),1);
         prop_assert!(rows[0].passed,"{:?}",rows[0]);
         prop_assert_eq!(&rows[0].affected, &expected.into_iter().collect::<Vec<_>>());
+        prop_assert_eq!(&rows[0].broken, &Some(broken.into_iter().collect::<Vec<_>>()));
     }
 
     #[test]

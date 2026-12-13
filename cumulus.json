@@ -49,7 +49,7 @@
     },
     "cli.cases": {
       "maxAgeDays": 365,
-      "statement": "The test command applies independent source and document edits in memory and checks the exact set of affected claims, including dependents.",
+      "statement": "The test command applies independent source and document edits in memory and checks the exact set of affected claims, including dependents. A source case can require direct selector failures.",
       "sources": [
         {"path":"src/exercise.rs"},
         {"path":"src/document.rs"},
@@ -58,8 +58,8 @@
         {"path":"src/policy.rs","range":{"start":"pub(crate) struct WatchOrder {","end":"pub(crate) fn valid_id(id: &[u8]) -> bool {"}},
         {"path":"src/main.rs","range":{"start":"if matches!(cli.command, Test) {","end":"if matches!(cli.command, RecordBatch) {"}}
       ],
-      "mentions": ["cumulus test", "cumulus.tests.json", "The color case reports", "Project::test_sources", "Every selector on the addressed source", "The 8 MiB file limit also applies", "Document cases compare", "A file can serve both roles", "\"kind\":\"document\"", "restrict-download", "The two source cases", "The source cases can pass"],
-      "review": "Replay the README changes and deliberately switch to a neighboring field. Check a false alert, a missed claim, and an invalid edit. Compare generated results with independent file snapshots and check that a bound checkout stays unchanged. Remove the install marker, then check a qualifier and an unrelated heading. Compare edits in a combined manual with full scans."
+      "mentions": ["cumulus test", "cumulus.tests.json", "The color case reports", "Project::test_sources", "Every selector on the addressed source", "The 8 MiB file limit also applies", "Document cases compare", "A file can serve both roles", "\"kind\":\"document\"", "restrict-download", "The two source cases", "The source cases can pass", "expectBroken", "The affected or broken set", "Cases whose affected or broken"],
+      "review": "Replay the README changes and deliberately switch to a neighboring field. Check a false alert, a missed claim, and an invalid edit. Compare generated results with independent file snapshots and check that a bound checkout stays unchanged. Remove the install marker, then check a qualifier and an unrelated heading. Compare edits in a combined manual with full scans. Remove an equality test while keeping the surrounding array watch. Check both affected and broken sets."
     },
     "cli.json": {
       "maxAgeDays": 365,

@@ -8,8 +8,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README produced 4 of 4, then missed the install sentence after removing its marker. Changing the source pointer produced both a miss and an unwanted review. In 256 generated projects nine edits each matched separate before and after scans. Another 384 paragraph edits matched full fingerprints. All 5,178 passage edits in a site snapshot agreed with separate file scans using Cumulus 0.6.1. Seven two-file marker exchanges and their reversals agreed with complete scans. The ordering proof passed on four files.",
-    "fingerprint": "5afc9a4625a8ed8db0823a738df4c2ee7f130b86e0ec194e539662e23e609b18"
+    "evidence": "The guide's four cases detected a lost marker and the missing Linux assertion. Across 192 generated graphs, affected and failed claims agreed with separate snapshots. Kani verified propagation and direct failures over four claims with two selectors each. In the UI example, moving the first slot and changing its color both caught the loss of the required value, even when all 121 affected lists stayed identical. Seven separate edits matched the reported failures, including an append and a reorder that kept the first entry.",
+    "fingerprint": "889bea869c56e7e9c5e4bfc4cdcc4b9fc3cd82b8fc265b2e126d56dddf72bb89"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -21,19 +21,19 @@
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The uncovered-line property and the CLI examples kept adjacent candidates and JSON siblings searchable while skipping selected paragraphs. The parity suite matched 1,585 case folds on Unicode 17.0.0.",
-    "fingerprint": "7fd19bf0c9676273f73d8bd86c5f9031bcc05fce7d98f7087fca70f0f311b521"
+    "fingerprint": "6d0248d238cc14b3ece3cb1226a8be891f6d5602f7e1c62e5d4a36814581cdd0"
   },
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The reviewed chain kept both unreviewed dependents pending until they had support. The CLI checks for absent records, review deadlines, failed selections, and --since passed. Removing the download marker was visible to the document case.",
-    "fingerprint": "28e84da840deffdf963e8bdb911b8c1a35956f922ac932ef03deebc412459592"
+    "fingerprint": "0f531a6d77f0a0b5e620cd1d9fd8f3ecef365ecf38b6823b2490171ee3835ef9"
   },
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The Vapor history replay caught the changed forge support and ignored copyright and order. Generated source tests agreed with independent Git-style snapshots on 192 graphs. Selected changes included failed inputs and dependents while leaving unrelated deadlines out. Comparing the two Vapor releases produced the same summary JSON as Cumulus 0.6.1.",
-    "fingerprint": "7a34acc9d6774436825fa4513b8f2ed2a2cf787a9ce390e31e12137d2295c823"
+    "fingerprint": "3e35c21fae4dd74572ad6462fc7e4553c30550040ea49f625e41cd080477f12d"
   },
   "cli.json": {
     "assessment": "supported",
@@ -51,7 +51,7 @@
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "The caption and speech test preserved their separate contexts when timing changed. The line target kept its key across a neighboring edit and changed after a qualifier edit. Paragraph properties and the Kani proof checked scope with retained boundaries. Replaying the original release registry produced six matching reports. The seven ordering fixtures checked both directions against full scans.",
-    "fingerprint": "2a683b2baedb0d5039c1721e7dad330c6661c6b1b9137b97010441d7f4a6e5ce"
+    "fingerprint": "b2bce6b062318a3c584434f445281171717744b3ea692b5347caacb80449e0e3"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -63,7 +63,7 @@
     "assessment": "supported",
     "date": "2026-12-13",
     "evidence": "Across 39 source selectors on Vapor 0.7.24 and 0.7.25, independent comparisons identified the same ten changes in three claims, including the four selections in profile.session and five in profile.land. The CLI and library agreed on two missing selectors, an unchanged failure, and a dependent with no source findings. Generated comparisons matched the changed flags, positions, and problems on 192 arrays.",
-    "fingerprint": "65dead7a5cd855dbce0228ad5b70a25013b11064ba803cc8fa33f364454d69e0"
+    "fingerprint": "9378b3f474f7237595f61fee30bdd5d472a291386b1503d6cec41555be6b5921"
   },
   "cli.setup": {
     "assessment": "supported",

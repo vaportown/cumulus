@@ -5,7 +5,7 @@ use crate::{
     Project,
     document::{self, PassageProjection, Passages},
     json,
-    policy::{edit_span, passage_hits, propagate_edits, valid_id},
+    policy::{EditImpact, edit_span, passage_hits, propagate_edits, valid_id},
     registry::{Registry, Source, present},
     source::File,
     storage::{self, Budget, MAX_FILE},
@@ -31,7 +31,7 @@ impl CaseKind {
     }
 }
 
-/// One comparison from [Project::test_cases]. Both claim lists are sorted.
+/// One comparison from [Project::test_cases]. The claim lists are sorted.
 /// The report omits source text and absolute paths.
 #[derive(Debug, Serialize)]
 pub struct CaseResult {
@@ -43,6 +43,12 @@ pub struct CaseResult {
     pub path: String,
     pub expect: Vec<String>,
     pub affected: Vec<String>,
+    /// Optional exact set of claims with a direct selector failure.
+    #[serde(rename = "expectBroken", skip_serializing_if = "Option::is_none")]
+    pub expect_broken: Option<Vec<String>>,
+    /// Report failures only for cases that asked for this distinction.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub broken: Option<Vec<String>>,
     pub passed: bool,
 }
 
@@ -64,6 +70,8 @@ struct Case {
     before: String,
     after: String,
     expect: Vec<String>,
+    #[serde(default, rename = "expectBroken", deserialize_with = "present")]
+    expect_broken: Option<Vec<String>>,
 }
 
 impl Case {
@@ -85,6 +93,20 @@ impl Case {
                 index == 0 || id != &case.expect[index - 1],
                 "duplicate claim {id}"
             );
+        }
+        if let Some(broken) = &mut case.expect_broken {
+            ensure!(case.kind.is_source(), "expectBroken needs a source case");
+            broken.sort_unstable();
+            for (index, id) in broken.iter().enumerate() {
+                ensure!(
+                    case.expect.binary_search(id).is_ok(),
+                    "expectBroken claim {id:?} must also appear in expect"
+                );
+                ensure!(
+                    index == 0 || id != &broken[index - 1],
+                    "duplicate expectBroken claim {id}"
+                );
+            }
         }
         Ok(case)
     }
@@ -313,7 +335,7 @@ impl DocumentCases<'_> {
         path: &str,
         before: &PassageProjection,
         edit: &Edit<'_>,
-        changed: &mut [bool],
+        changed: &mut [EditImpact],
         limits: &mut Limits,
     ) -> Result<()> {
         // With only literal watches, the unchanged ordered
@@ -339,7 +361,10 @@ impl DocumentCases<'_> {
             "incomplete passage projection"
         );
         for (i, hit) in changed.iter_mut().enumerate() {
-            if *hit || old.markers[i] == after.markers[i] || self.documents.ranks.len() == 1 {
+            if hit.affected()
+                || old.markers[i] == after.markers[i]
+                || self.documents.ranks.len() == 1
+            {
                 continue;
             }
             // Local sequence equality plus different marker
@@ -349,7 +374,7 @@ impl DocumentCases<'_> {
                 .targets
                 .is_empty()
             {
-                *hit = true;
+                *hit = EditImpact::Affected;
             } else {
                 let global = match &self.order {
                     Some(index) => index,
@@ -364,7 +389,7 @@ impl DocumentCases<'_> {
                             .context("inspect watch order")?,
                     ),
                 };
-                *hit = global[i].separates(self.documents.ranks[path]);
+                hit.observe(global[i].separates(self.documents.ranks[path]), false);
             }
         }
         Ok(())
@@ -490,7 +515,7 @@ impl Project {
                     "case evaluation",
                 )?;
                 let edit = case.edit(text).with_context(|| format!("{id}: {path}"))?;
-                let mut changed = vec![false; graph.parents.len()];
+                let mut changed = vec![EditImpact::Quiet; graph.parents.len()];
                 match case.kind {
                     CaseKind::Source => {
                         let checks = match &sources {
@@ -509,10 +534,9 @@ impl Project {
                             let value = edit
                                 .select(watch.source, &mut limits.work, &mut limits.values)
                                 .with_context(|| format!("{id}: edited source"))?;
-                            if value.hash != *hash {
-                                for &owner in &watch.owners {
-                                    changed[owner] = true;
-                                }
+                            let different = value.hash != *hash;
+                            for &owner in &watch.owners {
+                                changed[owner].observe(different, value.problem.is_some());
                             }
                         }
                     }
@@ -540,21 +564,35 @@ impl Project {
                 }
                 propagate_edits(&graph.parents, &mut changed);
                 let mut affected = Vec::new();
-                for (name, changed) in registry.order.iter().zip(changed) {
-                    if changed {
+                let mut broken = case.expect_broken.as_ref().map(|_| Vec::new());
+                for (name, hit) in registry.order.iter().zip(changed) {
+                    if hit.affected() {
                         limits
                             .bytes
                             .charge(name.len() + 32, "case inputs and results")?;
                         affected.push(name.clone());
                     }
+                    if hit == EditImpact::Broken
+                        && let Some(ids) = &mut broken
+                    {
+                        limits
+                            .bytes
+                            .charge(name.len() + 32, "case inputs and results")?;
+                        ids.push(name.clone());
+                    }
                 }
                 affected.sort_unstable();
+                if let Some(ids) = &mut broken {
+                    ids.sort_unstable();
+                }
                 results.push(CaseResult {
                     id,
                     kind: case.kind,
                     repository: case.repository,
                     path: case.path,
-                    passed: affected == case.expect,
+                    passed: affected == case.expect && broken == case.expect_broken,
+                    expect_broken: case.expect_broken,
+                    broken,
                     expect: case.expect,
                     affected,
                 });
