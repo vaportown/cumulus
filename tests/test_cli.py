@@ -351,7 +351,11 @@ class Test(unittest.TestCase):
             key = rng.choice(list(target))
             target[key] = rng.choice([None, 1, [], {}, "", ["."], False])
             code = 2
-            if variant == self.config:
+            if key == "pointer" and target[key] == "":
+                # The empty pointer selects the complete release object.
+                self.cli("check", raw=json.dumps(variant))
+                target[key] = "/os/~2"
+            elif variant == self.config:
                 code = 0
             elif key == "documents" and variant[key] == []:
                 code = 1

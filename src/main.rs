@@ -27,7 +27,7 @@ struct Cli {
 enum Command {
     /// Replay the removal of a Linux build in memory
     Demo,
-    /// Replay source edits from cumulus.tests.json and check the exact affected claims
+    /// Replay source and document edits from cumulus.tests.json and check the exact affected claims
     Test,
     /// Check sources, passages, and evidence. Exit 1 for pending work.
     Check {
@@ -215,7 +215,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
         project.bind(name, path)?;
     }
     if matches!(cli.command, Test) {
-        let rows = project.test_sources()?;
+        let rows = project.test_cases()?;
         let failed = rows.iter().filter(|row| !row.passed).count();
         if failed != 0 {
             *status = 1;
@@ -228,7 +228,12 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                 Some(name) => format!("{name}/{}", row.path),
                 None => row.path.clone(),
             };
-            writeln!(out, "{}  {}", row.id, safe(&location))?;
+            let label = if row.kind == cumulus::CaseKind::Document {
+                "document "
+            } else {
+                ""
+            };
+            writeln!(out, "{}  {label}{}", row.id, safe(&location))?;
             for id in &row.expect {
                 if row.affected.binary_search(id).is_err() {
                     writeln!(out, "  missed {id}")?;

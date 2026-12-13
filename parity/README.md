@@ -16,15 +16,15 @@ Add `--stress` to compare the fingerprint of the finite values among 32,768 seed
 
 ## Replay a local registry
 
-Run these commands from Cumulus with the named repositories beside it. Both executables read the working files. The replay leaves the project and its reviews untouched.
+Use a registry written for both readers. From a checkout with the `v0.1.0` tag, run the comparison against the original examples in a disposable directory.
 
 ```sh
-python3 parity/check.py --project ../vapor
-python3 parity/check.py --project ../vlint
-python3 parity/check.py --project ../vapor-content --repo vapor=../vapor
-python3 parity/check.py --project ../vaportown --repo cumulus=. \
-  --repo vapor=../vapor --repo vlint=../vlint --repo spec=../vapor-spec
+sample=$(mktemp -d)
+git clone --quiet --branch v0.1.0 --single-branch . "$sample"
+CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --project "$sample"
 ```
+
+Expect six matching reports, two claims, and three occurrences. For a compatible project with external sources, add `--repo NAME=PATH` for each checkout. Features introduced after the reference release, including line context, empty JSON pointers, and document cases, have separate [Rust tests](../VERIFICATION.md).
 
 The replay compares `scan`, `check`, `explain`, `find`, `candidates`, and `affected`. Each checkout supplies its own `HEAD` for `affected`. Use `--since REF` when every checkout has the named revision. The temporary fixtures cover `record` and `demo`.
 

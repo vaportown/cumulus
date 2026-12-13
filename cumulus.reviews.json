@@ -2,14 +2,14 @@
   "cli.batch": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Rust batch tests rejected stale source, passage, and review inputs. A generated graph checked approval order and the missing middle dependency. The nine Kani proofs included the pending-ancestor property. Registry validation rejects a dependency that would shadow a source digest.",
-    "fingerprint": "6c6935d2d61c91b75dc7924be07d6e205737bcafe3ea6972794accb909ae9ca6"
+    "evidence": "The six Rust review tests covered source, passage, and review-map drift, omitted dependencies, conflicting decisions, and unchanged neighbors. A fresh batch for this registry passed the same checks.",
+    "fingerprint": "43b87f9f7f1903638b2738ab749208f678a83ba06254123b3f7cc8ed357325cb"
   },
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The two copied README cases passed with the original project. Removing the pointer gave a false alarm. Selecting color missed the Linux change. The shallow checkout of a changed release rejected the stale edits with status 2. The property test compared independent snapshots on 192 generated graphs.",
-    "fingerprint": "25700080685c246ce3b2f8761f586bda485c67f77f035d6872be70911d76b3a6"
+    "evidence": "The README produced 4 of 4, then missed the install sentence after removing its marker. Changing the source pointer produced both a miss and an unwanted review. In 256 generated projects nine edits each matched separate before and after scans. Another 384 paragraph edits matched full fingerprints. All 5,178 passage edits in a site snapshot agreed with separate file scans using Cumulus 0.6.1. Seven two-file marker exchanges and their reversals agreed with complete scans. The ordering proof passed on four files.",
+    "fingerprint": "5afc9a4625a8ed8db0823a738df4c2ee7f130b86e0ec194e539662e23e609b18"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -20,32 +20,38 @@
   "cli.discovery": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The uncovered-line property preserved neighboring examples and joined overlapping spans. The integration tests kept an unmarked caption searchable beside its marked speech. The frozen reference suite passed 204 command comparisons.",
-    "fingerprint": "f8fd79a1f85431cd56515664f1082f54d712a7676b3263524db1714fd1e95a3a"
+    "evidence": "The uncovered-line property and the CLI examples kept adjacent candidates and JSON siblings searchable while skipping selected paragraphs. The parity suite matched 1,585 case folds on Unicode 17.0.0.",
+    "fingerprint": "7fd19bf0c9676273f73d8bd86c5f9031bcc05fce7d98f7087fca70f0f311b521"
   },
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The reviewed-source chain test kept the unreviewed dependents pending. In the Browser fixture the full check rejected both missing selections even with an empty historical delta. Restoring the exact path made the strict check pass.",
-    "fingerprint": "9ad2408dc83033c23999f4a8c7bb9901e68cb9641f59ebf98e080d8045509e34"
+    "evidence": "The reviewed chain kept both unreviewed dependents pending until they had support. The CLI checks for absent records, review deadlines, failed selections, and --since passed. Removing the download marker was visible to the document case.",
+    "fingerprint": "28e84da840deffdf963e8bdb911b8c1a35956f922ac932ef03deebc412459592"
   },
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The Vapor replay caught the change in forge support and ignored copyright and order controls. The selected_changes tests cover broken selectors and dependency propagation. Both accented Git names round-tripped. A misnamed Swift source was absent on both sides of the comparison.",
-    "fingerprint": "f1bdf0d6fb98ddc3136b14e33d7477c50fafcc60c8a0e2f39422075b5bc5fab8"
+    "evidence": "The Vapor history replay caught the changed forge support and ignored copyright and order. Generated source tests agreed with independent Git-style snapshots on 192 graphs. Selected changes included failed inputs and dependents while leaving unrelated deadlines out.",
+    "fingerprint": "afa1eb0257df3798c4e6d2baaf680776cb97a860c57bf7459bc4d75dc77db68e"
+  },
+  "cli.json": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "The root selector caught the appended ninth slot and array reordering. Indentation, object key order, and Unicode escapes stayed quiet. All 82 UI fixture cases passed. The Rust tests distinguish the empty member name from the root and check escaped root strings and generated arrays.",
+    "fingerprint": "fb70e1dfafa644cefd2f1522b8441df8831359504061b3f60b2fdf3b3500e034"
   },
   "cli.literals": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "A separate scan matched all 4,066 claim, file, and line combinations for 640 phrases across 731 documents. One test reduced 1,024 copies of a shared suffix to one pattern with both owners. Terms outside the index remained searchable. Repeated overlaps and excessive output each reached the applicable limit with exit 2 and no report.",
-    "fingerprint": "3e7cb84df0b3d637f23b8a4061c755e5f93b8f91d22f63993b16f55e2980456d"
+    "evidence": "Generated literal groups matched independent substring scans, including shared suffixes and overloaded index fallbacks. In the combined manual, each of the 2,048 edits selected its own title. Separate scans agreed on 5,178 published passage edits. Each lookup of a 4,096-byte owner name spent its share of the work budget.",
+    "fingerprint": "282aafeba06d9b70049d1d5d5d75dab6f8cf73e7808a5d047aa3af247f816faa"
   },
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The scene fixture kept timing edits separate from speech and caption text. Line context preserved moved rows, ignored edits to adjacent bullets, and caught changed conditions on the same row. The bounded proof checked the context of every span in up to six lines.",
-    "fingerprint": "a327c88d1d84668383355f9900b8a40265b8e0240a94bb888de08709c0e49f76"
+    "evidence": "The caption and speech test preserved their separate contexts when timing changed. The line target kept its key across a neighboring edit and changed after a qualifier edit. Paragraph properties and the Kani proof checked scope with retained boundaries. Replaying the original release registry produced six matching reports. The seven ordering fixtures checked both directions against full scans.",
+    "fingerprint": "c3c79b5e15adc830b81168fa3775b2f9bb27b41de59c6a6f98f27505b7187884"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -56,7 +62,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The 0.6.1 manifest matches the GitHub release attestation for tag object c1494e5 and source d29ee20. Checked all five asset digests. A temporary runner reported the matching commit, tag, and version. The installed executable matched the verified Apple silicon asset, ran the demo, and passed 13 source cases. Offline tests covered all three installer targets and rejected altered downloads. The README workflow remains pinned to the reviewed 0.6.0 example.",
-    "fingerprint": "b72fb9668b6514f17c435ca2e7f9b462af614b4c3fce62ac54971053aaa5626a"
+    "evidence": "The installer manifest pins the verified 0.6.1 release at d29ee20. Its Apple silicon binary passed all 22 source tests. The offline installer cases covered three targets and rejected altered releases. The README action uses 7baa4ac for the two source cases on 0.6.0 and calls out the newer requirement for document cases.",
+    "fingerprint": "36139aa64640ef08b1c6c59df807557d5d11e6a113b3c55cea2e79b382e1a39e"
   }
 }

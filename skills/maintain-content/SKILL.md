@@ -26,11 +26,15 @@ Keep paragraph context if another sentence can qualify the claim. For an indepen
 
 Use `equals` for a specific JSON value, `line` for a complete literal line, `range` for text between two unique lines, or a JSON pointer for a value that can change. A substring can survive in a comment. Test the selection against one breaking change and one harmless change in disposable files. Add a regression for each false alarm or miss.
 
+When an ordered JSON list grows, a pointer to each current index misses the appended entry. Cumulus 0.7 and later accept a root JSON pointer (`"pointer":""`). Test an append and a change in formatting. Keep an identity check for any position whose meaning matters.
+
 ## Test the selector
 
 With Cumulus 0.6 or later, write two cases in `cumulus.tests.json` for a risky change. Pick a specific edit to the implementation and an adjacent edit that should leave the claim alone. Predict the exact IDs before running `cumulus test --json`. Include claims that rely on other claims. If the test misses a change, trace the call to the code that makes the decision. If an extra ID appears, inspect that claim before narrowing its selector. Keep both cases.
 
-Check the passages separately with `cumulus explain ID`. One case can pass even when one of two guides has lost its marker. If the edit no longer matches, read the new source and choose an equivalent edit. A passing suite cannot establish that the claim is true.
+Check both ends with `cumulus explain ID`. A source test can pass when one of two guides has lost its marker. With Cumulus 0.7 or later, add `"kind":"document"` cases on the guide, caption, or script. Edit a qualifier next to a quote. Leave the quote intact. Change a neighboring passage as a control. Use a separate source case when the same file supplies evidence.
+
+When `before` stops matching, read the new input and choose an equivalent edit. Keep a missing or ambiguous quote visible until you have located the intended passage again. A passing suite cannot establish that the claim is true.
 
 ## Record the decision
 

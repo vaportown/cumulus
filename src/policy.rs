@@ -143,9 +143,48 @@ pub(crate) fn passage_span(
     start..end
 }
 
+/// v1 orders markers, then quotes, then literal watches. If identical
+/// local contexts trade places across the marker/literal boundary, only
+/// an intervening entry from another file can change the global sequence.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct WatchOrder {
+    last_marker: Option<usize>,
+    first_literal: Option<usize>,
+}
+
+impl WatchOrder {
+    pub fn observe(&mut self, file: usize, marker: bool, literal: bool) {
+        if marker {
+            self.last_marker = Some(file);
+        }
+        if literal {
+            self.first_literal.get_or_insert(file);
+        }
+    }
+    pub fn separates(&self, file: usize) -> bool {
+        self.last_marker.is_some_and(|i| i > file) || self.first_literal.is_some_and(|i| i < file)
+    }
+}
+
+/// Compare in registry order. A claim can gain its first passage or lose
+/// its last one. Never treat a truncated projection as a quiet suffix.
+pub(crate) fn passage_hits<T: Eq>(
+    changed: &mut [bool],
+    before: &[Option<T>],
+    after: &[Option<T>],
+) -> bool {
+    if before.len() != changed.len() || after.len() != changed.len() {
+        return false;
+    }
+    for i in 0..changed.len() {
+        changed[i] = before[i] != after[i];
+    }
+    true
+}
+
 /// Close the direct hits over a graph in dependency order. The registry
 /// rejects cycles, so each parent has its final state before this visit.
-pub(crate) fn propagate_sources<P: AsRef<[usize]>>(parents: &[P], changed: &mut [bool]) {
+pub(crate) fn propagate_edits<P: AsRef<[usize]>>(parents: &[P], changed: &mut [bool]) {
     for (index, incoming) in parents.iter().enumerate() {
         for &parent in incoming.as_ref() {
             changed[index] |= changed[parent];
@@ -188,7 +227,8 @@ pub(crate) fn valid_id(id: &[u8]) -> bool {
 }
 
 pub(crate) fn valid_pointer(bytes: &[u8]) -> bool {
-    if bytes.first() != Some(&b'/') {
+    // RFC 6901 allows zero tokens. The empty pointer selects the root.
+    if !bytes.is_empty() && bytes[0] != b'/' {
         return false;
     }
     let mut escaped = false;
@@ -206,8 +246,57 @@ mod proofs {
     use super::*;
 
     #[kani::proof]
+    #[kani::unwind(6)]
+    fn identical_watches_cross_exactly_the_intervening_files() {
+        // Additional identical entries from the edited file cancel. With
+        // no intervening quote, compare the two insertion ranks among
+        // entries from other documents, counting occurrences individually.
+        let markers: [u8; 4] = kani::any();
+        let literals: [u8; 4] = kani::any();
+        let edited: usize = kani::any();
+        kani::assume(edited < 4);
+        let mut order = WatchOrder::default();
+        let mut marker_rank = 0usize;
+        let mut literal_rank = 0usize;
+        for n in 0..4 {
+            order.observe(n, markers[n] != 0, literals[n] != 0);
+            if n < edited {
+                marker_rank += markers[n] as usize;
+                literal_rank += literals[n] as usize;
+            }
+            if n != edited {
+                literal_rank += markers[n] as usize;
+            }
+        }
+        assert_eq!(order.separates(edited), marker_rank != literal_rank);
+    }
+
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn passage_edits_cover_added_removed_and_replaced_contexts() {
+        let old: [Option<u8>; 4] = kani::any();
+        let new: [Option<u8>; 4] = kani::any();
+        let mut changed: [bool; 4] = kani::any();
+        let initial = changed;
+        let n: usize = kani::any();
+        let a: usize = kani::any();
+        let b: usize = kani::any();
+        kani::assume(n <= 4 && a <= 4 && b <= 4);
+        let ok = passage_hits(&mut changed[..n], &old[..a], &new[..b]);
+        assert_eq!(ok, n == a && n == b);
+        for i in 0..4 {
+            let diff = match (old[i], new[i]) {
+                (None, None) => false,
+                (Some(x), Some(y)) => x != y,
+                _ => true,
+            };
+            assert_eq!(changed[i], if ok && i < n { diff } else { initial[i] });
+        }
+    }
+
+    #[kani::proof]
     #[kani::unwind(7)]
-    fn source_edits_follow_exactly_the_reachable_paths() {
+    fn edits_follow_exactly_the_reachable_paths() {
         // Four ordered claims, all six possible edges and all direct hits.
         let edges: [bool; 6] = kani::any();
         let direct: [bool; 4] = kani::any();
@@ -228,7 +317,7 @@ mod proofs {
             &slots[2][..sizes[2]],
             &slots[3][..sizes[3]],
         ];
-        propagate_sources(&parents, &mut result);
+        propagate_edits(&parents, &mut result);
         let [a, b, c, d] = direct;
         let [ab, ac, bc, ad, bd, cd] = edges;
         assert_eq!(result[0], a);
@@ -514,6 +603,25 @@ mod proofs {
             right += 1;
         }
         assert!(wide.start == left && wide.end == right);
+
+        // Scanning just the region between two retained blank lines must
+        // recover the same global span, even with extra boundaries inside.
+        let lo: usize = kani::any();
+        let hi: usize = kani::any();
+        kani::assume(lo <= start && end <= hi && hi <= lines);
+        kani::assume(lo == 0 || mask[lo - 1]);
+        kani::assume(hi == lines || mask[hi]);
+        let mut local = [0; 6];
+        let mut n = 0;
+        for i in lo..hi {
+            if mask[i] {
+                local[n] = i - lo;
+                n += 1;
+            }
+        }
+        let scoped = passage_span(start - lo..end - lo, hi - lo, Some(&local[..n]));
+        assert_eq!(lo + scoped.start, wide.start);
+        assert_eq!(lo + scoped.end, wide.end);
     }
 
     #[kani::proof]
@@ -524,7 +632,7 @@ mod proofs {
         kani::assume(length <= bytes.len());
         let s = &bytes[..length];
         let mut id = !s.is_empty() && s[0].is_ascii_lowercase();
-        let mut pointer = !s.is_empty() && s[0] == b'/';
+        let mut pointer = s.is_empty() || s[0] == b'/';
         for i in 0..length {
             let b = s[i];
             let next = s.get(i + 1);

@@ -52,6 +52,7 @@ pub(crate) struct Document {
     starts: Vec<usize>,
     breaks: Vec<usize>,
     paragraphs: bool,
+    markers: bool,
     strings: HashMap<String, (usize, String)>,
 }
 
@@ -92,6 +93,7 @@ impl Document {
             starts: vec![],
             strings: HashMap::new(),
             breaks: vec![],
+            markers: false,
             paragraphs: markdown || name.ends_with(".txt"),
         };
         let mut pending: Option<(Anchor, Vec<&str>)> = None;
@@ -108,6 +110,8 @@ impl Document {
             let n = i + 1;
             let trimmed = crate::trim(line);
             let marker = START.captures(line);
+            // A fence edit can make a previously inert marker active.
+            doc.markers |= marker.is_some();
             if trimmed.is_empty() || marker.is_some() {
                 doc.breaks.push(i);
             }
@@ -232,39 +236,137 @@ impl Document {
     }
 }
 
-pub(crate) fn collect(
-    root: &Root,
-    registry: &Registry,
-    budget: &mut Budget,
-) -> Result<(Documents, Targets)> {
-    let mut docs = BTreeMap::new();
-    let mut targets: Targets = registry
+fn targets_for(registry: &Registry) -> Targets {
+    registry
         .claims
         .keys()
         .map(|id| (id.clone(), Vec::new()))
-        .collect();
-    let mut work = Budget::new(2 << 30);
-    let mut pointers: HashMap<&str, BTreeSet<&str>> = HashMap::new();
-    for target in registry.claims.values().flat_map(|c| &c.targets) {
-        if let Some(p) = &target.pointer {
-            pointers.entry(&target.path).or_default().insert(p);
+        .collect()
+}
+
+impl Document {
+    fn insert_quote(
+        &self,
+        id: &str,
+        t: &Target,
+        occurrences: &mut Targets,
+        budget: &mut Budget,
+        work: &mut Budget,
+    ) -> Result<()> {
+        work.charge(self.text.len() + t.quote.len() + id.len(), "quote search")?;
+        let line = self.quote(id, t)?;
+        add(
+            occurrences.get_mut(id).unwrap(),
+            budget,
+            &t.path,
+            line,
+            Anchor::Quote {
+                scene: t.scene.clone(),
+                pointer: t.pointer.clone(),
+                context: t.context,
+            },
+            &t.quote,
+        )
+    }
+}
+
+/// A digest for each claim in registry order. Fixed-size costs cancel when
+/// comparing the memory limits of one original and one replacement region.
+pub(crate) struct PassageProjection {
+    pub digests: Vec<Option<String>>,
+    pub markers: Vec<usize>,
+    pub mentions_only: bool,
+    storage_left: usize,
+    contexts_left: usize,
+}
+
+impl PassageProjection {
+    pub fn check_replacement(&self, old: &Self, new: &Self) -> Result<()> {
+        ensure!(
+            self.storage_left + new.storage_left >= old.storage_left,
+            "edited document exceeds the scan budget"
+        );
+        ensure!(
+            self.contexts_left + new.contexts_left >= old.contexts_left,
+            "repeated passage context exceeds the scan budget"
+        );
+        Ok(())
+    }
+}
+
+pub(crate) fn has_marker(text: &str) -> bool {
+    text.split_terminator(crate::LINE_ENDS)
+        .any(|line| START.is_match(line))
+}
+
+/// Share the exact marker, quote, and mention rules between a full scan and
+/// a one-document projection. Compile the literal matcher only once per suite.
+pub(crate) struct Passages<'a> {
+    registry: &'a Registry,
+    groups: Vec<&'a str>,
+    watches: Literals<'a>,
+    pointers: HashMap<&'a str, BTreeSet<&'a str>>,
+    quotes: HashMap<&'a str, Vec<(&'a str, &'a Target)>>,
+    cost: usize,
+}
+
+impl<'a> Passages<'a> {
+    pub fn new(registry: &'a Registry) -> Self {
+        let mut groups = vec![];
+        let mut phrases = vec![];
+        let mut pointers = HashMap::<&str, BTreeSet<&str>>::new();
+        let mut quotes = HashMap::<&str, Vec<_>>::new();
+        let mut cost = 0;
+        for (id, claim) in &registry.claims {
+            cost += id.len() + 128;
+            if !claim.mentions.is_empty() {
+                groups.push(id.as_str());
+                phrases.push(claim.mentions.as_slice());
+            }
+            for target in &claim.targets {
+                quotes
+                    .entry(&target.path)
+                    .or_default()
+                    .push((id.as_str(), target));
+                if let Some(p) = &target.pointer {
+                    pointers.entry(&target.path).or_default().insert(p);
+                }
+            }
+        }
+        Self {
+            registry,
+            groups,
+            watches: Literals::new(phrases.into_iter()),
+            pointers,
+            quotes,
+            cost,
         }
     }
-    for name in root.documents(&registry.documents)? {
-        let text = root
-            .read(&name)?
-            .with_context(|| format!("{name}: document missing"))?;
-        budget.charge(text.len() + name.len() + 128, "documents")?;
-        let mut doc = Document::parse(&name, &text, &mut targets, budget)?;
-        if let Some(requested) = pointers.get(name.as_str()) {
-            let value = json::parse(&text).with_context(|| format!("parse target {name}"))?;
+
+    fn parse(
+        &self,
+        path: &str,
+        text: &str,
+        targets: &mut Targets,
+        budget: &mut Budget,
+        work: &mut Budget,
+        values: &mut usize,
+    ) -> Result<Document> {
+        budget.charge(text.len() + path.len() + 128, "documents")?;
+        let mut doc = Document::parse(path, text, targets, budget)?;
+        if let Some(requested) = self.pointers.get(path) {
+            let mut left = 500_000.min(*values);
+            let prior = left;
+            let value =
+                json::bounded(text, &mut left).with_context(|| format!("parse target {path}"))?;
+            *values -= prior - left;
             for &pointer in requested {
                 let selected = value
                     .pointer(pointer)
                     .and_then(serde_json::Value::as_str)
-                    .with_context(|| format!("{name}: expected a string at {pointer:?}"))?;
-                work.charge(text.len(), "target pointer lookup")?;
-                let offset = json::string_offset(&text, pointer, &mut work)?;
+                    .with_context(|| format!("{path}: expected a string at {pointer:?}"))?;
+                work.charge(text.len() + pointer.len(), "target pointer lookup")?;
+                let offset = json::string_offset(text, pointer, work)?;
                 let line = 1 + text[..offset]
                     .chars()
                     .filter(|c| crate::LINE_ENDS.contains(c))
@@ -277,68 +379,202 @@ pub(crate) fn collect(
                     .insert(pointer.to_owned(), (line, selected.to_owned()));
             }
         }
+        Ok(doc)
+    }
+
+    fn mentions(
+        &mut self,
+        path: &str,
+        doc: &Document,
+        targets: &mut Targets,
+        budget: &mut Budget,
+        work: &mut Budget,
+    ) -> Result<()> {
+        if self.groups.is_empty() {
+            return Ok(());
+        }
+        for (i, line) in doc.lines().enumerate() {
+            if line.is_empty() {
+                continue;
+            }
+            let text = crate::trim(line);
+            for group in self.watches.matching(line, work)? {
+                let id = self.groups[group];
+                work.charge(id.len(), "literal owner lookup")?;
+                add(
+                    targets.get_mut(id).unwrap(),
+                    budget,
+                    path,
+                    i + 1,
+                    Anchor::Watch,
+                    text,
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Hash the selected contexts in one document, in the order that file
+    /// contributes them to a review. Positions and unrelated text stay out.
+    pub fn projection(
+        &mut self,
+        path: &str,
+        input: &str,
+        work: &mut Budget,
+        values: &mut usize,
+    ) -> Result<PassageProjection> {
+        const LIMIT: usize = 128 << 20;
+        work.charge(self.cost, "case document claims")?;
+        let mut budget = Budget::new(LIMIT);
+        let mut targets = targets_for(self.registry);
+        let doc = self.parse(path, input, &mut targets, &mut budget, work, values)?;
+        let markers = self
+            .registry
+            .order
+            .iter()
+            .map(|id| targets[id].len())
+            .collect();
+        if let Some(quotes) = self.quotes.get(path) {
+            for &(id, target) in quotes {
+                doc.insert_quote(id, target, &mut targets, &mut budget, work)?;
+            }
+        }
+        self.mentions(path, &doc, &mut targets, &mut budget, work)?;
+        work.charge(LIMIT - budget.remaining(), "case document storage")?;
+        let mut contexts = Budget::new(LIMIT);
+        for target in targets.values().flatten() {
+            charge_context(&doc, target, &mut contexts)?;
+        }
+        work.charge(LIMIT - contexts.remaining(), "case document context")?;
+        let mut selected = Vec::with_capacity(self.registry.order.len());
+        for id in &self.registry.order {
+            let found = &targets[id];
+            selected.push((!found.is_empty()).then(|| {
+                let mut hash = Canonical::default();
+                for target in found {
+                    doc.hash_context(target, &mut hash);
+                }
+                hash.finish()
+            }));
+        }
+        Ok(PassageProjection {
+            digests: selected,
+            markers,
+            mentions_only: !doc.markers && !self.quotes.contains_key(path),
+            storage_left: budget.remaining(),
+            contexts_left: contexts.remaining(),
+        })
+    }
+}
+
+impl Passages<'_> {
+    pub fn watch_order(&self) -> Vec<crate::policy::WatchOrder> {
+        vec![crate::policy::WatchOrder::default(); self.registry.order.len()]
+    }
+
+    pub fn observe_watches(
+        &mut self,
+        path: &str,
+        input: &str,
+        file: usize,
+        order: &mut [crate::policy::WatchOrder],
+        work: &mut Budget,
+    ) -> Result<()> {
+        let mut budget = Budget::new(128 << 20);
+        work.charge(input.len() + self.cost, "document ordering")?;
+        let mut targets = targets_for(self.registry);
+        let doc = Document::parse(path, input, &mut targets, &mut budget)?;
+        let counts = self
+            .registry
+            .order
+            .iter()
+            .map(|id| targets[id].len())
+            .collect::<Vec<_>>();
+        self.mentions(path, &doc, &mut targets, &mut budget, work)?;
+        for (i, id) in self.registry.order.iter().enumerate() {
+            order[i].observe(file, counts[i] != 0, targets[id].len() > counts[i]);
+        }
+        work.charge((128 << 20) - budget.remaining(), "document ordering")
+    }
+}
+
+fn charge_context(doc: &Document, target: &Occurrence, contexts: &mut Budget) -> Result<()> {
+    let (_, text) = doc.context(target);
+    contexts.charge(
+        text.len() + target.path.len() + 32,
+        "repeated passage context",
+    )
+}
+
+pub(crate) fn collect(
+    root: &Root,
+    registry: &Registry,
+    budget: &mut Budget,
+) -> Result<(Documents, Targets)> {
+    let mut docs = BTreeMap::new();
+    let mut targets = targets_for(registry);
+    let mut work = Budget::new(2 << 30);
+    let mut selectors = Passages::new(registry);
+    for name in root.documents(&registry.documents)? {
+        let text = root
+            .read(&name)?
+            .with_context(|| format!("{name}: document missing"))?;
+        let doc = selectors.parse(&name, &text, &mut targets, budget, &mut work, &mut 500_000)?;
         docs.insert(name, doc);
     }
+    // Preserve registry order across documents for the v1 fingerprint.
     for (id, claim) in &registry.claims {
-        let out = targets.get_mut(id).unwrap();
         for t in &claim.targets {
             let doc = docs
                 .get(&t.path)
                 .with_context(|| format!("{}: target outside documents", t.path))?;
-            work.charge(doc.text.len() + t.quote.len(), "quote search")?;
-            let line = doc.quote(id, t)?;
-            add(
-                out,
-                budget,
-                &t.path,
-                line,
-                Anchor::Quote {
-                    scene: t.scene.clone(),
-                    pointer: t.pointer.clone(),
-                    context: t.context,
-                },
-                &t.quote,
-            )?;
+            doc.insert_quote(id, t, &mut targets, budget, &mut work)?;
         }
     }
-    // Append literal watches after quotes. Match once per line for every claim.
-    let groups: Vec<_> = registry
-        .claims
-        .iter()
-        .filter(|(_, c)| !c.mentions.is_empty())
-        .collect();
-    if !groups.is_empty() {
-        let mut watches = Literals::new(groups.iter().map(|(_, c)| c.mentions.as_slice()));
-        for (path, doc) in &docs {
-            for (i, line) in doc.lines().enumerate() {
-                // Registered mentions are nonempty. Blank separators can
-                // never match, even on a page with millions of lines.
-                if line.is_empty() {
-                    continue;
-                }
-                let text = crate::trim(line);
-                for group in watches.matching(line, &mut work)? {
-                    let id = groups[group].0;
-                    add(
-                        targets.get_mut(id).unwrap(),
-                        budget,
-                        path,
-                        i + 1,
-                        Anchor::Watch,
-                        text,
-                    )?;
-                }
-            }
-        }
+    for (path, doc) in &docs {
+        selectors.mentions(path, doc, &mut targets, budget, &mut work)?;
     }
-    // Reject repeated large paragraphs before doing any of the hash work.
     let mut contexts = Budget::new(128 << 20);
     for target in targets.values().flatten() {
-        let (_, text) = docs[&target.path].context(target);
-        contexts.charge(
-            text.len() + target.path.len() + 32,
-            "repeated passage context",
-        )?;
+        charge_context(&docs[&target.path], target, &mut contexts)?;
     }
     Ok((docs, targets))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_literal_and_quote_lookup_charges_the_owner_name() {
+        let id = "a".repeat(4096);
+        let registry = Registry::parse(
+            &serde_json::json!({
+                "version":1,"documents":["file"],"claims":{
+                    (id.clone()):{"statement":"Scope","review":"Read","maxAgeDays":1,
+                    "mentions":["x"],"targets":[{"path":"file","quote":"x"}]}
+                }
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let mut targets = targets_for(&registry);
+        let mut mem = Budget::new(1 << 16);
+        let doc = Document::parse("file", "x", &mut targets, &mut mem).unwrap();
+        let mut plan = Passages::new(&registry);
+        let target = &registry.claims[&id].targets[0];
+        let low = &mut Budget::new(id.len() - 1);
+        assert!(
+            doc.insert_quote(&id, target, &mut targets, &mut mem, low)
+                .is_err()
+        );
+        let twice = &mut Budget::new(id.len() * 2);
+        plan.mentions("file", &doc, &mut targets, &mut mem, twice)
+            .unwrap();
+        assert!(
+            plan.mentions("file", &doc, &mut targets, &mut mem, twice)
+                .is_err()
+        );
+        assert_eq!(targets[&id].len(), 1);
+    }
 }
