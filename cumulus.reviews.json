@@ -38,7 +38,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README action at d2958a3 pins the signed v0.3.0 release built from b5d42be. All five local downloads matched that manifest. The Apple silicon binary passed its demo. The setup tests accepted three targets and rejected altered downloads.",
-    "fingerprint": "e33e9698262bf6f03f204c7613bc6a578ed6f5ca8f7e8cea09f1e8356a104072"
+    "evidence": "The v0.4.0 manifest and all five downloads match the GitHub attestation for d7e20be. Setup reported that commit, installed identical Apple silicon bytes, and passed the demo and three offline target tests. The README example pins the separate v0.3.0 action at d2958a3.",
+    "fingerprint": "07072f618965086548bc39dc522463aa06c965356db5ded36f010e68c416546a"
   }
 }
