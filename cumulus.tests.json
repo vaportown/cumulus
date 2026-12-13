@@ -1,6 +1,58 @@
 {
   "version": 1,
   "cases": {
+    "literals.ownership": {
+      "path": "src/literal.rs",
+      "before": "if !self.seen[id] {",
+      "after": "if self.seen[id] {",
+      "expect": [
+        "cli.cases",
+        "cli.discovery",
+        "cli.literals",
+        "cli.passages"
+      ],
+      "expectBroken": []
+    },
+    "literals.split": {
+      "path": "src/policy.rs",
+      "before": "line.get(end.checked_sub(length)?..end)",
+      "after": "line.get(0..end)",
+      "expect": [
+        "cli.cases",
+        "cli.discovery",
+        "cli.literals",
+        "cli.passages"
+      ],
+      "expectBroken": [
+        "cli.cases",
+        "cli.discovery",
+        "cli.literals",
+        "cli.passages"
+      ]
+    },
+    "literals.test-name": {
+      "path": "src/literal.rs",
+      "before": "fn budget_includes_repeated_matches_and_only_the_fallbacks_we_run()",
+      "after": "fn accounts_for_repeated_matches_and_direct_work()",
+      "expect": [],
+      "expectBroken": []
+    },
+    "literals.docs-limit": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "last 16 bytes of a phrase",
+      "after": "last 12 bytes of a phrase",
+      "expect": [
+        "cli.literals"
+      ]
+    },
+    "literals.docs-control": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "## Start with a counterexample",
+      "after": "## Reproduce a counterexample",
+      "expect": []
+    },
     "docs.minimum": {
       "kind": "document",
       "path": "README.md",

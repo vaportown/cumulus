@@ -2,14 +2,14 @@
   "cli.batch": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The six Rust review tests covered source, passage, and review-map drift, omitted dependencies, conflicting decisions, and unchanged neighbors. A fresh batch for this registry passed the same checks.",
-    "fingerprint": "600725c1622ab31bf5d151cf652486b5765e16b33f5e89e6063778174caa43e1"
+    "evidence": "The Rust batch tests rejected a changed source, passage, or prior map without printing a replacement. They checked ancestor approvals, omitted decisions, and generation from the README example. The historical run in VERIFICATION.md describes its original build.",
+    "fingerprint": "166d87ca437f42b5d3a38681d4c1d911ea883919fde0fcc2e92a2ce4512dff11"
   },
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The 0.7.0 binary ran the four README cases. Removing the marker lost the download qualifier. Removing the Linux assertion preserved the affected ID but failed expectBroken. The generated merge checkout rejected the stale edit. In a second fixture the two roles predicted exactly the three reviews opened by a saved edit. The examples use document cases and direct failures, both introduced in 0.7.",
-    "fingerprint": "4bdb84ec8d42f0a30f636c96793b3f639936d92fd61aa904b4a2be28b8889410"
+    "evidence": "The four README cases and 99 project cases passed. For 405 frozen site edits, 405 wrong expectations, and 192 further mutations, the complete report matched the signed 0.7.0 results assembled from smaller runs. Three extra hits were present in both reports. Updating the expectations gave 405 passes.",
+    "fingerprint": "b711468a97491c4a2eea93bc0bc916495c71ce22d02a60f894140c4ca9da00f7"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -20,8 +20,8 @@
   "cli.discovery": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The uncovered-line property and term_search_can_skip_entire_passages_without_hiding_siblings preserved unselected captions and nearby examples. Changing the three discovery rows reopened discovery alone. Inverting the flag reached the claim and bypassing the uncovered branch failed its direct check.",
-    "fingerprint": "d631e7f8b0a170ea68365d5ec77c39d2cd7311758f8932276cfc99226a4be769"
+    "evidence": "The uncovered-search test kept a neighboring JSON caption searchable. Across 21 generated dictionaries, 63 reports matched 0.7.0, including 230 candidate matches. The parity run covered 1,585 Unicode case folds and 40 generated projects.",
+    "fingerprint": "2974e3ea303f5fc2c99ddff7664aacd046aec6b9e10c2306730cf2b7929a004b"
   },
   "cli.evidence": {
     "assessment": "supported",
@@ -44,14 +44,14 @@
   "cli.literals": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Generated literal groups matched independent substring scans, including shared suffixes and overloaded index fallbacks. In the combined manual, each of the 2,048 edits selected its own title. Separate scans agreed on 5,178 published passage edits. Each lookup of a 4,096-byte owner name spent its share of the work budget.",
-    "fingerprint": "282aafeba06d9b70049d1d5d5d75dab6f8cf73e7808a5d047aa3af247f816faa"
+    "evidence": "The bounded split-key and partial-search proofs passed. Two generated matcher tests compared hits with substring searches. A 1,500-URL fixture kept distinct owners, a Unicode split matched only whole phrases, and the shared-ending control stayed within its allowance. The frozen suite used 687,655,100 work units out of 2,147,483,648. At 1,171 URLs with one shared ending, 1,900 lines of unrelated links matched the released scan byte for byte. The mixed-length and repeated 8,192-byte controls matched as well.",
+    "fingerprint": "96867501db3aeff079be1c07f8708c1490c38fa53be9489d4ef02f92b53b446d"
   },
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README batch exported two supported locations. The leap-day fixture kept the key and fingerprint through an optional unreviewed state, current support, and expiry. Only the middle state had both ok and supported. Timing edits preserved distinct caption and speech keys. Editing a neighboring row left the line target alone.",
-    "fingerprint": "ed605074d70ac1c5a0e31f06646d700adb8e4c4c7679578fd99f37e232bbdf02"
+    "evidence": "Exported chunks with 0.7.0 and 0.7.1. All 7,522 published passages, 2,375 source passages, and 150 guide passages agreed byte for byte. The independent dictionary comparison retained 1,035 watches across 21 fixtures.",
+    "fingerprint": "cfd0145a95cf47e2c05e4835d40d6aae3c30ce536d03f3f37fe2d2698dcc4d78"
   },
   "cli.paths": {
     "assessment": "supported",
