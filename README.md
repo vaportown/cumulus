@@ -10,6 +10,7 @@ cumulus demo
 <!-- claim[cli.demo] -->
 The demo removes Linux from a sample release. It finds two instructions to review.
 
+<!-- watch[cli.demo] -->
 ```text
 review  cli.platforms  platforms.json changed
   README.md:2  The CLI runs on macOS and Linux.
@@ -22,8 +23,9 @@ The demo runs in memory. Cumulus is a Rust library and a single executable for m
 
 ## Put a change through the checker
 
-Start in a Git repository. Save the release targets in `platforms.json`.
+Use Cumulus 0.7 or later. In a Git repository, save the release targets in `platforms.json`.
 
+<!-- watch[cli.demo] -->
 ```json
 {"os":["macOS","Linux"],"color":"blue"}
 ```
@@ -46,6 +48,7 @@ Download the Linux build.
 
 Give both passages one review procedure in `cumulus.json`.
 
+<!-- watch[cli.demo] -->
 ```json
 {
   "version": 1,
@@ -75,8 +78,9 @@ If a search keeps pointing at lines in a paragraph you already track, use `cumul
 
 ## Test what the selector catches
 
-Would a Linux removal reach both guides? Would a color edit waste a review? With Cumulus 0.6 or later, save these two cases beside the original four files as `cumulus.tests.json`. Use the original `platforms.json` with both operating systems and the color blue.
+Restore the original `platforms.json` with both operating systems and the color blue. Save these two edits as `cumulus.tests.json`. Removing Linux should reach both guides. Changing the color should leave both alone.
 
+<!-- watch[cli.cases] -->
 ```json
 {
   "version": 1,
@@ -97,19 +101,22 @@ Would a Linux removal reach both guides? Would a color edit waste a review? With
 }
 ```
 
+<!-- watch[cli.cases] -->
 ```sh
 cumulus test
 ```
 
+<!-- watch[cli.cases] -->
 Expect `2 of 2 cases passed`. Each case starts from the file on disk and edits a private copy in memory. The two passages share one claim ID, so `drop-linux` expects one result. Run `cumulus explain cli.platforms` to check that both passages are attached.
 
 Try removing `, "pointer": "/os"` from the source in `cumulus.json`. The whole file becomes evidence. The color case reports `unexpected cli.platforms`. Restore the pointer and try `"/color"`. The Linux case reports `missed cli.platforms`. Put `"/os"` back and keep both tests in CI.
 
+<!-- watch[cli.cases] -->
 When the product changes, check the source and update the example edit with it. A test whose old text disappeared stops with an error. See [source cases](FORMAT.md#exercise-a-source-selector) for dependency chains and cross-repository examples.
 
 ### Test the sentence readers see
 
-The source cases can pass after someone removes the marker in `install.md`. With Cumulus 0.7 or later, add these two entries to `cases`. They exercise the guide independently of the release file.
+The source cases can pass after someone removes the marker in `install.md`. Add these two entries to `cases`. They exercise the guide independently of the release file.
 
 ```json
 {
@@ -145,7 +152,7 @@ Run `cumulus test`. Expect `4 of 4 cases passed`. Delete the marker above the do
 
 Use `"equals"` with a pointer to test a specific value on every run. For example, `{"path":"package.json","pointer":"/bin/vlint","equals":"./dist/cli.js"}` checks both the field and its value. A pointer alone reports changes relative to a revision or review.
 
-Test the assertion itself with Cumulus 0.7 or later. Suppose the second entry must be Linux. Add `{"path":"platforms.json","pointer":"/os/1","equals":"Linux"}` beside the `/os` selector and add `"expectBroken":["cli.platforms"]` to `drop-linux`. Run `cumulus test`, then remove the second selector and run it again. The list change reaches the same claim both times. Only the first run catches a broken requirement. The second reports `expected failure for cli.platforms`. Remove both additions if order is irrelevant.
+Suppose the second entry must be Linux. Add `{"path":"platforms.json","pointer":"/os/1","equals":"Linux"}` beside the `/os` selector and add `"expectBroken":["cli.platforms"]` to `drop-linux`. Run `cumulus test`, then remove the second selector and run it again. The list change reaches the same claim both times. Only the first run catches a broken requirement. The second reports `expected failure for cli.platforms`. Remove both additions if order is irrelevant.
 
 Inspect every linked passage and the evidence. If Linux support ended, correct both guides and the statement. If the build shipped and the list was wrong, restore Linux in the list. Cite the build report when you record the review.
 
@@ -176,7 +183,7 @@ On success, compare `review.next.json` with `cumulus.reviews.json`, check that t
 
 ## Check a pull request
 
-Commit `cumulus.tests.json` alongside the four files in the example. Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a reviewed commit. That commit includes the [manifest](packaging/release-digests.txt) for Cumulus 0.6.0. Use it with the two source cases. The optional document cases require a setup commit for Cumulus 0.7 or later. The release tag identifies the source used to build the binaries.
+Commit `cumulus.tests.json` with all four cases alongside the four example files. Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.7.0. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -191,7 +198,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: vaportown/cumulus@7baa4ac78d3521cc61953a7327b236bb307bf1de
+      - uses: vaportown/cumulus@b884d19e71ff6d456b3a3a2b00d5d14f363adf6c
       - name: Check the passages affected by this pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -203,7 +210,7 @@ jobs:
 <!-- claim[cli.setup] -->
 The action downloads one binary, checks its SHA-256 digest before execution, and puts `cumulus` on the path for later steps. Its outputs give the release `tag`, `version`, and source `commit`. The default pull request checkout contains a test merge. A depth of two includes its parents, including the base revision. If you check out the head branch directly, fetch the base commit too.
 
-The check compares sources with the base revision. The test applies the edits in memory. If you have no cases yet, omit the `cumulus test` step.
+The check compares sources with the base revision. The test applies the four edits in memory. If you have no cases yet, omit the `cumulus test` step.
 
 After recording evidence for every claim, add `--require-reviews` to `cumulus check`. This also flags changed prose, an expired assessment, or a missing review file. Test the gate by changing a qualifier beside a quote while leaving the quote intact.
 
@@ -262,13 +269,22 @@ An extra entry or a different array order reopens review. Indentation and object
 
 ## Cover scripts and retrieval
 
+<!-- watch[cli.passages] -->
 Caption and narration tracks can repeat the same sentence. Give each quote a JSON pointer to its own string. An edit to the surrounding timing data leaves the review intact.
 
+<!-- watch[cli.passages] -->
 ```json
 {"path":"episode.json","scene":"install","pointer":"/cues/0/speak","quote":"Download the Linux build."}
 ```
 
-Run `cumulus chunks --jsonl` to export passage text, line ranges, claim IDs, and review state. Use the content key to reuse an embedding when only the line number changes. Retain each location for citations. Use the fingerprint to invalidate cached review decisions. [See the data contract](FORMAT.md#export-passages).
+To index reviewed passages, run both commands on the same fixed, trusted checkout with all its sources.
+
+```sh
+cumulus check --require-reviews && cumulus chunks --jsonl
+```
+
+<!-- watch[cli.passages] -->
+Keep each citation location. Reuse an embedding when the passage key matches and refresh the review state before citing the passage. Require `status` to be `ok` and `assessment` to be `supported`. A review can expire without changing the key or fingerprint. [See the export format](FORMAT.md#export-passages).
 
 ## Replay a documentation bug
 
@@ -289,17 +305,17 @@ The [replay](examples/replay.rs) finds the outdated limit at line 179. A search 
 
 The narrower selector skipped both unrelated edits. A refactor can remove the expression without changing behavior. A comment can preserve the expression after behavior changes. Test selectors against both kinds of mistakes.
 
-## Build from source
+## Install a pinned release
 
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.6.0
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.7.0
 ```
 
 On Apple silicon, download the binary in an empty directory. The GitHub CLI verifies the file against the signed release before installation.
 
 ```sh
-gh release download v0.6.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
-  gh release verify-asset v0.6.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
+gh release download v0.7.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
+  gh release verify-asset v0.7.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus" &&
   "$HOME/.local/bin/cumulus" --version

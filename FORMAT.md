@@ -86,7 +86,7 @@ Cumulus 0.7 and later accept `"pointer":""`, the [root JSON pointer](https://www
 
 ## Exercise a source selector
 
-With Cumulus 0.6 or later, `cumulus test` reads the optional file `cumulus.tests.json`. See the [two runnable cases](README.md#test-what-the-selector-catches). The root has exactly two fields, integer `version` (1) and a nonempty object `cases`. Each key follows the claim ID grammar. Each value is an object.
+With Cumulus 0.6 or later, `cumulus test` reads the optional file `cumulus.tests.json`. See the [two source cases](README.md#test-what-the-selector-catches). The root has exactly two fields, integer `version` (1) and a nonempty object `cases`. Each key follows the claim ID grammar. Each value is an object.
 
 | Field | Meaning |
 | --- | --- |
@@ -199,8 +199,10 @@ A source appears once per index when `changed` is true or `problem` is present. 
 cumulus chunks cli.platforms --jsonl
 ```
 
+<!-- watch[cli.passages] -->
 Omit the ID to export every occurrence. The default output is one JSON object per line. Use `--json` for an array.
 
+<!-- watch[cli.passages] -->
 | Field | Meaning |
 | --- | --- |
 | `version` | Passage format, currently 1 |
@@ -214,7 +216,14 @@ Omit the ID to export every occurrence. The default output is one JSON object pe
 | `status`, `assessment` | Current result and matching recorded verdict, if any |
 | `fingerprint` | Claim-wide review fingerprint |
 
-Repeated passages in one document can share a key. Keep each location and scope the index by repository and revision. Refresh the status even if the embedding is reusable. A deadline can expire without changing any bytes. Remove vanished locations on rebuild. Neither a chunk nor a passing status is evidence of a new observation.
+<!-- watch[cli.passages] -->
+Repeated passages in one document can share a key. Scope the index by repository and revision, and keep each location for citations. Remove vanished locations on rebuild. Reuse embeddings by key and refresh the review fields on every export.
+
+<!-- watch[cli.passages] -->
+When a claim needs no review, a chunk can contain `"status":"ok"` and `"assessment":null`. When a review expires, its assessment can stay `supported` while the status changes to `review`. The passage key and claim fingerprint can both stay the same.
+
+<!-- watch[cli.passages] -->
+Before citing a passage as reviewed, run `cumulus check --require-reviews` on the same trusted inputs, including every bound repository. Require a successful check, a complete export, `"status":"ok"`, and `"assessment":"supported"`. Verify the cited evidence when making a new assertion.
 
 The distinction between text and its target follows the [W3C Web Annotation model](https://www.w3.org/TR/annotation-model/#text-quote-selector). For a provenance export, a saved source revision can be an entity and a review can be an activity that used it in [PROV-O](https://www.w3.org/TR/prov-o/). Cumulus stores local selectors and review records. Exchanging JSON-LD would require a mapping and stable resource identifiers.
 

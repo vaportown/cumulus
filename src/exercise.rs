@@ -175,8 +175,8 @@ struct Watch<'a> {
     owners: Vec<usize>,
 }
 
-// Compile the topological order once. Propagation needs one bit per claim
-// even when thousands of paths converge at the same dependent.
+// Compile the topological order once. Keep one state per claim (quiet,
+// affected, or broken), even if thousands of paths converge on it.
 struct Graph<'a> {
     selectors: HashMap<Target<'a>, IndexMap<&'a str, Watch<'a>>>,
     parents: Vec<Vec<usize>>,
