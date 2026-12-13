@@ -68,7 +68,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Action b884d19 pins release 0.7.0 at source 0e9e938 and tag object 8adf24e. All four binaries and SHA256SUMS matched the release manifest. The installed Apple silicon executable matched the verified asset byte for byte and ran all four README cases. The setup fixtures verified three targets and rejected invalid downloads.",
-    "fingerprint": "c2947f0ec5ecd67ec793820dcb841c44412fa2a8ffafdc09a1634a448a47b27f"
+    "evidence": "Verified v0.7.1 tag object 7ad97a9 and commit fd90a0a on GitHub. All four binaries matched signed SHA256SUMS. The setup script installed the same arm64 macOS bytes in a temporary runner and passed 99 cases and demo. Fixture tests rejected invalid releases and downloads.",
+    "fingerprint": "e7d13aee034c8d07b924fe7bab2d046e03af50ae0b394998a52076feb79c4877"
   }
 }
