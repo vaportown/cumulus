@@ -242,7 +242,7 @@ dependencies = [
 
 [[package]]
 name = "cumulus"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "aho-corasick",
  "anyhow",

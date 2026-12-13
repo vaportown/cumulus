@@ -354,7 +354,7 @@
     "impact.command": {
       "kind": "document",
       "path": "README.md",
-      "before": "Which claims did this revision touch?",
+      "before": "Which claims rely on sources that changed in this revision?",
       "after": "Which reviews have expired?",
       "expect": ["cli.impact", "cli.selectors"]
     },
@@ -1319,6 +1319,173 @@
       "before": "### Trace a notice before the build",
       "after": "### Look up a notice before building",
       "expect": []
+    },
+    "lines.full-tail": {
+      "path": "src/source.rs",
+      "before": "if missing == 0 && !self.has_ranges {",
+      "after": "if missing == 0 {",
+      "expect": [
+        "cli.cases",
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "lines.extra-work": {
+      "path": "src/source.rs",
+      "before": "self.ranges.extra(selected.len())",
+      "after": "0",
+      "expect": [
+        "cli.cases",
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "lines.reverse": {
+      "path": "src/policy.rs",
+      "before": "if left < right => Some(left..end)",
+      "after": "if left > right => Some(left..end)",
+      "expect": [
+        "cli.cases",
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "lines.duplicate": {
+      "path": "src/policy.rs",
+      "before": "_ => Self::Repeated,",
+      "after": "_ => Self::Absent,",
+      "expect": [
+        "cli.cases",
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "lines.charge": {
+      "path": "src/policy.rs",
+      "before": "let charge = self.longest.min(bytes);",
+      "after": "let charge = 0;",
+      "expect": [
+        "cli.cases",
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "lines.adjacent-test": {
+      "path": "src/source.rs",
+      "before": "fn one_file_pass_includes_one_range_but_repeated_hash_work_is_bounded",
+      "after": "fn range_budget_regression",
+      "expect": [],
+      "expectBroken": []
+    },
+    "lines.doc": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "including the longest selected range",
+      "after": "excluding all selected ranges",
+      "expect": [
+        "cli.cases"
+      ]
+    },
+    "lines.prose-filter": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Omit the filter for local prose edits.",
+      "after": "Keep the filter for local prose edits.",
+      "expect": [
+        "cli.impact",
+        "cli.selectors"
+      ]
+    },
+    "batch.json-map": {
+      "path": "src/main.rs",
+      "before": "out.write_all(&cumulus::review_json(&reviews)?)?;",
+      "after": "out.write_all(b\"{}\")?;",
+      "expect": [
+        "cli.batch"
+      ],
+      "expectBroken": []
+    },
+    "batch.json-one": {
+      "path": "src/main.rs",
+      "before": "out.write_all(&cumulus::review_json(&analysis.record(",
+      "after": "out.write_all(&cumulus::review_json(&analysis.ignore(",
+      "expect": [
+        "cli.batch"
+      ],
+      "expectBroken": []
+    },
+    "batch.json-doc": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "also accept `--json` on all three",
+      "after": "reject `--json` on all three",
+      "expect": [
+        "cli.batch"
+      ]
+    },
+    "lines.proof": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "every six-row sequence",
+      "after": "one six-row sequence",
+      "expect": [
+        "cli.cases"
+      ]
+    },
+    "lines.range-proof": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "four arbitrary machine-sized lengths",
+      "after": "a single length",
+      "expect": [
+        "cli.cases"
+      ]
+    },
+    "lines.proof-control": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "checks all machine-sized source and edit lengths",
+      "after": "checks one edit length",
+      "expect": []
+    },
+    "lines.budget-row": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "both selector orders at the exact limit",
+      "after": "one selector order at the exact limit",
+      "expect": [
+        "cli.cases"
+      ]
+    },
+    "lines.table-control": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "Watching the entire file flagged an unrelated change",
+      "after": "Watching the entire file missed an unrelated change",
+      "expect": []
+    },
+    "lines.reference-proof": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "Empty and fragment-only inputs retain",
+      "after": "Empty and fragment-only inputs lose",
+      "expect": [
+        "cli.references"
+      ]
+    },
+    "lines.batch-row": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "produce the same bytes with and without the flag",
+      "after": "always reject the flag",
+      "expect": [
+        "cli.batch"
+      ]
     }
   }
 }

@@ -390,3 +390,50 @@ fn a_saved_edit_combines_the_source_and_document_cases() {
         .collect();
     assert_eq!(predicted, actual);
 }
+
+#[test]
+fn json_is_optional_on_each_review_command() {
+    let dir = temp();
+    let root = dir.path();
+    let packet = prepare(root, &["root"]);
+    let data = serde_json::to_vec(&packet).unwrap();
+    let commands: &[&[&str]] = &[
+        &["prepare", "root"],
+        &["record-batch"],
+        &[
+            "record",
+            "root",
+            "supported",
+            "--evidence",
+            "Release / build 41",
+        ],
+    ];
+    for &args in commands {
+        let input = if args[0] == "record-batch" {
+            data.as_slice()
+        } else {
+            &[]
+        };
+        let plain = call(root, args, input);
+        assert!(plain.status.success(), "{plain:?}");
+        let _: Value = serde_json::from_slice(&plain.stdout).unwrap();
+        for position in [0, 1, args.len()] {
+            let mut explicit = args.to_vec();
+            explicit.insert(position, "--json");
+            let out = call(root, &explicit, input);
+            assert!(
+                out.status.success(),
+                "{explicit:?}: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            assert_eq!(out.stdout, plain.stdout);
+            assert!(out.stderr.is_empty());
+        }
+    }
+    for invalid in [b"{}".as_slice(), br#"{"decisions":null}"#] {
+        let out = call(root, &["record-batch", "--json"], invalid);
+        assert_eq!(out.status.code(), Some(2));
+        assert!(out.stdout.is_empty());
+    }
+    assert!(!root.join("cumulus.reviews.json").exists());
+}

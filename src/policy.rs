@@ -294,9 +294,102 @@ pub(crate) fn reference_key(url: &[u8], exact: bool) -> &[u8] {
     url
 }
 
+/// A line check accepts repeated text. A range requires exactly one
+/// occurrence of each boundary, even outside the selected span.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum LineHits {
+    #[default]
+    Absent,
+    Unique(usize, usize),
+    Repeated,
+}
+
+impl LineHits {
+    pub fn record(&mut self, start: usize, end: usize) {
+        *self = match self {
+            Self::Absent => Self::Unique(start, end),
+            _ => Self::Repeated,
+        };
+    }
+
+    pub fn present(self) -> bool {
+        self != Self::Absent
+    }
+
+    pub fn through(self, last: Self) -> Option<std::ops::Range<usize>> {
+        match (self, last) {
+            (Self::Unique(left, _), Self::Unique(right, end)) if left < right => Some(left..end),
+            _ => None,
+        }
+    }
+}
+
+/// A file pass includes selecting and hashing one range. Charge all
+/// additional selected bytes, even if the ranges overlap. Keeping the
+/// longest span in the pass makes the total independent of selector order.
+#[derive(Default)]
+pub(crate) struct RangeWork {
+    longest: usize,
+}
+
+impl RangeWork {
+    pub fn extra(&mut self, bytes: usize) -> usize {
+        let charge = self.longest.min(bytes);
+        self.longest = self.longest.max(bytes);
+        charge
+    }
+}
+
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn extra_range_work_charges_all_but_one_maximum() {
+        let mut work = RangeWork::default();
+        let sizes: [usize; 4] = kani::any();
+        let mut seen = 0u128;
+        let mut billed = 0u128;
+        let mut largest = 0;
+        for n in sizes {
+            let cost = work.extra(n);
+            assert!(cost <= n);
+            seen += n as u128;
+            billed += cost as u128;
+            if largest < n {
+                largest = n;
+            }
+            assert_eq!(seen, billed + largest as u128);
+        }
+    }
+
+    #[kani::proof]
+    #[kani::unwind(8)]
+    fn line_hits_preserve_presence_and_unique_order() {
+        // Each row can match the start, the end, or neither. The two
+        // boundaries of an admitted range are distinct trimmed strings.
+        let rows: [u8; 6] = kani::any();
+        let mut hits = [LineHits::Absent; 2];
+        let mut count = [0u8; 2];
+        let mut index = [0usize; 2];
+        for (i, row) in rows.iter().enumerate() {
+            if *row < 2 {
+                let n = *row as usize;
+                hits[n].record(i * 4, i * 4 + 3);
+                count[n] += 1;
+                index[n] = i;
+            }
+            assert_eq!(hits[0].present(), count[0] != 0);
+            assert_eq!(hits[1].present(), count[1] != 0);
+            let span = hits[0].through(hits[1]);
+            assert_eq!(span.is_some(), count == [1, 1] && index[0] < index[1]);
+            if let Some(span) = span {
+                assert_eq!(span.start, index[0] * 4);
+                assert_eq!(span.end, index[1] * 4 + 3);
+            }
+        }
+    }
 
     #[kani::proof]
     #[kani::unwind(14)]

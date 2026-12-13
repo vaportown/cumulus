@@ -150,7 +150,7 @@ Run `cumulus test`. Expect `4 of 4 cases passed`. Delete the marker above the do
 | Which edits reach the wrong claims? | `cumulus test` |
 | Are any checks broken or reviews due? | `cumulus check` |
 | Which sources changed, and what else needs review? | `cumulus affected --since origin/main --summary` |
-| Which claims did this revision touch? | `cumulus affected --since origin/main --changes-only` |
+| Which claims rely on sources that changed in this revision? | `cumulus affected --since origin/main --changes-only` |
 | Does each affected claim have current support? | `cumulus check --since origin/main` |
 | Does every claim have current support? | `cumulus check --require-reviews` |
 

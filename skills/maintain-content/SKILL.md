@@ -9,7 +9,7 @@ Start with one change. Read the diff and identify what a reader might do differe
 
 Bind trusted sibling checkouts with `--repo NAME=PATH`. Use one binding per name and check each path against the intended revision. Cumulus 0.9 rejects repeated names across the command. With older releases, put all bindings together after the command to keep a later list from replacing an earlier one.
 
-1. Run `cumulus affected --since origin/main --summary`. Choose a local revision that predates the change. Use `--in NAME` to compare a bound checkout. Repeat for each changed repository. With Cumulus 0.5 or later, add `--changes-only` to isolate that revision when other reviews are due. A filtered report cannot replace the full check.
+1. Run `cumulus affected --since origin/main --summary`. Choose a local revision that predates the change. Use `--in NAME` to compare a bound checkout. Repeat for each changed repository. For a source comparison, add `--changes-only` with Cumulus 0.5 or later. Omit the filter for local prose edits. A changed passage can invalidate its review while all the selected source values stay the same. Finish with the full check.
 
 2. Run `cumulus explain ID --json`. Inspect the entire passage and its prerequisites. Use `cumulus chunks ID --jsonl` to retrieve each paragraph, caption, or speech cue with its source location. Check the full context when a qualifier can reverse the meaning.
 

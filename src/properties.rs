@@ -123,18 +123,60 @@ proptest! {
     #[test]
     fn ranges_require_one_ordered_pair_of_whole_lines(
         rows in prop::collection::vec(
-            prop_oneof![Just("BEGIN".to_string()),Just(" END ".to_string()),".{0,20}"],0..24
-        )
+            prop_oneof![
+                Just("BEGIN".to_string()), Just("\u{2003}BEGIN\t".to_string()),
+                Just(" END ".to_string()), Just("café\nEND".to_string()),
+                Just("BEGINNING".to_string()), Just("café".to_string()), Just("中".to_string()),
+                Just("BEGIN\nBEGIN\nBEGIN".to_string()), ".{0,20}",
+            ], 0..32
+        ),
+        reverse in any::<bool>(),
+        many in any::<bool>(),
+        final_break in any::<bool>(),
     ) {
-        let text = rows.join("\n");
-        let selector = registry::LineRange { start:"BEGIN".into(), end:"END".into() };
-        let at = |key:&str| rows.iter().enumerate().filter_map(|(i,row)|
+        // Compute the oracle from all physical lines, independently of the
+        // slot map and its byte offsets. Exercise shared endpoints, reversed
+        // pairs, duplicates, Unicode padding and a second traversal order.
+        let text = storage::normalize(rows.join("\n") + if final_break { "\n" } else { "" });
+        let rows: Vec<_> = text.lines().collect();
+        let at = |key: &str| rows.iter().enumerate().filter_map(|(i,row)|
             (crate::trim(row) == key).then_some(i)).collect::<Vec<_>>();
-        let expected = match (&at("BEGIN")[..], &at("END")[..]) {
-            ([i],[j]) if i < j => Some(rows[*i..=*j].join("\n")),
-            _ => None,
-        };
-        prop_assert_eq!(selector.select(&text),expected.as_deref());
+        let mut specs = Vec::new();
+        let keys = ["BEGIN", "END", "café", "BEGINNING", "中"];
+        for &first in &keys[..if many {5} else {3}] {
+            let pos = at(first);
+            let present = !pos.is_empty();
+            specs.push((json!({"path":"cfg","line":first}), !present, json::digest(&json!(present))));
+            for last in ["BEGIN", "END", "café"] {
+                if first == last { continue; }
+                let expected = match (&pos[..], &at(last)[..]) {
+                    ([i],[j]) if i < j => Some(rows[*i..=*j].join("\n")),
+                    _ => None,
+                };
+                let hash = match &expected {
+                    Some(s) => json::digest(&json!(s)),
+                    None => {
+                        let mut marker = json::Canonical::default();
+                        marker.raw("\0cumulus/v1/invalid-range");
+                        marker.finish()
+                    }
+                };
+                specs.push((json!({"path":"cfg","range":{"start":first,"end":last}}), expected.is_none(),hash));
+            }
+        }
+        let sources = specs.into_iter().map(|(raw,broken,hash)|
+            (registry::Source::try_from(raw).unwrap(),broken,hash)).collect::<Vec<_>>();
+        let mut order = sources.iter().collect::<Vec<_>>();
+        let mut lines = source::LinePlan::default();
+        for (source, ..) in &sources { lines.add(source); }
+        if reverse {order.reverse();}
+        let mut file = source::File::new(Some(text), &lines);
+        let mut work = storage::Budget::new(128<<10);
+        for (s, broken, hash) in order {
+            let found = file.select(s, &mut work, &mut 0).unwrap();
+            prop_assert_eq!(found.problem.is_some(), *broken);
+            prop_assert_eq!(found.hash.as_str(), hash.as_str());
+        }
     }
 
     #[test]

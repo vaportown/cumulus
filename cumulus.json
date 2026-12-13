@@ -32,7 +32,8 @@
         {"path": "src/main.rs", "range": {"start": "} => Comparison::Affected {", "end": "since: Some(since),"}},
         {"path": "src/main.rs", "line": "changes_only: true,"},
         {"path": "src/history.rs"},
-        {"path": "src/source.rs"},
+        {"path":"src/source.rs","range":{"start":"pub(crate) struct LinePlan<'a> {","end":"self.cache.insert(&source.key, value.clone());"}},
+        {"path":"src/policy.rs","range":{"start":"pub(crate) enum LineHits {","end":"#[cfg(kani)]"}},
         {"path": "src/main.rs", "line": "&analysis.changes().collect::<Vec<_>>(),"},
         {"path": "src/lib.rs", "line": "self.rows().filter(|row| row.affected)"},
         {"path": "src/lib.rs", "line": "impact.changed |= projection.changed;"},
@@ -93,8 +94,9 @@
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn reference_key(url: &[u8], exact: bool) -> &[u8] {", "end": "url"}, "url": "https://www.rfc-editor.org/rfc/rfc3986#section-3.5"},
         {"path": "src/document.rs", "range": {"start": "pub(crate) fn collect(", "end": "Ok((docs, targets))"}}
       ],
-      "mentions": ["A website can watch", "The repository lookup includes", "For an upstream release", "repository lookup tests", "A release arrives before", "Use the result to plan", "add `--registry-only`", "Use `--json` for the original strings", "bounded graph test", "renamed version constant", "When a guide is missing", "Use `cumulus references", "For a provider notice", "For several notices", "For many notices", "outside reference changes", "vendor changes its downloads", "put the URL on the source", "example.org/downloads", "read the passages and review procedure", "The lookup works offline", "A URL query returns", "The JSON inventory", "Both URL and repository lookups read", "A release notice names a page", "references_drop_only_a_named_resources_fragment", "the external reference for the local evidence"],
+      "mentions": ["A website can watch", "The repository lookup includes", "For an upstream release", "repository lookup tests", "A release arrives before", "Use the result to plan", "add `--registry-only`", "Use `--json` for the original strings", "bounded graph test", "renamed version constant", "When a guide is missing", "Use `cumulus references", "For a provider notice", "For several notices", "For many notices", "outside reference changes", "vendor changes its downloads", "put the URL on the source", "example.org/downloads", "read the passages and review procedure", "The lookup works offline", "A URL query returns", "The JSON inventory", "Both URL and repository lookups read", "A release notice names a page", "the external reference for the local evidence"],
       "targets": [
+        {"path": "VERIFICATION.md", "quote": "- `references_drop_only_a_named_resources_fragment`", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus references URL --summary` |", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus references URL --registry-only`", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus references --in cli --summary`", "context": "line"},
@@ -110,23 +112,29 @@
     },
     "cli.cases": {
       "maxAgeDays": 365,
-      "statement": "The test command applies independent source and document edits in memory and checks the exact set of affected claims, including dependents. A source case can require direct selector failures.",
+      "statement": "The test command applies independent source and document edits in memory and checks the exact set of affected claims, including dependents. A source case can require direct selector failures. Line and range checks on the same source share one pass per file version.",
       "sources": [
         {"path":"src/exercise.rs"},
         {"path":"src/document.rs"},
         {"path": "src/literal.rs", "range": {"start": "use crate::{", "end": "#[cfg(test)]"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn search_key(word: &[u8], key_bytes: usize) -> &[u8] {", "end": "line.get(end.checked_sub(length)?..end)"}},
-        {"path":"src/source.rs","range":{"start":"impl File {","end":"pub(crate) struct Base<'a> {"}},
+        {"path":"src/source.rs","range":{"start":"pub(crate) struct LinePlan<'a> {","end":"pub(crate) struct Base<'a> {"}},
+        {"path":"src/policy.rs","range":{"start":"pub(crate) enum LineHits {","end":"#[cfg(kani)]"}},
         {"path":"src/policy.rs","range":{"start":"pub(crate) struct WatchOrder {","end":"pub(crate) fn valid_id(id: &[u8]) -> bool {"}},
         {"path":"src/main.rs","range":{"start":"if matches!(cli.command, Test) {","end":"if matches!(cli.command, RecordBatch) {"}}
       ],
-      "mentions": ["cumulus.tests.json", "The color case reports", "Project::test_sources", "Every selector on the addressed source", "The 8 MiB file limit also applies", "Document cases compare", "A file can serve both roles", "\"kind\":\"document\"", "restrict-download", "The two source cases", "The source cases can pass", "expectBroken", "The affected or broken set", "cumulus test --", "The test applies the four edits", "Case definitions do not enter", "Project::test_cases"],
+      "mentions": ["cumulus.tests.json", "The color case reports", "Project::test_sources", "Every selector on the addressed source", "scan the requested lines", "The 8 MiB file limit also applies", "Document cases compare", "A file can serve both roles", "\"kind\":\"document\"", "restrict-download", "The two source cases", "The source cases can pass", "expectBroken", "The affected or broken set", "cumulus test --", "The test applies the four edits", "Case definitions do not enter", "Project::test_cases"],
       "targets": [
+        {"path": "VERIFICATION.md", "quote": "| Replay 64 edits to a 512 KiB file", "context": "line"},
+        {"path": "VERIFICATION.md", "quote": "| Select most of a file with one range", "context": "line"},
+        {"path": "VERIFICATION.md", "quote": "| Delete Linux from both sides of the demo", "context": "line"},
+        {"path": "VERIFICATION.md", "quote": "- `line_hits_preserve_presence_and_unique_order`", "context": "line"},
+        {"path": "VERIFICATION.md", "quote": "- `extra_range_work_charges_all_but_one_maximum`", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus test` |", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `test` |", "context": "line"},
         {"path": "README.md", "quote": "run: cumulus test", "context": "line"}
       ],
-      "review": "Replay the README changes and deliberately switch to a neighboring field. Check a false alert, a missed claim, and an invalid edit. Compare generated results with independent file snapshots and check that a bound checkout stays unchanged. Remove the install marker, then check a qualifier and an unrelated heading. Compare edits in a combined manual with full scans. Remove an equality test while keeping the surrounding array watch. Check both affected and broken sets."
+      "review": "Replay the README changes and deliberately switch to a neighboring field. Check a false alert, a missed claim, and an invalid edit. Compare generated results with independent file snapshots and check that a bound checkout stays unchanged. Remove the install marker, then check a qualifier and an unrelated heading. Compare edits in a combined manual with full scans. Remove an equality test while keeping the surrounding array watch. Check both affected and broken sets. Duplicate a boundary after the selected span. Compare the grouped result with independent scans and reverse the order of overlapping ranges at the budget limit."
     },
     "cli.json": {
       "maxAgeDays": 365,
@@ -180,17 +188,19 @@
     },
     "cli.batch": {
       "maxAgeDays": 365,
-      "statement": "A review batch rejects stale decisions and refuses support for claims with pending dependencies.",
-      "review": "Prepare a batch, edit one passage, and submit the original decisions. Check for empty output on failure. Try a missing middle review and an unrelated edit to a saved review.",
+      "statement": "A review batch rejects stale decisions and refuses support for claims with pending dependencies. The review commands print JSON with or without the --json flag.",
+      "review": "Prepare a batch, edit one passage, and submit the original decisions. Check for empty output on failure. Try a missing middle review and an unrelated edit to a saved review. Compare prepare, record, and record-batch output with and without --json.",
       "sources": [
         {"path": "src/batch.rs"},
         {"path": "src/lib.rs", "line": ".or((self.require_reviews || batch.is_some()).then_some(30));"},
         {"path": "src/lib.rs", "line": "batch.overlay(date, &mut reviews)?;"},
-        {"path": "src/main.rs", "line": "let batch = cumulus::ReviewBatch::read(io::stdin().lock())?;"},
+        {"path": "src/main.rs", "range": {"start": "if matches!(cli.command, RecordBatch) {", "end": "let mode = match &cli.command {"}},
+        {"path": "src/main.rs", "range": {"start": "Prepare { ids } => {", "end": "Scan { view } => report(out, &analysis.rows().collect::<Vec<_>>(), cli.json, *view)?,"}},
         {"path": "src/policy.rs", "range": {"start": "pub enum Assessment {", "end": "Admission::Accept"}},
         {"path": "src/registry.rs", "range": {"start": "pub struct Review {", "end": "pub(crate) struct Registry {"}},
         {"path": "src/registry.rs", "range": {"start": "pub fn parse(text: &str) -> Result<Self> {", "end": "Ok((order, children.keys().map(|k| k.to_string()).collect()))"}}
       ],
+      "targets": [{"path": "VERIFICATION.md", "quote": "| Request `--json` on a review batch", "context": "line"}],
       "mentions": ["cumulus prepare", "record-batch", "Keep each ID and its fingerprint", "A supported claim needs current support", "SHA-256 of the prior review map", "Keep `base`", "The command prints the complete new map"],
       "terms": ["decisions.json", "batch review", "prior review map"]
     },
