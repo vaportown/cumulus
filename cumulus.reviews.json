@@ -44,7 +44,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README workflow selects 4683211, whose manifest names the signed v0.4.0 release built from d7e20be. All five downloads matched the attestation and manifest. Setup printed that tag and commit. Its Apple silicon executable matched the release bytes and passed the demo. The offline tests verified three targets and rejected altered bytes.",
-    "fingerprint": "9302a71824da1a9151f9ffd2d1e12fd68876b9993dc9171d378160d9af6f435c"
+    "evidence": "The signed v0.4.1 statement and all five asset hashes match the installer manifest. Setup downloaded the same arm64 Mac binary, printed commit d857f44, and reproduced both demo passages. Offline tests rejected bad manifests and downloads. The README pins the preceding verified v0.4.0 action.",
+    "fingerprint": "1118f2568d2d1ec625f0d7a81442fb925358fd8ba3418d1480f3ea92a5e0c608"
   }
 }
