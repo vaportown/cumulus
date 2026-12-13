@@ -86,8 +86,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Action 8cf92c4 pins Cumulus 0.9.1 at 98a0b97. The signed release attestation identifies tag object 67942b6. All four assets and SHA256SUMS matched. The installed Apple silicon binary matched the release bytes and the action exported the expected commit, tag, and version. Actionlint accepted the README workflow and the shallow checkout test passed. Both the locked Cargo install and the downloaded CLI ran the examples. Offline rejection paths passed.",
-    "fingerprint": "dcdbe9e5f9f450aa6a4b265ef7e973ad97a342e8d752077a966693b131950372"
+    "evidence": "GitHub signed tag 00a2c55 for v0.10.0 at 3b6c5ce. Both the four executables and SHA256SUMS matched the signed digests. The action returned the commit, tag, and version. The installed Mac binary matched the release byte for byte. It rehearsed the restriction and the quiet heading without a write, passed four README edits, and caught restrict-download alone after removal of its marker. The offline setup rejection suite passed. The README action example stays at 0.9.1 until this manifest has an action commit.",
+    "fingerprint": "63c9271cb536a0c23811e5da05633415212d072a4c208a7b1e736a89874f4ff2"
   },
   "project.checks": {
     "assessment": "supported",
