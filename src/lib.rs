@@ -338,7 +338,8 @@ impl Project {
         let mut budget = Budget::new(128 << 20);
         let (docs, mut targets) = document::collect(&self.root, &registry, &mut budget)?;
         let gate = base.as_ref().is_some_and(|b| b.gate);
-        let mut sources = Sources::new(&self.root, &self.repos, base);
+        let plans = source::line_plans(&registry);
+        let mut sources = Sources::new(&self.root, &self.repos, base, &plans);
         let mut rows: IndexMap<String, Row> = IndexMap::new();
         for id in &registry.order {
             let claim = &registry.claims[id];

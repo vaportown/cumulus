@@ -1,6 +1,7 @@
 use crate::{
     json::{self, Canonical},
-    registry::{LineRange, Selector, Source},
+    policy::{LineHits, RangeWork},
+    registry::{Registry, Selector, Source},
     storage::{Budget, Root},
 };
 use anyhow::{Context, Result};
@@ -14,33 +15,87 @@ pub(crate) struct Projection {
     pub changed: bool,
 }
 
-impl LineRange {
-    // Match complete lines. A second occurrence of either boundary invalidates
-    // the selection even if it appears outside the first pair.
-    pub(crate) fn select<'a>(&self, text: &'a str) -> Option<&'a str> {
-        let (mut start, mut end, mut offset) = (None, None, 0);
+// Each file version gets its own offsets. The plan retains only the
+// requested keys. Resolve long keys to slot numbers before replaying edits.
+#[derive(Default)]
+pub(crate) struct LinePlan<'a> {
+    keys: indexmap::IndexSet<&'a str>,
+    slots: HashMap<&'a str, (usize, Option<usize>)>,
+    has_ranges: bool,
+}
+
+impl<'a> LinePlan<'a> {
+    pub fn add(&mut self, source: &'a Source) {
+        let slots = match &source.selector {
+            Selector::Line(line) => (self.keys.insert_full(line).0, None),
+            Selector::Range(range) => {
+                self.has_ranges = true;
+                let start = self.keys.insert_full(&range.start).0;
+                let end = self.keys.insert_full(&range.end).0;
+                (start, Some(end))
+            }
+            _ => return,
+        };
+        self.slots.insert(&source.key, slots);
+    }
+
+    fn collect(&self, text: &str, work: &mut Budget) -> Result<Vec<LineHits>> {
+        // At most two slots per selector. The case runner's per-selector
+        // charge includes the slots. A repeated line allocates nothing.
+        work.charge(text.len() + 1, "source lines")?;
+        let mut hits = vec![LineHits::Absent; self.keys.len()];
+        let mut missing = self.keys.len();
+        let mut offset = 0;
+        let mut repeated = None;
         for line in text.split_terminator('\n') {
-            let trimmed = crate::trim(line);
-            if trimmed == self.start && start.replace(offset).is_some() {
-                return None;
-            }
-            if trimmed == self.end && end.replace(offset + line.len()).is_some() {
-                return None;
-            }
+            let start = offset;
             offset += line.len() + 1;
+            let key = crate::trim(line);
+            // Once a boundary repeats, another copy cannot change its state.
+            if key.is_empty() || repeated == Some(key) {
+                continue;
+            }
+            // Comparing a few keys avoids hashing short lines in dense files.
+            let found = if self.keys.len() <= 4 {
+                self.keys.iter().position(|&candidate| candidate == key)
+            } else {
+                self.keys.get_index_of(key)
+            };
+            if let Some(i) = found {
+                if !hits[i].present() {
+                    missing -= 1;
+                } else {
+                    repeated = Some(key);
+                }
+                hits[i].record(start, start + line.len());
+                // A late duplicate can break a range. Presence alone is
+                // monotone, so a line-only plan may stop at the last hit.
+                if missing == 0 && !self.has_ranges {
+                    break;
+                }
+            }
         }
-        text.get(start?..end?)
+        Ok(hits)
     }
 }
 
-pub(crate) struct File {
+pub(crate) struct File<'a> {
+    plan: &'a LinePlan<'a>,
     body: Option<String>,
     parsed: Option<Value>,
+    hits: Option<Vec<LineHits>>,
+    ranges: RangeWork,
 }
 
-impl File {
-    pub(crate) fn new(body: Option<String>) -> Self {
-        Self { body, parsed: None }
+impl<'a> File<'a> {
+    pub(crate) fn new(body: Option<String>, plan: &'a LinePlan<'a>) -> Self {
+        Self {
+            plan,
+            body,
+            parsed: None,
+            hits: None,
+            ranges: RangeWork::default(),
+        }
     }
 
     pub(crate) fn select(
@@ -52,7 +107,9 @@ impl File {
         let mut hash = Canonical::default();
         let mut problem = None;
         if let Some(text) = &self.body {
-            work.charge(text.len() + 1, "source selection")?;
+            if !matches!(s.selector, Selector::Line(_) | Selector::Range(_)) {
+                work.charge(text.len() + 1, "source selection")?;
+            }
             match &s.selector {
                 Selector::File => hash.string(text),
                 Selector::Contains(needle) => {
@@ -62,20 +119,35 @@ impl File {
                         problem = Some("expected text absent");
                     }
                 }
-                Selector::Line(expected) => {
-                    let found = text.lines().any(|s| crate::trim(s) == expected);
-                    hash.raw(if found { "true" } else { "false" });
-                    if !found {
-                        problem = Some("expected line absent");
+                Selector::Line(_) | Selector::Range(_) => {
+                    let &(start, end) = self
+                        .plan
+                        .slots
+                        .get(s.key.as_str())
+                        .context("missing source line plan")?;
+                    let hits = match &self.hits {
+                        Some(hits) => hits,
+                        None => self.hits.insert(self.plan.collect(text, work)?),
+                    };
+                    let first = hits[start];
+                    if let Some(end) = end {
+                        if let Some(selected) =
+                            first.through(hits[end]).and_then(|span| text.get(span))
+                        {
+                            work.charge(self.ranges.extra(selected.len()), "selected range")?;
+                            hash.string(selected);
+                        } else {
+                            hash.raw("\0cumulus/v1/invalid-range");
+                            problem = Some("range missing, reversed, or ambiguous");
+                        }
+                    } else {
+                        let found = first.present();
+                        hash.raw(if found { "true" } else { "false" });
+                        if !found {
+                            problem = Some("expected line absent");
+                        }
                     }
                 }
-                Selector::Range(range) => match range.select(text) {
-                    Some(selected) => hash.string(selected),
-                    None => {
-                        hash.raw("\0cumulus/v1/invalid-range");
-                        problem = Some("range missing, reversed, or ambiguous");
-                    }
-                },
                 Selector::Pointer { path: pointer, .. } => {
                     if self.parsed.is_none() {
                         self.parsed = Some(
@@ -122,11 +194,26 @@ pub(crate) struct Base<'a> {
     pub gate: bool,
 }
 
+type Target<'a> = (Option<&'a str>, &'a str);
+type Plans<'a> = HashMap<Target<'a>, LinePlan<'a>>;
+
+pub(crate) fn line_plans(registry: &Registry) -> Plans<'_> {
+    let mut plans = HashMap::new();
+    for source in registry.claims.values().flat_map(|c| &c.sources) {
+        plans
+            .entry((source.repository.as_deref(), source.path.as_str()))
+            .or_insert_with(LinePlan::default)
+            .add(source);
+    }
+    plans
+}
+
 pub(crate) struct Sources<'a> {
     root: &'a Root,
     repos: &'a BTreeMap<String, Root>,
-    files: HashMap<(Option<&'a str>, &'a str), File>,
-    old: HashMap<String, File>,
+    files: HashMap<Target<'a>, File<'a>>,
+    plans: &'a Plans<'a>,
+    old: HashMap<String, File<'a>>,
     comparing: Option<Option<&'a str>>,
     cache: HashMap<&'a str, Projection>,
     work: Budget,
@@ -134,13 +221,22 @@ pub(crate) struct Sources<'a> {
 }
 
 impl<'a> Sources<'a> {
-    pub fn new(root: &'a Root, repos: &'a BTreeMap<String, Root>, base: Option<Base<'a>>) -> Self {
+    pub fn new(
+        root: &'a Root,
+        repos: &'a BTreeMap<String, Root>,
+        base: Option<Base<'a>>,
+        plans: &'a Plans<'a>,
+    ) -> Self {
         let comparing = base.as_ref().map(|b| b.name);
         let old = base
-            .map(|b| {
-                b.files
-                    .into_iter()
-                    .map(|(k, v)| (k, File::new(Some(v))))
+            .map(|mut b| {
+                plans
+                    .iter()
+                    .filter(|((repo, _), _)| *repo == b.name)
+                    .filter_map(|((_, path), plan)| {
+                        let (path, body) = b.files.remove_entry(*path)?;
+                        Some((path, File::new(Some(body), plan)))
+                    })
                     .collect()
             })
             .unwrap_or_default();
@@ -148,6 +244,7 @@ impl<'a> Sources<'a> {
             root,
             repos,
             files: HashMap::new(),
+            plans,
             old,
             comparing,
             cache: HashMap::new(),
@@ -174,7 +271,11 @@ impl<'a> Sources<'a> {
                 };
                 let text = root.read(path)?;
                 budget.charge(text.as_ref().map_or(0, String::len) + 128, "source files")?;
-                entry.insert(File::new(text))
+                let plan = self
+                    .plans
+                    .get(&(repo, path.as_str()))
+                    .context("missing source plan")?;
+                entry.insert(File::new(text, plan))
             }
         };
         let mut value = file.select(source, &mut self.work, &mut self.values)?;
@@ -194,5 +295,53 @@ impl<'a> Sources<'a> {
         }
         self.cache.insert(&source.key, value.clone());
         Ok(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn check_cost(text: &str, selectors: Vec<serde_json::Value>, limit: usize) -> Result<usize> {
+        let sources: Vec<_> = selectors
+            .into_iter()
+            .map(|v| Source::try_from(v).unwrap())
+            .collect();
+        let mut plan = LinePlan::default();
+        for source in &sources {
+            plan.add(source);
+        }
+        let mut file = File::new(Some(text.to_owned()), &plan);
+        let mut work = Budget::new(limit);
+        for source in &sources {
+            let value = file.select(source, &mut work, &mut 0)?;
+            assert_eq!(value.problem, None);
+        }
+        Ok(limit - work.remaining())
+    }
+
+    #[test]
+    fn one_file_pass_includes_one_range_but_repeated_hash_work_is_bounded() {
+        let text = format!("first\nsecond\n{}\nend", "x".repeat(8192));
+        let outer = json!({"path":"file","range":{"start":"first","end":"end"}});
+        let inner = json!({"path":"file","range":{"start":"second","end":"end"}});
+        let line = json!({"path":"file","line":"first"});
+        let pass = text.len() + 1;
+        let both = pass + text.len() - "first\n".len();
+        assert_eq!(check_cost(&text, vec![outer.clone()], pass).unwrap(), pass);
+        for selectors in [
+            vec![line.clone(), outer.clone(), inner.clone()],
+            vec![inner.clone(), outer.clone(), line.clone()],
+        ] {
+            assert_eq!(check_cost(&text, selectors.clone(), both).unwrap(), both);
+            assert!(check_cost(&text, selectors, both - 1).is_err());
+        }
+        let long = "y".repeat(8192);
+        let long_line = json!({"path":"file","line":long});
+        assert_eq!(
+            check_cost(&long, vec![long_line], long.len() + 1).unwrap(),
+            long.len() + 1
+        );
     }
 }

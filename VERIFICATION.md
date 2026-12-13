@@ -13,11 +13,14 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
+| Replay 64 edits to a 512 KiB file with 64 distinct selectors | Counting a file pass per selector exhausted the work budget | [Source cases](tests/source_cases.rs) compare the exact affected and broken sets for duplicate boundaries and changes inside a range. |
+| Select most of a file with one range | Charging separately for finding the range and hashing it reduced the number of edits a suite could run | [Budget tests](src/source.rs) exercise both selector orders at the exact limit and one byte below. |
+| Request `--json` on a review batch | The command listed the flag in its help and rejected it at runtime | [Review commands](tests/reviews.rs) produce the same bytes with and without the flag and discard malformed batches. |
 | Compare two Vapor releases against a profile | Four changed selectors on one file printed the same reason four times | [Selector reports](tests/selector_report.rs) identify the exact indices and distinguish a changed value from a broken check. |
 | Append a ninth project slot | Eight element pointers missed it and a text watch flagged three formatting edits | [A root pointer](tests/root_pointer.rs) catches array changes and permits object key reordering and whitespace edits. |
 | Remove a marker from one of two guides | Both source tests passed because they exercised the release file | [The README test](tests/project.rs) checks whether the download sentence reaches the intended claim. |
 | Edit every watched passage in a combined manual | Repeated scans of the entire manual exhausted the work budget | [Document cases](tests/document_cases.rs) compare 2,048 independent edits within the same limit. A retained blank line bounds each side of a local comparison. Markers and targeted quotes require a full scan. |
-| Delete Linux from both sides of the demo | A filename watch survived, so the demo could lose its contrast | [The project suite](cumulus.tests.json) tests the function body and leaves a change to the preceding comment alone. |
+| Delete Linux from both sides of the demo | A filename watch survived, so the demo could lose its contrast | [The project suite][suite] tests the function body and leaves a change to the preceding comment alone. |
 | Remove an equality test while keeping the array watch | A changed array reached the same claim after the guard disappeared | [Source cases](tests/source_cases.rs) check the direct failures separately, including the empty set on an append. |
 | Remove provider forwarding while preserving the flag name | A matching help string hid a dispatch change | [Source cases](tests/source_cases.rs) compare affected IDs with explicit expectations, including controls and transitive dependents. |
 | Run 16 edits on a 1 MiB source selected by 128 claims | Charging the same selector 128 times exhausted the work budget | [The shared selector regression](src/properties.rs) exercises all 2,048 expected hits. |
@@ -39,6 +42,8 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 | Change a JSON boolean to an integer | A presence check missed the type change | `equals` compares the typed values, including null versus missing. |
 | Move a paragraph | A line-number hash would invalidate the evidence | Keys and review fingerprints omit line numbers. Repeated locations remain available. |
 | Remove a platform from a release | A review of the README alone missed an install step | [The demo](src/lib.rs) reports both passages. |
+
+[suite]: cumulus.tests.json
 
 The [historical replay](examples/replay.rs) reads the Vapor revisions containing the GitLab change, the correction, a copyright edit, and an enum reorder. It compares a file watch with a literal selector, checks the matching lines, then replaces the invalidated anchors. It makes no checkout changes.
 
@@ -62,6 +67,8 @@ Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI use
 kani src/policy.rs --output-format terse
 ```
 
+- `line_hits_preserve_presence_and_unique_order` checks every six-row sequence of starts, ends, and other lines. At each prefix, the state must agree with independent counts and return the first and last byte offsets of a unique ordered pair.
+- `extra_range_work_charges_all_but_one_maximum` checks four arbitrary machine-sized lengths. After each step, the charges plus the longest span must equal the total length.
 - `accepted_edits_have_one_bounded_span` checks all machine-sized source and edit lengths, both optional search results, and the byte limit. It proves that accepted offsets agree, empty selections fail, the span fits, and the edited length stays within the limit. The search algorithm and Unicode slicing are outside this proof.
 - `identical_watches_cross_exactly_the_intervening_files` compares the position of an explicit watch and a literal match among other documents. It varies the edited file and the counts of both kinds of entry from zero to 255 in each of four files. Quotes have their own position between the two groups. The [integration test](tests/document_cases.rs) includes a quote from a second file.
 - `passage_edits_cover_added_removed_and_replaced_contexts` checks complete and truncated projections up to four claims with arbitrary optional eight-bit digests. It checks presence, disappearance, and changed values, including that a rejected projection leaves the result untouched.

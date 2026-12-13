@@ -2,8 +2,8 @@
   "cli.batch": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Rejected a changed source, changed passage, and unrelated edit to the prior map without output. The intermediate claim test, explicit verdict and size checks, and README batch passed. Scoped the registry watches to verdict parsing and dependency validation. Changing the citation decoder left the batch alone.",
-    "fingerprint": "c2ccf80f25f7484a8decfd5fc90e91e6594301569d295284fe3041cada2bc799"
+    "evidence": "The eight review tests passed. With and without --json, prepare, record, and record-batch produced identical bytes for each command. The commands left the input alone. Malformed and outdated decisions failed without a partial result. Reviewed the command examples and the separate table row for the batch flag.",
+    "fingerprint": "5be17c536c25872bcac7013853e62c8782a99c6024d36dec9dd1f88e6cd77f0a"
   },
   "cli.bindings": {
     "assessment": "supported",
@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Both v0.9.0 installation paths passed all four edits. Removing the download marker produced a single missed cli.platforms in restrict-download. Restoring it brought the total back to four. The README project test caught a neighboring pointer and a missing assertion. The independent source and document comparisons passed, including the combined manual. All 181 project edits passed.",
-    "fingerprint": "610320d10b1727617a121234a428bc47080508c89e83ae37055a29a5f222963c"
+    "evidence": "Replayed 64 independent edits on 64 checks over 512 KiB. Duplicating an endpoint broke the range and left the matching line present. Interior changes kept the range valid. The 1,243 cases from a site agreed with three smaller runs on Cumulus 0.9.0. A single 7 MiB range passed 100 edits. Overlapping ranges totaling more than 2 GiB stopped without output. The two Kani checks covered six rows and four arbitrary lengths.",
+    "fingerprint": "aff7adb44c1f363a3b8bb493da95cb1ab87e43ed32294131356cd2476d4f25c7"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -38,8 +38,8 @@
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The historical Vapor replay caught the forge support change. It left the copyright and enum edits alone. Compared the full and filtered reports on a bound repository. The selected changes test kept breakage and the dependent claim apart from unrelated deadlines. Separating the checkout advice in the skill left the comparison and repeat steps together.",
-    "fingerprint": "c736b079f6b9d2cac2fed9fd1d5096a918bbba9b4c99d6d13d22d6798b17866d"
+    "evidence": "The Vapor history replay found the forge change and ignored a copyright edit and an enum reorder. Checked missing, duplicate, and reversed boundaries and unchanged files under two checkout names. Editing only the CodeCommit sentence reopened the profile review. The source filter alone returned an empty list.",
+    "fingerprint": "fd2f254cf94ac3a7a57c61f7957519792c634f76449f84bf5b2f792bbd3d094c"
   },
   "cli.json": {
     "assessment": "supported",
@@ -68,14 +68,14 @@
   "cli.references": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "RFC 3986 section 3.5 describes the fragment delimiter. Compared 105 exact lookups in 16 registries with filtered graphs. Registry-only results agreed with full results after setting locations to null. A missing target stopped a pricing lookup but preserved all four claims in the plan. After repair, the full report matched signed 0.8.0. No checkout or network was needed for the plan. The diamond, empty count, and display tests passed. The bounded traversal matched all 32,768 five-node inputs. Checked 19 alias lookups with 1,316 sources, including 1,290 without URLs. All seven claims affected by a Vapor release across Forum and Diagrams appeared in the plans. The alias tests distinguished app from app-ui and preserved duplicate paths by index. All 64 lookup and report flag combinations passed in both orders. The parser rejected --exact with --in before opening any documents. Compiled a client constructing Citation and ReferenceImpact literals from an inferred URL and an empty list.",
-    "fingerprint": "2fedea7226c2a93c412ac8f4d3c0d94f7d6b8445233fdf0454ad0ce53ca8ceb7"
+    "evidence": "Compared 19 repository queries across 16 registries with an independent walk of the dependencies. The reports retained all 1,316 direct citations, including 1,290 without a URL. The repository plan and full results agreed for the two release comparisons. Editing the fragment rule reached this claim. The neighboring source-line proof left it unchanged.",
+    "fingerprint": "8df22a065f76a0a967dbc59c43bc8be6cf714f36f0463116aa73ed4861707135"
   },
   "cli.selectors": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The three selector report tests checked duplicate paths, each kind of failure, and generated edits against a comparison by index. The guide distinguishes an absent source from an unchanged selector. Editing the instruction to repeat the comparison reached impact and this claim. Editing the separate binding advice left both alone. The release procedure separates planning from the comparison. Editing the selector advice reopened this claim alone. Changing the URL advice reopened the lookup claim alone.",
-    "fingerprint": "f23cbe45df2001716ea8c44ee1f341905789ed48894265b9a72aff7d3f0b05ae"
+    "evidence": "Matched 23,040 selector decisions against an independent comparison across local, cli, and cli-public files with shared paths. The selector reports matched the signed 0.9.0 binary. The three report tests covered repeated paths, source order, and current failures. Changing a neighboring review note left the reference proof alone.",
+    "fingerprint": "1ae95dfdb9fea4706b54dec5f9467017937acf8ebf9c109a8c74a71fda93cd25"
   },
   "cli.setup": {
     "assessment": "supported",

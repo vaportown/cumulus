@@ -120,6 +120,8 @@ A file can serve both roles. A source case on a script can check a scene ID. A d
 
 An unknown field, explicit null, duplicate key, unknown claim, broken baseline, missing or ambiguous match, or identical replacement invalidates the suite. The 8 MiB file limit also applies to edited text. Cases share a 128 MiB budget for file content and reported hits, a 2 GiB work budget, and a million decoded JSON input values. Document projections also limit stored text and repeated contexts to 128 MiB each.
 
+Cumulus 0.9.1 and later scan the requested lines and range boundaries together for each version of a file. A `line` check requires at least one match. A `range` check reads to the end of the file to rule out duplicates. The work budget counts one file pass, including the longest selected range, plus the length of every other selected range. Overlapping ranges can exhaust it. Choose short boundaries around the behavior you need to verify.
+
 Case definitions do not enter review fingerprints unless a claim selects the suite file itself. Run `cumulus check --require-reviews` separately for missing passages, failed assertions on other sources, and expired evidence. Test coverage depends on which changes the author thought to model.
 
 ## Keep review evidence
@@ -127,6 +129,8 @@ Case definitions do not enter review fingerprints unless a claim selects the sui
 ```sh
 cumulus record cli.platforms supported --evidence 'Build 17, reports/linux.txt' > review.next.json
 ```
+
+The `prepare`, `record`, and `record-batch` commands print JSON by default. Cumulus 0.9.1 and later also accept `--json` on all three. An invalid decision stops the command before it writes a review map.
 
 Inspect the result and replace `cumulus.reviews.json` after review. Redirect to a separate file so the shell cannot truncate the input. Each entry stores the UTC date as `YYYY-MM-DD`, a SHA-256 fingerprint, an assessment, and evidence text. Commit the diff. These are reviewer assertions without signatures or identity checks.
 

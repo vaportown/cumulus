@@ -7,7 +7,7 @@ use crate::{
     json,
     policy::{EditImpact, edit_span, passage_hits, propagate_edits, valid_id},
     registry::{Registry, Source, present},
-    source::File,
+    source::{File, LinePlan},
     storage::{self, Budget, MAX_FILE},
 };
 use anyhow::{Context, Result, ensure};
@@ -227,12 +227,18 @@ impl<'a> Graph<'a> {
         work: &mut Budget,
         values: &mut usize,
     ) -> Result<Checks<'b>> {
-        let mut file = File::new(Some(text.to_owned()));
+        let watches = &self.selectors[&target];
+        let mut lines = LinePlan::default();
+        for watch in watches.values() {
+            lines.add(watch.source);
+        }
         let mut checks = Checks {
+            lines,
             cost: 0,
             values: vec![],
         };
-        for watch in self.selectors[&target].values() {
+        let mut file = File::new(Some(text.to_owned()), &checks.lines);
+        for watch in watches.values() {
             // A shared selector is one projection, even if the same
             // release setting supports hundreds of distinct passages.
             let charge = 512 + 8 * watch.owners.len();
@@ -253,6 +259,7 @@ impl<'a> Graph<'a> {
 }
 
 struct Checks<'a> {
+    lines: LinePlan<'a>,
     cost: usize,
     values: Vec<(&'a Watch<'a>, String)>,
 }
@@ -528,7 +535,7 @@ impl Project {
                             )?),
                             Some(checks) => checks,
                         };
-                        let mut edit = File::new(Some(edit.apply()));
+                        let mut edit = File::new(Some(edit.apply()), &checks.lines);
                         limits.work.charge(checks.cost, "case selectors")?;
                         for (watch, hash) in &checks.values {
                             let value = edit

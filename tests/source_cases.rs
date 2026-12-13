@@ -350,3 +350,51 @@ fn broken_lists_are_distinct_subsets_on_source_cases_only() {
     suite(root, json!({"document":case}));
     run(root, &["--json"], 2);
 }
+
+#[test]
+fn independent_lines_and_ranges_share_a_pass_per_revision() {
+    // 64 different checks over the baseline and its 64 edits used to
+    // charge more than 2 GiB, even for the first few lines of a 512 KiB file.
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (mut claims, mut cases) = (json!({}), json!({}));
+    let mut text = String::new();
+    for n in 0..32 {
+        let (start, value, end) = (
+            format!("start {n}."),
+            format!("value {n}."),
+            format!("end {n}."),
+        );
+        let (line, range) = (format!("line{n}"), format!("range{n}"));
+        text.push_str(&format!("  {start}\r\n{value}\n{end}\t\n"));
+        claims[&line] = json!({
+            "statement":"Line", "review":"Read",
+            "sources":[{"path":"config","line":start}]
+        });
+        claims[&range] = json!({
+            "statement":"Block", "review":"Read",
+            "sources":[{"path":"config","range":{"start":start,"end":end}}]
+        });
+        // The exact line remains present when duplicated. Both copies
+        // disqualify the range, even when one is outside its original span.
+        cases[&line] = json!({
+            "path":"config","before":end,"after":format!("{end}\n{start}"),
+            "expect":[range],"expectBroken":[range]
+        });
+        cases[&range] = json!({
+            "path":"config","before":value,"after":"new value",
+            "expect":[range],"expectBroken":[]
+        });
+    }
+    text.push_str(&"p".repeat(512 * 1024));
+    fs::write(root.join("config"), text).unwrap();
+    fs::write(
+        root.join("cumulus.json"),
+        json!({"version":1,"documents":["guide.md"],"claims":claims}).to_string(),
+    )
+    .unwrap();
+    suite(root, cases);
+    let rows: Vec<Value> = serde_json::from_str(&run(root, &["--json"], 0)).unwrap();
+    assert_eq!(rows.len(), 64);
+    assert!(rows.iter().all(|r| r["passed"] == true));
+}

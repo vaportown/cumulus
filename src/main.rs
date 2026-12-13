@@ -123,9 +123,9 @@ enum Command {
     Explain { id: String },
     /// Print blank decisions for the named claims, or all pending reviews
     Prepare { ids: Vec<String> },
-    /// Read completed decisions on stdin. Print the full review map on success.
+    /// Read completed decisions on stdin. Print the full review map as JSON on success.
     RecordBatch,
-    /// Print updated reviews to stdout for inspection
+    /// Print updated reviews as JSON for inspection
     Record {
         id: String,
         #[arg(value_enum)]
@@ -343,7 +343,6 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
         return Ok(());
     }
     if matches!(cli.command, RecordBatch) {
-        ensure!(!cli.json, "record-batch emits JSON by default");
         let batch = cumulus::ReviewBatch::read(io::stdin().lock())?;
         let reviews = project.record_batch(OffsetDateTime::now_utc().date(), batch)?;
         out.write_all(&cumulus::review_json(&reviews)?)?;
@@ -413,7 +412,6 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             assessment,
             evidence,
         } => {
-            ensure!(!cli.json, "record emits JSON by default");
             out.write_all(&cumulus::review_json(&analysis.record(
                 id,
                 (*assessment).into(),
