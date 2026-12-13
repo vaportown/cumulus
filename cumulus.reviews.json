@@ -44,7 +44,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README uses action commit 9831e3d. Its manifest matches the signed 0.4.1 statement, the installer outputs d857f44, and the downloaded arm64 executable matches the installed bytes. The source tag resolves to d857f44 and the Cargo manifest names Rust 1.90.",
-    "fingerprint": "6f0da7f53a17bffacd7af629a6f1422e6a91e6ba715434f5f05ce94c85e7b8a9"
+    "evidence": "The signed v0.5.0 release resolves to 4e003a0. All five assets matched the attestation, local SHA-256 hashes, and manifest. The installer selected the matching Apple silicon binary. Its outputs, demo, 25 CLI tests, and rejection cases passed.",
+    "fingerprint": "4a1f64e6d330a6f110c1ee76b2059ed19597149fe9047060dd2727ec4e589045"
   }
 }
