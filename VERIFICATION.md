@@ -50,6 +50,7 @@ kani src/policy.rs --output-format terse
 ```
 
 - `accepted_edits_have_one_bounded_span` checks all machine-sized source and edit lengths, both optional search results, and the byte limit. It proves that accepted offsets agree, empty selections fail, the span fits, and the edited length stays within the limit. The search algorithm and Unicode slicing are outside this proof.
+- `identical_watches_cross_exactly_the_intervening_files` compares the position of an explicit watch and a literal match among other documents. It varies the edited file and the counts of both kinds of entry from zero to 255 in each of four files. Quotes have their own position between the two groups. The [integration test](tests/document_cases.rs) includes a quote from a second file.
 - `passage_edits_cover_added_removed_and_replaced_contexts` checks complete and truncated projections up to four claims with arbitrary optional eight-bit digests. It checks presence, disappearance, and changed values, including that a rejected projection leaves the result untouched.
 - `edits_follow_exactly_the_reachable_paths` compares the edit runner's propagation function with every explicit path in four ordered claims. It varies all six possible edges and all four starting bits.
 - `finishing_a_search_preserves_every_group` checks four pending terms across three groups, all initial group hits, all owner assignments and match results, and all eight-bit probe budgets. A successful fallback returns the union of the hits. Too few probes return an error.
@@ -92,7 +93,7 @@ Path resolution keeps an open descriptor for each step. Cumulus compares the fin
 
 ## Admit a release
 
-Each [package build](packaging/build.sh) checks the version, demo, project, and source cases using a binary with an empty executable search path. Linux musl builds also check for a dynamic loader or linked libraries. [Publisher tests](packaging/test-release.sh) exercise upload interruption, retry, tag movement, and digest disagreement. A release tag must resolve to a commit on main. Publication checks the signed tag and every asset digest. Never replace published bytes.
+Each [package build](packaging/build.sh) checks the version, demo, project, and source cases using a binary with an empty executable search path. Linux musl builds also check for a dynamic loader or linked libraries. [Publisher tests](packaging/test-release.sh) exercise upload interruption, retry, tag movement, and digest disagreement. A release tag must resolve to a commit on main. Publication checks the signed GitHub release attestation, the tag object ID, and every asset digest. Never replace published bytes.
 
 ## Install the release in a workflow
 

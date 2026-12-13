@@ -8,8 +8,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README produced 4 of 4, then missed the install sentence after removing its marker. Changing the source pointer produced both a miss and an unwanted review. In 256 generated projects nine edits each matched separate before and after scans. Another 384 paragraph edits matched full fingerprints. All 5,178 passage edits in a site snapshot agreed with separate file scans using Cumulus 0.6.1.",
-    "fingerprint": "4d96117d1fcbb44cf75dcca668b5c6420b47997f78c8bc870db83bba049c481c"
+    "evidence": "The README produced 4 of 4, then missed the install sentence after removing its marker. Changing the source pointer produced both a miss and an unwanted review. In 256 generated projects nine edits each matched separate before and after scans. Another 384 paragraph edits matched full fingerprints. All 5,178 passage edits in a site snapshot agreed with separate file scans using Cumulus 0.6.1. Seven two-file marker exchanges and their reversals agreed with complete scans. The ordering proof passed on four files.",
+    "fingerprint": "5afc9a4625a8ed8db0823a738df4c2ee7f130b86e0ec194e539662e23e609b18"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -44,14 +44,14 @@
   "cli.literals": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Generated literal groups matched independent substring scans, including shared suffixes and overloaded index fallbacks. In the combined manual, each of the 2,048 edits selected its own title. Separate scans agreed on 5,178 published passage edits.",
-    "fingerprint": "9d41842ce7271190167a9e9a30c6e1e07bcf23f4bc8fe0465e184c63e1a5dfd3"
+    "evidence": "Generated literal groups matched independent substring scans, including shared suffixes and overloaded index fallbacks. In the combined manual, each of the 2,048 edits selected its own title. Separate scans agreed on 5,178 published passage edits. Each lookup of a 4,096-byte owner name spent its share of the work budget.",
+    "fingerprint": "282aafeba06d9b70049d1d5d5d75dab6f8cf73e7808a5d047aa3af247f816faa"
   },
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The caption and speech test preserved their separate contexts when timing changed. The line target kept its key across a neighboring edit and changed after a qualifier edit. Paragraph properties and the Kani proof checked scope with retained boundaries. Replaying the original release registry produced six matching reports.",
-    "fingerprint": "68852117177029d20627f6917f23b2afa8ef897e48d42e3c093791f7582f7427"
+    "evidence": "The caption and speech test preserved their separate contexts when timing changed. The line target kept its key across a neighboring edit and changed after a qualifier edit. Paragraph properties and the Kani proof checked scope with retained boundaries. Replaying the original release registry produced six matching reports. The seven ordering fixtures checked both directions against full scans.",
+    "fingerprint": "c3c79b5e15adc830b81168fa3775b2f9bb27b41de59c6a6f98f27505b7187884"
   },
   "cli.paths": {
     "assessment": "supported",

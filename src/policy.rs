@@ -143,6 +143,29 @@ pub(crate) fn passage_span(
     start..end
 }
 
+/// v1 orders markers, then quotes, then literal watches. If identical
+/// local contexts trade places across the marker/literal boundary, only
+/// an intervening entry from another file can change the global sequence.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct WatchOrder {
+    last_marker: Option<usize>,
+    first_literal: Option<usize>,
+}
+
+impl WatchOrder {
+    pub fn observe(&mut self, file: usize, marker: bool, literal: bool) {
+        if marker {
+            self.last_marker = Some(file);
+        }
+        if literal {
+            self.first_literal.get_or_insert(file);
+        }
+    }
+    pub fn separates(&self, file: usize) -> bool {
+        self.last_marker.is_some_and(|i| i > file) || self.first_literal.is_some_and(|i| i < file)
+    }
+}
+
 /// Compare in registry order. A claim can gain its first passage or lose
 /// its last one. Never treat a truncated projection as a quiet suffix.
 pub(crate) fn passage_hits<T: Eq>(
@@ -221,6 +244,32 @@ pub(crate) fn valid_pointer(bytes: &[u8]) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    #[kani::unwind(6)]
+    fn identical_watches_cross_exactly_the_intervening_files() {
+        // Additional identical entries from the edited file cancel. With
+        // no intervening quote, compare the two insertion ranks among
+        // entries from other documents, counting occurrences individually.
+        let markers: [u8; 4] = kani::any();
+        let literals: [u8; 4] = kani::any();
+        let edited: usize = kani::any();
+        kani::assume(edited < 4);
+        let mut order = WatchOrder::default();
+        let mut marker_rank = 0usize;
+        let mut literal_rank = 0usize;
+        for n in 0..4 {
+            order.observe(n, markers[n] != 0, literals[n] != 0);
+            if n < edited {
+                marker_rank += markers[n] as usize;
+                literal_rank += literals[n] as usize;
+            }
+            if n != edited {
+                literal_rank += markers[n] as usize;
+            }
+        }
+        assert_eq!(order.separates(edited), marker_rank != literal_rank);
+    }
 
     #[kani::proof]
     #[kani::unwind(6)]

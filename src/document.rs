@@ -253,7 +253,7 @@ impl Document {
         budget: &mut Budget,
         work: &mut Budget,
     ) -> Result<()> {
-        work.charge(self.text.len() + t.quote.len(), "quote search")?;
+        work.charge(self.text.len() + t.quote.len() + id.len(), "quote search")?;
         let line = self.quote(id, t)?;
         add(
             occurrences.get_mut(id).unwrap(),
@@ -274,6 +274,7 @@ impl Document {
 /// comparing the memory limits of one original and one replacement region.
 pub(crate) struct PassageProjection {
     pub digests: Vec<Option<String>>,
+    pub markers: Vec<usize>,
     pub mentions_only: bool,
     storage_left: usize,
     contexts_left: usize,
@@ -399,6 +400,7 @@ impl<'a> Passages<'a> {
             let text = crate::trim(line);
             for group in self.watches.matching(line, work)? {
                 let id = self.groups[group];
+                work.charge(id.len(), "literal owner lookup")?;
                 add(
                     targets.get_mut(id).unwrap(),
                     budget,
@@ -426,6 +428,12 @@ impl<'a> Passages<'a> {
         let mut budget = Budget::new(LIMIT);
         let mut targets = targets_for(self.registry);
         let doc = self.parse(path, input, &mut targets, &mut budget, work, values)?;
+        let markers = self
+            .registry
+            .order
+            .iter()
+            .map(|id| targets[id].len())
+            .collect();
         if let Some(quotes) = self.quotes.get(path) {
             for &(id, target) in quotes {
                 doc.insert_quote(id, target, &mut targets, &mut budget, work)?;
@@ -451,10 +459,42 @@ impl<'a> Passages<'a> {
         }
         Ok(PassageProjection {
             digests: selected,
+            markers,
             mentions_only: !doc.markers && !self.quotes.contains_key(path),
             storage_left: budget.remaining(),
             contexts_left: contexts.remaining(),
         })
+    }
+}
+
+impl Passages<'_> {
+    pub fn watch_order(&self) -> Vec<crate::policy::WatchOrder> {
+        vec![crate::policy::WatchOrder::default(); self.registry.order.len()]
+    }
+
+    pub fn observe_watches(
+        &mut self,
+        path: &str,
+        input: &str,
+        file: usize,
+        order: &mut [crate::policy::WatchOrder],
+        work: &mut Budget,
+    ) -> Result<()> {
+        let mut budget = Budget::new(128 << 20);
+        work.charge(input.len() + self.cost, "document ordering")?;
+        let mut targets = targets_for(self.registry);
+        let doc = Document::parse(path, input, &mut targets, &mut budget)?;
+        let counts = self
+            .registry
+            .order
+            .iter()
+            .map(|id| targets[id].len())
+            .collect::<Vec<_>>();
+        self.mentions(path, &doc, &mut targets, &mut budget, work)?;
+        for (i, id) in self.registry.order.iter().enumerate() {
+            order[i].observe(file, counts[i] != 0, targets[id].len() > counts[i]);
+        }
+        work.charge((128 << 20) - budget.remaining(), "document ordering")
     }
 }
 
@@ -499,4 +539,42 @@ pub(crate) fn collect(
         charge_context(&docs[&target.path], target, &mut contexts)?;
     }
     Ok((docs, targets))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_literal_and_quote_lookup_charges_the_owner_name() {
+        let id = "a".repeat(4096);
+        let registry = Registry::parse(
+            &serde_json::json!({
+                "version":1,"documents":["file"],"claims":{
+                    (id.clone()):{"statement":"Scope","review":"Read","maxAgeDays":1,
+                    "mentions":["x"],"targets":[{"path":"file","quote":"x"}]}
+                }
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let mut targets = targets_for(&registry);
+        let mut mem = Budget::new(1 << 16);
+        let doc = Document::parse("file", "x", &mut targets, &mut mem).unwrap();
+        let mut plan = Passages::new(&registry);
+        let target = &registry.claims[&id].targets[0];
+        let low = &mut Budget::new(id.len() - 1);
+        assert!(
+            doc.insert_quote(&id, target, &mut targets, &mut mem, low)
+                .is_err()
+        );
+        let twice = &mut Budget::new(id.len() * 2);
+        plan.mentions("file", &doc, &mut targets, &mut mem, twice)
+            .unwrap();
+        assert!(
+            plan.mentions("file", &doc, &mut targets, &mut mem, twice)
+                .is_err()
+        );
+        assert_eq!(targets[&id].len(), 1);
+    }
 }

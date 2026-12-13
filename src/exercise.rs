@@ -1,9 +1,9 @@
 //! Replay independent edits against registered sources and passages.
-//! Only the suite, the registry, and the tested files supply content.
+//! An ordering tie between watches can require other registered documents.
 
 use crate::{
     Project,
-    document::{self, Passages},
+    document::{self, PassageProjection, Passages},
     json,
     policy::{edit_span, passage_hits, propagate_edits, valid_id},
     registry::{Registry, Source, present},
@@ -14,7 +14,7 @@ use anyhow::{Context, Result, ensure};
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Which selectors to exercise when the same file has multiple roles.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -237,6 +237,140 @@ struct Checks<'a> {
 
 type Groups = BTreeMap<(Option<String>, String), Vec<(String, Case)>>;
 
+// An explicit watch and a literal watch share a v1 hash tag. Document
+// order matters only if an edit exchanges them without changing the local
+// digest. Reuse all tested inputs and stream other documents only on a tie.
+struct Documents {
+    ranks: BTreeMap<String, usize>,
+    inputs: HashMap<String, String>,
+}
+
+impl Documents {
+    fn load(
+        project: &Project,
+        names: BTreeSet<String>,
+        groups: &Groups,
+        bytes: &mut Budget,
+    ) -> Result<Self> {
+        let mut inputs = HashMap::new();
+        for ((repo, path), cases) in groups {
+            if repo.is_none() && names.contains(path) {
+                let text = project
+                    .root
+                    .read(path)?
+                    .with_context(|| format!("{}: {path}: missing input", cases[0].0))?;
+                bytes.charge(text.len() + path.len() + 128, "case inputs and results")?;
+                inputs.insert(path.clone(), text);
+            }
+        }
+        let ranks = names.into_iter().enumerate().map(|(i, k)| (k, i)).collect();
+        Ok(Self { ranks, inputs })
+    }
+
+    fn order(
+        &self,
+        project: &Project,
+        plan: &mut Passages<'_>,
+        bytes: &mut Budget,
+        work: &mut Budget,
+    ) -> Result<Vec<crate::policy::WatchOrder>> {
+        let mut order = plan.watch_order();
+        for (name, rank) in &self.ranks {
+            let extra;
+            let input = if let Some(body) = self.inputs.get(name) {
+                body
+            } else {
+                extra = project
+                    .root
+                    .read(name)?
+                    .with_context(|| format!("{name}: document missing"))?;
+                bytes.charge(extra.len() + name.len() + 128, "case inputs and results")?;
+                &extra
+            };
+            plan.observe_watches(name, input, *rank, &mut order, work)?;
+        }
+        Ok(order)
+    }
+}
+
+struct Limits {
+    work: Budget,
+    values: usize,
+    bytes: Budget,
+}
+
+struct DocumentCases<'a> {
+    project: &'a Project,
+    registry: &'a Registry,
+    documents: &'a Documents,
+    plan: Passages<'a>,
+    order: Option<Vec<crate::policy::WatchOrder>>,
+}
+
+impl DocumentCases<'_> {
+    fn compare(
+        &mut self,
+        path: &str,
+        before: &PassageProjection,
+        edit: &Edit<'_>,
+        changed: &mut [bool],
+        limits: &mut Limits,
+    ) -> Result<()> {
+        // With only literal watches, the unchanged ordered
+        // prefix and suffix cancel. Quotes can match at a
+        // distance and a marker can span blank lines.
+        let mut project = |input: &str| {
+            self.plan
+                .projection(path, input, &mut limits.work, &mut limits.values)
+        };
+        let prior;
+        let (old, after) = if before.mentions_only
+            && let Some((left, right)) = edit.paragraphs()
+        {
+            prior = project(&left)?;
+            let next = project(&right)?;
+            before.check_replacement(&prior, &next)?;
+            (&prior, next)
+        } else {
+            (before, project(&edit.apply())?)
+        };
+        ensure!(
+            passage_hits(changed, &old.digests, &after.digests),
+            "incomplete passage projection"
+        );
+        for (i, hit) in changed.iter_mut().enumerate() {
+            if *hit || old.markers[i] == after.markers[i] || self.documents.ranks.len() == 1 {
+                continue;
+            }
+            // Local sequence equality plus different marker
+            // counts implies no local quote. Any quote for
+            // this claim therefore comes from another path.
+            if !self.registry.claims[&self.registry.order[i]]
+                .targets
+                .is_empty()
+            {
+                *hit = true;
+            } else {
+                let global = match &self.order {
+                    Some(index) => index,
+                    None => self.order.insert(
+                        self.documents
+                            .order(
+                                self.project,
+                                &mut self.plan,
+                                &mut limits.bytes,
+                                &mut limits.work,
+                            )
+                            .context("inspect watch order")?,
+                    ),
+                };
+                *hit = global[i].separates(self.documents.ranks[path]);
+            }
+        }
+        Ok(())
+    }
+}
+
 impl Suite {
     fn groups(
         self,
@@ -244,7 +378,7 @@ impl Suite {
         registry: &Registry,
         graph: &Graph,
         sources_only: bool,
-    ) -> Result<Groups> {
+    ) -> Result<(Groups, BTreeSet<String>)> {
         ensure!(
             self.version == 1 && !self.cases.is_empty(),
             "expected version 1 with at least one case"
@@ -281,7 +415,7 @@ impl Suite {
             let key = (case.repository.clone(), case.path.clone());
             groups.entry(key).or_default().push((id, case));
         }
-        Ok(groups)
+        Ok((groups, documents.unwrap_or_default()))
     }
 }
 
@@ -313,12 +447,15 @@ impl Project {
             "expected named cases"
         );
         let suite: Suite = serde_json::from_value(raw).context("cumulus.tests.json")?;
-        let groups = suite.groups(self, &registry, &graph, sources_only)?;
-        let mut work = Budget::new(2 << 30);
-        let mut values = 1_000_000;
-        let mut bytes = Budget::new(128 << 20);
+        let (groups, names) = suite.groups(self, &registry, &graph, sources_only)?;
+        let mut limits = Limits {
+            work: Budget::new(2 << 30),
+            values: 1_000_000,
+            bytes: Budget::new(128 << 20),
+        };
         let mut results = Vec::new();
         let mut passages = None;
+        let documents = Documents::load(self, names, &groups, &mut limits.bytes)?;
         for ((repository, name), cases) in groups {
             let (repo, path) = (repository.as_deref(), name.as_str());
             let root = match repo {
@@ -328,21 +465,31 @@ impl Project {
                     .get(name)
                     .with_context(|| format!("bind {name} with --repo {name}=PATH"))?,
             };
-            let text = root
-                .read(path)?
-                .with_context(|| format!("{}: {path}: missing input", cases[0].0))?;
-            bytes.charge(text.len() + 128, "case inputs and results")?;
+            let fresh;
+            let text = if repo.is_none()
+                && let Some(input) = documents.inputs.get(path)
+            {
+                input
+            } else {
+                fresh = root
+                    .read(path)?
+                    .with_context(|| format!("{}: {path}: missing input", cases[0].0))?;
+                limits
+                    .bytes
+                    .charge(fresh.len() + 128, "case inputs and results")?;
+                &fresh
+            };
 
             // A file such as a video script can be both a source and a
             // document. Cache the two baselines separately on first use.
             let mut sources = None;
             let mut document = None;
             for (id, case) in cases {
-                work.charge(
+                limits.work.charge(
                     graph.cost + text.len() + case.after.len(),
                     "case evaluation",
                 )?;
-                let edit = case.edit(&text).with_context(|| format!("{id}: {path}"))?;
+                let edit = case.edit(text).with_context(|| format!("{id}: {path}"))?;
                 let mut changed = vec![false; graph.parents.len()];
                 match case.kind {
                     CaseKind::Source => {
@@ -350,17 +497,17 @@ impl Project {
                             None => sources.insert(graph.baseline(
                                 &registry,
                                 (repo, path),
-                                &text,
-                                &mut work,
-                                &mut values,
+                                text,
+                                &mut limits.work,
+                                &mut limits.values,
                             )?),
                             Some(checks) => checks,
                         };
                         let mut edit = File::new(Some(edit.apply()));
-                        work.charge(checks.cost, "case selectors")?;
+                        limits.work.charge(checks.cost, "case selectors")?;
                         for (watch, hash) in &checks.values {
                             let value = edit
-                                .select(watch.source, &mut work, &mut values)
+                                .select(watch.source, &mut limits.work, &mut limits.values)
                                 .with_context(|| format!("{id}: edited source"))?;
                             if value.hash != *hash {
                                 for &owner in &watch.owners {
@@ -370,45 +517,34 @@ impl Project {
                         }
                     }
                     CaseKind::Document => {
-                        let plan = passages.get_or_insert_with(|| Passages::new(&registry));
+                        let runner = passages.get_or_insert_with(|| DocumentCases {
+                            project: self,
+                            registry: &registry,
+                            documents: &documents,
+                            plan: Passages::new(&registry),
+                            order: None,
+                        });
                         let before = match &document {
                             None => document.insert(
-                                plan.projection(path, &text, &mut work, &mut values)
+                                runner
+                                    .plan
+                                    .projection(path, text, &mut limits.work, &mut limits.values)
                                     .with_context(|| format!("{id}: baseline document"))?,
                             ),
                             Some(before) => before,
                         };
-                        // With only literal watches, the unchanged ordered
-                        // prefix and suffix cancel. Quotes can match at a
-                        // distance and a marker can span blank lines.
-                        let mut project = |input: &str| {
-                            plan.projection(path, input, &mut work, &mut values)
-                                .with_context(|| format!("{id}: edited document"))
-                        };
-                        let prior;
-                        let (old, after) = if before.mentions_only
-                            && let Some((left, right)) = edit.paragraphs()
-                        {
-                            prior = project(&left)?;
-                            let next = project(&right)?;
-                            before
-                                .check_replacement(&prior, &next)
-                                .with_context(|| id.clone())?;
-                            (&prior, next)
-                        } else {
-                            (before, project(&edit.apply())?)
-                        };
-                        ensure!(
-                            passage_hits(&mut changed, &old.digests, &after.digests),
-                            "{id}: incomplete passage projection"
-                        );
+                        runner
+                            .compare(path, before, &edit, &mut changed, &mut limits)
+                            .with_context(|| format!("{id}: edited document"))?;
                     }
                 }
                 propagate_edits(&graph.parents, &mut changed);
                 let mut affected = Vec::new();
                 for (name, changed) in registry.order.iter().zip(changed) {
                     if changed {
-                        bytes.charge(name.len() + 32, "case inputs and results")?;
+                        limits
+                            .bytes
+                            .charge(name.len() + 32, "case inputs and results")?;
                         affected.push(name.clone());
                     }
                 }

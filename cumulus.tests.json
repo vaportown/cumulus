@@ -1,6 +1,12 @@
 {
   "version": 1,
   "cases": {
+    "cases.skip-reordering": {
+      "path": "src/policy.rs",
+      "before": "self.last_marker.is_some_and(|i| i > file)",
+      "after": "false",
+      "expect": ["cli.cases", "cli.passages"]
+    },
     "cases.document-hit": {
       "path": "src/policy.rs",
       "before": "changed[i] = before[i] != after[i];",

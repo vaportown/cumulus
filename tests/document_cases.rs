@@ -425,3 +425,59 @@ proptest! {
         prop_assert_eq!(&rows[0].affected,&changed);
     }
 }
+
+#[test]
+fn identical_explicit_and_literal_watches_can_change_global_order() {
+    // a contributes the same two "English" contexts either way. A marker
+    // from b may sit between them because all markers precede all mentions.
+    let original = "<!-- watch[x] -->\nEnglish\n";
+    for (file, other, neighbor, via_quote, affected) in [
+        ("a.md", "b.md", "<!-- watch[x] -->\nOther", false, true),
+        ("a.md", "b.md", "English", false, false),
+        ("b.md", "a.md", "English", false, true),
+        ("b.md", "a.md", "<!-- watch[x] -->\nOther", false, false),
+        ("a.md", "b.md", "Other", true, true),
+        ("a.md", "b.md", "Other", false, false),
+        ("a.md", "b.md", "<!-- watch[x] -->\nEnglish", false, true),
+    ] {
+        let mut claim =
+            json!({"statement":"Language","review":"Read","mentions":["English"],"maxAgeDays":7});
+        if via_quote {
+            claim["targets"] = json!([{"path":other,"quote":"Other"}]);
+        }
+        let config = json!({"version":1,"documents":[other,file],"claims":{
+            "x":claim,"child":{"statement":"Depends","review":"Check","dependsOn":["x"]}
+        }});
+        let expected = if affected { vec!["child", "x"] } else { vec![] };
+        let replacement = "English\n\nEnglish\n";
+        let make = |text: &str| {
+            let change = if text == original {
+                edit(file, "<!-- watch[x] -->", "English\n", &expected)
+            } else {
+                edit(file, replacement, original, &expected)
+            };
+            let suite = json!({"version":1,"cases":{"language":change}});
+            Project::from_files(BTreeMap::from([
+                ("cumulus.json".into(), config.to_string()),
+                (SUITE.into(), suite.to_string()),
+                (file.to_owned(), text.to_owned()),
+                (other.to_owned(), neighbor.to_owned()),
+            ]))
+            .unwrap()
+        };
+        let project = make(original);
+        let before = project.scan().unwrap();
+        let edited = make(replacement);
+        let after = edited.scan().unwrap();
+        for id in ["x", "child"] {
+            assert_eq!(
+                before.row(id).unwrap().fingerprint != after.row(id).unwrap().fingerprint,
+                affected
+            );
+        }
+        for sample in [project, edited] {
+            let row = &sample.test_cases().unwrap()[0];
+            assert!(row.passed, "{file} with {neighbor}: {row:?}");
+        }
+    }
+}
