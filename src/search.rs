@@ -1,4 +1,4 @@
-use crate::{Analysis, document::Anchor, storage::Budget};
+use crate::{Analysis, document::Anchor, literal::Literals, storage::Budget};
 use anyhow::Result;
 use serde::Serialize;
 use serde_json::Value;
@@ -115,14 +115,18 @@ impl Analysis {
         if queries.is_empty() {
             return Ok(hits);
         }
-        let terms: usize = queries.iter().map(|q| q.terms.len()).sum();
+        let empty = queries.iter().any(|q| q.terms.iter().any(String::is_empty));
+        let mut terms = Literals::new(queries.iter().map(|q| q.terms.as_slice()));
         for (path, doc) in &self.docs {
             for (i, line) in doc.lines().enumerate() {
+                if line.is_empty() && !empty {
+                    continue;
+                }
                 let folded = fold(line);
-                work.charge((folded.len() + 1).saturating_mul(terms), "term search")?;
                 let mut matches = Vec::new();
-                for q in queries {
-                    if q.terms.iter().any(|t| folded.contains(t)) && !q.covered.contains(path, i) {
+                for group in terms.matching(&folded, &mut work)? {
+                    let q = &queries[group];
+                    if !q.covered.contains(path, i) {
                         budget.charge(q.id.len() + 32, "search results")?;
                         matches.push(q.id.to_owned());
                     }

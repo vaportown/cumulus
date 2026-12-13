@@ -853,3 +853,48 @@ fn term_search_can_skip_entire_passages_without_hiding_siblings() {
         ]
     );
 }
+
+#[test]
+fn one_index_serves_more_than_two_gib_of_individual_literal_searches() {
+    // Adding quiet material must not turn a grouped scan into a budget error.
+    // Include a shared term, a match past the old 512-term boundary, and a
+    // Unicode fold in a separate paragraph outside the watch.
+    let mut claims = serde_json::Map::new();
+    for i in 0..70 {
+        let mut terms: Vec<_> = (0..16).map(|n| format!("term-{i}-{n}.")).collect();
+        if i == 0 || i == 69 {
+            terms.push("straße".to_owned());
+        }
+        claims.insert(
+            format!("entry{i}"),
+            json!({
+                "statement":"A value.", "review":"Inspect it.", "maxAgeDays": 30,
+                "mentions": terms, "terms": terms
+            }),
+        );
+    }
+    let file = format!(
+        "straße term-69-15.\n\n{}\n\nSTRASSE TERM-69-15.\n",
+        ".".repeat(2 << 20)
+    );
+    let config = json!({"version":1,"documents":["guide.md"],"claims":claims});
+    let project = Project::from_files(BTreeMap::from([
+        ("cumulus.json".into(), config.to_string()),
+        ("guide.md".into(), file),
+    ]))
+    .unwrap();
+    let analysis = project.scan().unwrap();
+    for id in ["entry0", "entry69"] {
+        let occurrences = &analysis.row(id).unwrap().occurrences;
+        assert_eq!(occurrences.len(), 1);
+        assert_eq!(occurrences[0].line, 1);
+    }
+    for hits in [
+        analysis.candidates().unwrap(),
+        analysis.uncovered_candidates().unwrap(),
+    ] {
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].line, 5);
+        assert_eq!(hits[0].matches, ["entry0", "entry69"]);
+    }
+}

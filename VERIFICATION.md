@@ -13,6 +13,8 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
+| Repeat a short suffix 1,024 times next to an 8,192-byte phrase | The index inherited every copy at each matching state | [The matcher](src/literal.rs) stores one pattern, retains distinct owners, and limits the number of inherited suffixes. |
+| Add 26 phrases to a 427-phrase site | The budget counted a scan per phrase while the matcher read the page once | The [growth test](tests/project.rs) finds shared watches and folded candidates beyond two GiB of equivalent individual scans. |
 | Quote one method in a playback example and search for the others | Unmarked lines in the same selected passage kept appearing as leads | [Search by covered lines](src/search.rs) checks interval membership against a linear union. The [CLI test](tests/project.rs) keeps a second example and a sibling JSON field visible. |
 | Change a qualifier after an editor reads the page | A later single record can describe different text | [Guarded decisions](tests/reviews.rs) reject the whole batch on a stale passage, source, or review map. |
 | Supply a verdict as a JSON object or write a review near 8 MiB | A decoder accepted an object as a verdict, and formatting could produce a file over the read limit | Tests require string verdicts and reject oversized output before writing any bytes. |
@@ -40,6 +42,7 @@ Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI use
 kani src/policy.rs --output-format terse
 ```
 
+- `finishing_a_search_preserves_every_group` checks four pending terms across three groups, all initial group hits, all owner assignments and match results, and all eight-bit probe budgets. A successful fallback returns the union of the hits. Too few probes return an error.
 - `a_batch_cannot_hide_a_pending_ancestor` checks the parent and leaf submissions in a chain of three claims with a retained middle record. It varies verdicts, fingerprint matches, hard failures, and the middle record's presence, age, and interval.
 - `every_review_decision` checks all combinations of review presence, fingerprint match, verdict, 64-bit ages and intervals, hard failures, dependency state, changed sources, and comparison mode against a separate pass condition.
 - `a_review_cannot_hide_an_affected_descendant` checks two reviewed parents, a reviewed intermediate claim, and an unreviewed descendant. Each incoming change can originate independently.
@@ -62,7 +65,9 @@ Build with `cargo build --release --locked`. Run `python3 parity/reference.py` a
 
 On an Apple silicon Mac, a site build with 652 documents, 50 claims, and 3,118 matches produced byte-identical `scan --json` reports with the signed 0.3.0 binary and the 0.4.0 release build. Across three pairs of runs, median CPU time fell from 986 ms to 166 ms. One `record-batch` call for 50 inconclusive decisions took 164 ms of CPU at the median. All 50 remained due. Editing one selected passage or changing the prior map rejected the batch without printing a new map. These figures describe that build and machine.
 
-The [literal matcher](src/document.rs) groups 8 to 512 terms totaling up to 32 KiB on inputs of at least 32 KiB. It keeps overlapping matches and charges the same search budget as the per-term scan. If a line generates more matches than terms, it checks the remaining groups with literal searches. A property test compares both paths with one substring search per term on Unicode strings, repeated prefixes, and terms shared by several claims.
+The [literal matcher](src/literal.rs) shares an index across claims. Watches use the original text. Candidate searches use folded text. The index holds 8 to 2,048 distinct phrases totaling up to 32 KiB across at most 64 byte lengths. Each state can inherit at most one matching suffix per length. Each phrase keeps its full list of claims. Extra phrases use direct searches. The two GiB work limit counts indexed bytes, group and phrase flags, overlaps, owner visits, pending terms, and direct scans. Repeated matches trigger a search of unresolved groups. Property tests compare results with a substring search per phrase, including shared terms, repeated prefixes, and oversized phrases.
+
+A build of vapor.town had 664 documents and 427 watch phrases. Adding 26 phrases or copying 67 pages exceeded the old limit. On the original build, ten CLI invocations produced identical output and exit codes with 0.4.0 and the 0.4.1 release build. With 731 documents and 640 phrases drawn from the site, an independent search found the same 4,066 claim, file, and line combinations. Inputs that exceeded either the work or occurrence limit produced exit 2 with no report.
 
 ## Admit a release
 

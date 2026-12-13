@@ -9,6 +9,7 @@ mod chunk;
 mod document;
 mod history;
 mod json;
+mod literal;
 mod policy;
 mod registry;
 mod search;
