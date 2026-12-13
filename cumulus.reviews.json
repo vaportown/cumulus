@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "Replayed 64 independent edits on 64 checks over 512 KiB. Duplicating an endpoint broke the range and left the matching line present. Interior changes kept the range valid. The 1,243 cases from a site agreed with three smaller runs on Cumulus 0.9.0. A single 7 MiB range passed 100 edits. Overlapping ranges totaling more than 2 GiB stopped without output. The two Kani checks covered six rows and four arbitrary lengths.",
-    "fingerprint": "aff7adb44c1f363a3b8bb493da95cb1ab87e43ed32294131356cd2476d4f25c7"
+    "evidence": "Both v0.9.1 installation paths passed all four edits. Removing the download marker produced a single missed cli.platforms in restrict-download. Restoring it brought the total back to four. The README project test caught a neighboring pointer and a missing assertion. The independent source and document comparisons passed, including the combined manual. All 199 project edits passed.",
+    "fingerprint": "6bdb7394502f6c4883bb1cc1af290adbeaf9a3f5ec6633a75c47f3e26e86d526"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -80,7 +80,7 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "GitHub signed tag 67942b6 for v0.9.1 at 98a0b97. Both the four executables and SHA256SUMS matched the signed digests. The action returned the commit, tag, and version. The installed Mac binary matched the release byte for byte. It passed four README edits and caught restrict-download alone after removal of its marker. The offline setup rejection suite passed. The README action example stays at 0.9.0 until this manifest has an action commit.",
-    "fingerprint": "06a513e05bba44eff50e93084f06e6ae197d75ba11898957a8a553ab48a53861"
+    "evidence": "Action 8cf92c4 pins Cumulus 0.9.1 at 98a0b97. The signed release attestation identifies tag object 67942b6. All four assets and SHA256SUMS matched. The installed Apple silicon binary matched the release bytes and the action exported the expected commit, tag, and version. Actionlint accepted the README workflow and the shallow checkout test passed. Both the locked Cargo install and the downloaded CLI ran the examples. Offline rejection paths passed.",
+    "fingerprint": "dcdbe9e5f9f450aa6a4b265ef7e973ad97a342e8d752077a966693b131950372"
   }
 }
