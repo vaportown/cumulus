@@ -51,6 +51,7 @@ proptest! {
         let _ = json::parse(&raw);
         let _ = Registry::parse(&raw);
         let _ = registry::reviews(&raw);
+        let _ = ReviewBatch::read(raw.as_bytes());
         let _ = storage::glob(&raw);
         if storage::validate_path(&raw).is_ok() {
             prop_assert!(!raw.contains(['\\', ':']));
@@ -137,6 +138,118 @@ proptest! {
     }
 
     #[test]
+    fn batch_approval_matches_the_transitive_ancestors(
+        graph in prop::collection::vec(any::<u8>(),1..=8),
+        before in any::<u8>(), expired in any::<u8>(), failed in any::<u8>(),
+        selected in any::<u8>(), supported in any::<u8>(), stale in any::<u8>(),
+    ) {
+        // A direct bitset oracle knows nothing about propagation order or
+        // Cumulus status codes. Compute the final blocked set to a fixed point.
+        let n = graph.len();
+        let mask = u8::MAX >> (8 - n);
+        let selected = (selected & mask).max(1);
+        let mut invalid = failed | !(selected & supported | !selected & before & !expired);
+        for _ in 0..n {
+            for (i, parents) in graph.iter().enumerate() {
+                if invalid & parents & ((1u8 << i) - 1) != 0 {
+                    invalid |= 1u8 << i;
+                }
+            }
+        }
+        let expected = (selected & (supported & invalid | stale)) == 0;
+        let mut files = BTreeMap::new();
+        let mut claims = IndexMap::new();
+        for i in (0..n).rev() {
+            let parents: Vec<_> = (0..i)
+                .filter(|j| graph[i] & (1 << j) != 0)
+                .map(|j| format!("c{j}"))
+                .collect();
+            let source = format!("src{i}");
+            if failed & (1 << i) == 0 {
+                files.insert(source.clone(), "release".into());
+            }
+            claims.insert(
+                format!("c{i}"),
+                json!({"statement":"example","review":"test",
+                    "dependsOn":parents,"mentions":["row"],"sources":[{"path":source}]}),
+            );
+        }
+        files.insert("rows.md".into(), "row".into());
+        files.insert(
+            "cumulus.json".into(),
+            json!({"version":1,"documents":["rows.md"],"claims":claims}).to_string(),
+        );
+        let day = time::macros::date!(2026 - 12 - 13);
+        let analyze = |f| {
+            Project::from_files(f)
+                .unwrap()
+                .require_reviews(true)
+                .analyze(day, Comparison::Current)
+                .unwrap()
+        };
+        let report = analyze(files.clone());
+        let mut prior = json!({});
+        let mut ids = vec![];
+        for i in 0..n {
+            let id = format!("c{i}");
+            if before & (1 << i) != 0 {
+                prior[&id] = json!({"fingerprint":report.row(&id).unwrap().fingerprint,
+                          "assessment":"supported","evidence":"previous",
+                          "date":if expired & (1<<i)!=0 {"2026-11-13"} else {"2026-11-14"}});
+            }
+            if selected & (1 << i) != 0 {
+                ids.push(id);
+            }
+        }
+        files.insert("cumulus.reviews.json".into(), prior.to_string());
+        let mut packet = analyze(files.clone()).prepare(&ids).unwrap();
+        for i in 0..n {
+            if selected & (1 << i) == 0 {
+                continue;
+            }
+            let id = format!("c{i}");
+            let item = &mut packet["decisions"][&id];
+            item["assessment"] = if supported & (1 << i) == 0 {
+                json!("contradicted")
+            } else {
+                json!("supported")
+            };
+            item["evidence"] = json!("build report");
+            if stale & (1 << i) != 0 {
+                item["fingerprint"] = json!("0".repeat(64));
+            }
+            prior[&id] = item.clone();
+            prior[&id]["date"] = json!(day.to_string());
+        }
+        let read = |packet: &Value| ReviewBatch::read(packet.to_string().as_bytes()).unwrap();
+        let project = Project::from_files(files.clone()).unwrap();
+        let result = project.record_batch(day, read(&packet));
+        prop_assert_eq!(result.is_ok(), expected);
+        let entries = packet["decisions"].as_object_mut().unwrap();
+        *entries = std::mem::take(entries).into_iter().rev().collect();
+        let reversed = project.record_batch(day, read(&packet));
+        prop_assert_eq!(reversed.is_ok(), expected);
+        if let Ok(next) = result {
+            prop_assert_eq!(serde_json::to_value(&next).unwrap(), prior);
+            prop_assert_eq!(
+                review_json(&next).unwrap(),
+                review_json(&reversed.unwrap()).unwrap()
+            );
+            files.insert(
+                "cumulus.reviews.json".into(),
+                serde_json::to_string(&next).unwrap(),
+            );
+            let persisted = analyze(files);
+            for (i, _) in graph.iter().enumerate() {
+                prop_assert_eq!(
+                    persisted.row(&format!("c{i}")).unwrap().status == Status::Ok,
+                    invalid & (1 << i) == 0
+                );
+            }
+        }
+    }
+
+    #[test]
     fn topological_order_matches_floyd_warshall_cycle_oracle(
         edges in prop::collection::vec(0u16..1024,1..=10)
     ) {
@@ -200,7 +313,7 @@ proptest! {
         }
         files.insert("cumulus.reviews.json".into(),serde_json::to_string(&records).unwrap());
         let project = Project::from_files(files).unwrap();
-        let report = project.evaluate(date,project.registry().unwrap(),Some(Base {name:None,files:prior,gate:true})).unwrap();
+        let report = project.evaluate(date,project.registry().unwrap(),Some(Base {name:None,files:prior,gate:true}),None).unwrap();
         // A work-list oracle travels forward from the changed node. Every
         // impacted claim without evidence, plus its successors, must wait.
         let closure = |mut set:u16| {

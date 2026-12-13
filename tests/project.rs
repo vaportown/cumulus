@@ -679,6 +679,7 @@ fn copy_the_readme_row_into_a_list() {
         .map(|rest| serde_json::from_str::<Value>(rest.split_once("```").unwrap().0).unwrap())
         .find(|target| target.get("context").is_some())
         .unwrap();
+    assert_eq!(target["path"], "README.md");
     let quote = target["quote"].as_str().unwrap();
     let row = "- **Shepherds pull requests across 10 Git forge families.**";
     let watch = |doc: &str, reviews: &str| quoted_row(quote, doc, target.clone(), reviews).unwrap();

@@ -25,6 +25,20 @@
       "mentions": ["check --since", "--require-reviews"],
       "review": "Run the Git chain test and review a parent before its dependents. Verify that a missing review remains visible."
     },
+    "cli.batch": {
+      "maxAgeDays": 365,
+      "statement": "A review batch rejects changed inputs and pending dependencies before printing the proposed review map.",
+      "review": "Prepare a batch, edit one passage, and submit the original decisions. Check for empty output on failure. Try a missing middle review and an unrelated edit to a saved review.",
+      "sources": [
+        {"path": "src/batch.rs"},
+        {"path": "src/lib.rs", "line": "batch.overlay(date, &mut reviews)?;"},
+        {"path": "src/main.rs", "line": "let batch = cumulus::ReviewBatch::read(io::stdin().lock())?;"},
+        {"path": "src/policy.rs"},
+        {"path": "src/registry.rs"}
+      ],
+      "mentions": ["cumulus prepare", "record-batch", "Keep each ID and its fingerprint", "A supported claim needs current support", "SHA-256 of the prior review map", "Keep `base`", "The command prints the complete new map"],
+      "terms": ["decisions.json", "batch review", "prior review map"]
+    },
     "cli.setup": {
       "statement": "The setup action verifies the pinned binary and reports the release source commit.",
       "sources": [

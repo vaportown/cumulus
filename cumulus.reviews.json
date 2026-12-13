@@ -1,4 +1,10 @@
 {
+  "cli.batch": {
+    "assessment": "supported",
+    "date": "2026-12-13",
+    "evidence": "The README example accepted a color edit. Changing the selected platforms or the stored reviews rejected the submission. The 652-document build rejected all 50 decisions on one passage edit and printed zero bytes. Tests also blocked approval through an expired middle review.",
+    "fingerprint": "9d92ceed2d6797933ff040205a8cd4ac85a3a890515c9f1008fa704340ec7e26"
+  },
   "cli.demo": {
     "assessment": "supported",
     "date": "2026-12-13",
@@ -8,8 +14,8 @@
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README integration test used a depth-two merge and detected the removed platform with two occurrences. The chain test kept both dependents pending after the parent was reviewed. The signed CLI required new evidence for the modified workflow.",
-    "fingerprint": "1f78026848e7f648646ec1aaadd6b446f2b1ea1b611c5a2e04c331a4a4dac5a6"
+    "evidence": "The Git chain test kept unreviewed descendants pending after parent approval. The shallow checkout reproduced both Linux passages. The strict review test, generated graph comparison, and five Kani checks passed.",
+    "fingerprint": "5dba428051e9ec7097a48cceec072a4684f345ccef190f2e579e2c512f098825"
   },
   "cli.impact": {
     "assessment": "supported",
@@ -20,8 +26,8 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-13",
-    "evidence": "The README row matched the Vapor forge bullet. Copying that target into a list kept the reviewed status after a neighboring edit and reopened review after adding a Linux qualifier. The caption and narration tests select independent strings. Kani covered paragraph and line selection through six lines.",
-    "fingerprint": "79d88d011f290fb93cc9997b1b9782666d3593aa31c97631293162eab4f9345d"
+    "evidence": "The caption and speech test returned separate pointers. The README bullet test ignored moves and adjacent edits but reopened a qualifier change. The grouped matcher returned the same JSON as 0.3.0 for all 3,118 occurrences in a 652-document build and passed the Unicode and overlap property.",
+    "fingerprint": "28b46659cc7e3f697753b1ac60f944e6a150c25ad7d3dffa362155d975b65672"
   },
   "cli.setup": {
     "assessment": "supported",

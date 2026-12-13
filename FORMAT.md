@@ -92,6 +92,24 @@ Assessments are `supported`, `contradicted`, and `inconclusive`. Resolve failed 
 
 A review is optional until a claim has a deadline, a stored review, or a command that requires one. Use `--require-reviews` to fail if someone removes the records. Require reviewed changes to registries in your repository too. Someone who can remove a claim and every reference to it can change what gets checked.
 
+### Review a batch
+
+With Cumulus 0.4 or later, `cumulus prepare [ID ...]` prints a JSON object. With no IDs it lists the claims due under `check --require-reviews`. Named IDs can include reviewed claims. An empty `decisions` object means there is nothing to fill in.
+
+| Field | Meaning |
+| --- | --- |
+| `version` | Integer `1` |
+| `base` | SHA-256 of the prior review map using the version 1 canonical JSON encoding. An absent file is an empty map. |
+| `decisions` | Claim IDs mapped to objects with `fingerprint`, `assessment`, and `evidence` |
+
+Keep each ID and its fingerprint together. Different claims can share a fingerprint. Each entry starts with a null assessment and an empty evidence string. Fill in a verdict and a reason for each claim you reviewed. Remove any remaining entries. The fields and verdicts are case sensitive. Evidence needs visible text. Tabs and line breaks are allowed. Other control characters fail validation.
+
+`cumulus record-batch` reads one completed object from standard input. It checks the prior map, assigns the current UTC date, and evaluates the proposed map in dependency order. It rejects empty batches, unknown fields or IDs, duplicate keys, malformed values, stale fingerprints for any verdict, and support for a failed claim or one with pending dependencies. A proposed parent verdict can change a descendant's status through an omitted intermediate claim. Dependencies without an explicit interval need evidence within 30 days.
+
+The command prints the complete new map only after all decisions pass. It preserves omitted records. Both input and formatted output have an 8 MiB limit. The command never writes a project file, locks the checkout, or replaces a review. Compare the original file again before installing the result. A concurrent edit after the scan needs another check. The hashes detect changes to selected inputs, and supply neither a signature nor proof of a claim.
+
+Use `record` for a single decision about the files at invocation. Use `prepare` and `record-batch` when you need to detect edits between inspection and recording.
+
 ## Interpret results
 
 | Command | Result |
