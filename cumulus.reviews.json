@@ -104,8 +104,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The README pins d980473d. Its action manifest and verified v0.12.0 attestation agree on 0d07c15f and the five digests. The runner reported that tag, version, and source commit. The documented Mac command installed the identical binary in an isolated home. That binary and the tagged Cargo build passed all four examples and detected the removed marker. Offline setup rejected invalid release data and downloads.",
-    "fingerprint": "28a6de694a78b1c73f41176dc6646b7991411c775fd307e3dde06897234fc6e8"
+    "evidence": "Verified the signed v0.13.0 release at c702c1a1 and all five asset digests. The setup action installed the same macOS binary in a fresh runner and reported the tag, version, and source commit. Its four README cases passed and removing the marker failed. The offline installer tests rejected invalid releases and downloads. The README workflow pins d980473d for 0.12.0.",
+    "fingerprint": "8da1fbefcd83c0ccc7c6cbb4ede571587f357b2cf2e8142557f5bc82980c037f"
   },
   "cli.spec": {
     "assessment": "supported",
