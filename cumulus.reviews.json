@@ -95,6 +95,12 @@
     "evidence": "Verified the immutable 0.11.1 release at c6749e2 against the manifest, all four signed binaries, and SHA256SUMS. The installer exported that commit, tag, and version. Its Apple silicon executable matched the signed file, passed 333 cases, and reported the README and install guide in the demo. Offline tests exercised three targets and refused altered downloads.",
     "fingerprint": "6c3e4be31516ac1b3b4465d115195c054d2d4915280d6bc156845982edade0f1"
   },
+  "cli.spec": {
+    "assessment": "supported",
+    "date": "2026-12-14",
+    "evidence": "Ran cargo test --locked --test spec_linker (12 passed, including exit codes 0, 1, and 2, UTF-8 decision and lock inputs, bounded lookaround compilation and 50 KB linear-time scan, digit-prefixed synonyms, and byte-for-byte index.json parity) and cargo test --locked --lib spec:: (9 passed).",
+    "fingerprint": "8f87079aa715c4a87b48d98b198284f7d8159b39df9988720ac55efa6e0f9350"
+  },
   "project.checks": {
     "assessment": "supported",
     "date": "2026-12-13",

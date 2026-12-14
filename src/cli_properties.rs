@@ -128,3 +128,33 @@ fn a_probe_takes_one_complete_edit() {
         assert_eq!(parse_cli(args).is_ok(), matches!(mask, 3 | 4), "{mask}");
     }
 }
+
+#[test]
+fn spec_subcommands_enforce_flag_contracts_and_accept_global_json() {
+    for (init, tighten) in [(false, false), (true, false), (false, true), (true, true)] {
+        let mut args = vec!["cumulus", "spec", "ledger"];
+        if init {
+            args.push("--init");
+        }
+        if tighten {
+            args.push("--tighten");
+        }
+        assert_eq!(parse_cli(args).is_ok(), init ^ tighten);
+    }
+    assert!(parse_cli(["cumulus", "spec", "find"]).is_err());
+    assert!(parse_cli(["cumulus", "spec", "find", "harness"]).is_ok());
+    assert!(parse_cli(["cumulus", "spec", "sync", "index.json"]).is_err());
+    assert!(parse_cli(["cumulus", "spec", "sync", "index.json", "--commit", "a"]).is_ok());
+
+    for args in [
+        &["cumulus", "--json", "spec", "check", "--all"][..],
+        &["cumulus", "spec", "--json", "check", "--diff-base", "HEAD"][..],
+        &["cumulus", "spec", "check", "--json"][..],
+        &["cumulus", "spec", "terms", "--json"][..],
+        &["cumulus", "spec", "uses", "account", "--lines", "--json"][..],
+        &["cumulus", "spec", "status", "--proposed", "--json"][..],
+    ] {
+        let cli = parse_cli(args.iter().copied()).unwrap();
+        assert!(cli.json, "{args:?}");
+    }
+}

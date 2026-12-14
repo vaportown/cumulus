@@ -409,6 +409,59 @@
           }
         }
       ]
+    },
+    "cli.spec": {
+      "statement": "The spec subcommands build deterministic specification indexes, verify lock digests, split identifiers to ratchet retired words against a ledger, validate versioned markers and evidence pointers, and check Git revision ratchets without reading cumulus.json or cumulus.reviews.json.",
+      "review": "Run cargo test --locked --test spec_linker. Exercise build, --check, --editorial, sync, ledger --init and --tighten, check --diff-base, status, terms, uses --lines, show, and find in both specification and product directories without cumulus.json. Verify exit 0 on passing checks, exit 1 on failed gates, and exit 2 on malformed files or lock mismatches.",
+      "maxAgeDays": 180,
+      "sources": [
+        {
+          "path": "src/spec/mod.rs"
+        },
+        {
+          "path": "src/spec/words.rs"
+        },
+        {
+          "path": "src/spec/pattern.rs"
+        },
+        {
+          "path": "src/spec/parse.rs"
+        },
+        {
+          "path": "src/spec/index.rs"
+        },
+        {
+          "path": "src/spec/scan.rs"
+        },
+        {
+          "path": "src/spec/check.rs"
+        },
+        {
+          "path": "src/spec_cli.rs"
+        },
+        {
+          "path": "src/main.rs",
+          "line": "Spec(spec_cli::SpecArgs),"
+        },
+        {
+          "path": "src/main.rs",
+          "line": "return args.run(cli.json, out, status);"
+        },
+        {
+          "path": "tests/spec_linker.rs"
+        }
+      ],
+      "targets": [
+        {
+          "path": "FORMAT.md",
+          "quote": "| `spec check [--diff-base REF] [--all]` |",
+          "context": "line"
+        }
+      ],
+      "terms": [
+        "cumulus spec",
+        ".spec/ledger.json"
+      ]
     }
   }
 }

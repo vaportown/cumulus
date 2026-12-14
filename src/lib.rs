@@ -16,6 +16,7 @@ mod reference;
 mod registry;
 mod search;
 mod source;
+pub mod spec;
 mod storage;
 
 use anyhow::{Context, Result, ensure};

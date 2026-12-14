@@ -307,6 +307,30 @@ Before citing a passage as reviewed, run `cumulus check --require-reviews` on th
 
 The distinction between text and its target follows the [W3C Web Annotation model](https://www.w3.org/TR/annotation-model/#text-quote-selector). For a provenance export, a saved source revision can be an entity and a review can be an activity that used it in [PROV-O](https://www.w3.org/TR/prov-o/). Cumulus stores local selectors and review records. Exchanging JSON-LD would require a mapping and stable resource identifiers.
 
+## Link terms and specification statements
+
+<!-- claim[cli.spec] -->
+Use `cumulus spec` to enforce glossary renames and link versioned `spec[...]` statements to markers and evidence files without reading `cumulus.json` or `cumulus.reviews.json`. In a specification directory containing `glossary.md` and `components.json`, `cumulus spec build` writes a deterministic `index.json`. Add `--editorial` for a wording change that keeps the current statement version, or `--check` to verify that `index.json` matches the entry files.
+
+<!-- watch[cli.spec] -->
+In a product repository, `cumulus spec sync INDEX_JSON --commit SHA` copies the built index into `.spec/index.json` and records the commit, UTC date, and SHA-256 digest in `.spec/lock.json`. Configure `.spec/repo.json` with implemented `components`, optional `scan` globs, `exceptions` (each requiring `name`, `path`, and `reason`), and `evidence` pointers (`kind`, `file`, and a `key` for `.json` files).
+
+<!-- watch[cli.spec] -->
+| Subcommand | Result |
+| --- | --- |
+| `spec build [--check] [--editorial]` | Build or verify `index.json` from `glossary.md`, `behaviour/*.md`, `decisions/NNNN-*.md`, and `components.json` |
+| `spec check [--diff-base REF] [--all]` | Verify entries or `.spec/` lock digests, retired-word counts, `spec[impl\|verify\|ref id(+N)]` markers, evidence pointers, and Git ratchets |
+| `spec ledger (--init \| --tighten)` | Initialize missing retired-word limits or lower counts from tracked files, and record verified statements in `.spec/ledger.json` |
+| `spec status [--proposed]` | Derive `missing`, `implemented`, or `verified` states mechanically, or list proposed entries |
+| `spec terms` | List glossary terms, statuses, retired `was:` words, and refused `never:` synonyms |
+| `spec uses [NAME] [--lines]` | List counted retired-word uses by file (largest first) or by line and identifier |
+| `spec show ID_OR_TERM` | Print one term or statement, resolving retired words and former IDs |
+| `spec find WORDS...` | Search terms and statements case-insensitively across all supplied words |
+| `spec sync INDEX_JSON --commit SHA` | Pin `index.json` into `.spec/` and write `.spec/lock.json` |
+
+<!-- watch[cli.spec] -->
+Exit status is `0` when all rules, gates, or queries succeed, `1` when a specification rule, `build --check`, or product gate fails, and `2` on invalid command usage, unreadable or malformed input files, or a `.spec/lock.json` digest mismatch in `ledger` and default `status`.
+
 ## Input limits
 
 <!-- claim[cli.paths] -->

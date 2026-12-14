@@ -2574,6 +2574,67 @@
       "after": "cumulus references --registry-only",
       "expect": ["cli.references"],
       "kind": "document"
+    },
+    "spec.drop-plural": {
+      "path": "src/spec/words.rs",
+      "before": "return rest == \"s\" || rest == \"es\";",
+      "after": "return rest == \"s\";",
+      "expect": [
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "spec.drop-dispatch": {
+      "path": "src/main.rs",
+      "before": "return args.run(cli.json, out, status);",
+      "after": "return Ok(());",
+      "expect": [
+        "cli.spec"
+      ],
+      "expectBroken": [
+        "cli.spec"
+      ]
+    },
+    "spec.source-control": {
+      "path": "src/main.rs",
+      "before": "/// Check glossary terms, retired names, versioned spec statements, and evidence pointers",
+      "after": "/// Check glossary terms, retired words, versioned spec statements, and evidence pointers",
+      "expect": [],
+      "expectBroken": []
+    },
+    "spec.format-qualifier": {
+      "path": "FORMAT.md",
+      "before": "without reading `cumulus.json` or `cumulus.reviews.json`.",
+      "after": "after reading `cumulus.json` and `cumulus.reviews.json`.",
+      "expect": [
+        "cli.spec"
+      ],
+      "kind": "document"
+    },
+    "spec.readme-command": {
+      "path": "README.md",
+      "before": "cumulus spec ledger --tighten",
+      "after": "cumulus spec ledger --init",
+      "expect": [
+        "cli.spec"
+      ],
+      "kind": "document"
+    },
+    "spec.format-exit": {
+      "path": "FORMAT.md",
+      "before": "Exit status is `0` when all rules, gates, or queries succeed, `1` when a specification rule, `build --check`, or product gate fails,",
+      "after": "Exit status is `0` when all rules, gates, or queries succeed, `2` when a specification rule, `build --check`, or product gate fails,",
+      "expect": [
+        "cli.spec"
+      ],
+      "kind": "document"
+    },
+    "spec.heading-control": {
+      "path": "README.md",
+      "before": "## Link a glossary and specification",
+      "after": "## Check a glossary and specification",
+      "expect": [],
+      "kind": "document"
     }
   }
 }
