@@ -4,6 +4,8 @@ pub mod check;
 pub mod index;
 pub mod parse;
 pub mod pattern;
+pub mod platforms;
+pub mod rollup;
 pub mod scan;
 pub mod words;
 
@@ -149,6 +151,25 @@ pub fn exit_code(problems: &[Problem]) -> u8 {
     } else {
         1
     }
+}
+
+// Parse each key before building a map. A second occurrence, even with
+// escaped characters, must never be able to overwrite an evidence rule.
+fn parse_json(text: &str, path: &str, fix: &str) -> SpecResult<Value> {
+    crate::json::registry(text).map_err(|error| {
+        let line = error
+            .downcast_ref::<serde_json::Error>()
+            .map_or(1, |e| e.line().max(1));
+        let detail = error.to_string();
+        let message = if detail.contains("recursion limit exceeded")
+            || detail.contains("JSON nesting exceeds")
+        {
+            "nests too deeply to read".to_owned()
+        } else {
+            format!("not valid JSON: {detail}")
+        };
+        Fatal::one(Problem::new(path, line, message, fix))
+    })
 }
 
 /// 1-based line of the first `"needle"` occurrence in JSON text, or 1.

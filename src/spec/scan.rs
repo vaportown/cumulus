@@ -5,10 +5,14 @@ use crate::spec::{
     pattern::{IgnorePattern, inside_match},
     words::{identifier_at, matches, split_token, token_bounds, words, words_in_range},
 };
+use crate::storage::Root;
 use aho_corasick::{AhoCorasick, AhoCorasickBuilder, Input, MatchKind};
 use indexmap::IndexMap;
 use regex::{Regex, RegexBuilder};
+use rustix::fd::OwnedFd;
+use rustix::io::Errno;
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Read;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -123,7 +127,15 @@ pub fn git_files(root: &Path, untracked: bool) -> Option<Vec<String>> {
         return None;
     }
     let mut cmd = sanitized_git(root);
-    cmd.args(["-c", "core.quotepath=off", "ls-files", "-z", "--cached"]);
+    cmd.args([
+        "-c",
+        "core.quotepath=off",
+        "-c",
+        "core.precomposeUnicode=false",
+        "ls-files",
+        "-z",
+        "--cached",
+    ]);
     if untracked {
         cmd.args(["--others", "--exclude-standard"]);
     }
@@ -134,7 +146,7 @@ pub fn git_files(root: &Path, untracked: bool) -> Option<Vec<String>> {
     let mut paths = BTreeSet::new();
     for entry in out.stdout.split(|&b| b == 0) {
         if !entry.is_empty() {
-            paths.insert(String::from_utf8_lossy(entry).into_owned());
+            paths.insert(std::str::from_utf8(entry).ok()?.to_owned());
         }
     }
     Some(paths.into_iter().collect())
@@ -159,12 +171,10 @@ pub fn walk_files(root: &Path) -> Vec<String> {
                 }
                 visit(base, &entry.path(), found);
             } else if let Ok(rel) = entry.path().strip_prefix(base) {
-                let normalized = rel
-                    .components()
-                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
-                    .collect::<Vec<_>>()
-                    .join("/");
-                found.push(normalized);
+                // A lossy conversion can name a different file.
+                if let Some(path) = rel.to_str() {
+                    found.push(path.to_owned());
+                }
             }
         }
     }
@@ -174,38 +184,91 @@ pub fn walk_files(root: &Path) -> Vec<String> {
     found
 }
 
-pub fn list_files(root: &Path, untracked: bool) -> Vec<String> {
-    let paths = git_files(root, untracked).unwrap_or_else(|| walk_files(root));
-    paths
+/// A source archive has no Git metadata, so its files define the snapshot.
+/// In a checkout, a failed listing must never admit untracked evidence.
+pub fn try_list_files(root: &Path, untracked: bool) -> super::SpecResult<Vec<String>> {
+    let paths = match git_files(root, untracked) {
+        Some(paths) => paths,
+        None if root
+            .ancestors()
+            .any(|dir| match std::fs::symlink_metadata(dir.join(".git")) {
+                Ok(_) => true,
+                Err(err) => err.kind() != std::io::ErrorKind::NotFound,
+            }) =>
+        {
+            return Err(super::Fatal::one(super::Problem::new(
+                ".git",
+                1,
+                "could not list tracked files",
+                "check that Git is on PATH and git ls-files returns UTF-8 paths in this checkout",
+            )));
+        }
+        None => walk_files(root),
+    };
+    Ok(paths
         .into_iter()
         .filter(|p| !p.split('/').any(|seg| SKIP_DIRS.contains(&seg)))
-        .collect()
+        .collect())
+}
+
+/// For callers that can handle an empty listing on failure. Checks and
+/// verification reports use `try_list_files` to propagate discovery errors.
+pub fn list_files(root: &Path, untracked: bool) -> Vec<String> {
+    try_list_files(root, untracked).unwrap_or_default()
 }
 
 pub fn read_text(root: &Path, path: &str) -> Result<String, &'static str> {
-    let full = root.join(path);
-    let Ok(sym_meta) = std::fs::symlink_metadata(&full) else {
+    let Ok(Root::Disk { dir, .. }) = Root::open(root) else {
         return Err("missing");
     };
-    if sym_meta.file_type().is_symlink() {
-        return Err("link");
-    }
-    if !sym_meta.is_file() {
-        return Err("missing");
-    }
-    if sym_meta.len() > MAX_BYTES {
-        return Err("large");
-    }
-    let Ok(data) = std::fs::read(&full) else {
-        return Err("missing");
-    };
-    if data.len() as u64 > MAX_BYTES {
-        return Err("large");
-    }
+    read_relative(&dir, path)
+}
+
+fn read_relative(dir: &OwnedFd, path: &str) -> Result<String, &'static str> {
+    let data = read_bounded(dir, path, MAX_BYTES)?;
     if data[..data.len().min(SNIFF_BYTES)].contains(&0) {
         return Err("binary");
     }
     Ok(String::from_utf8_lossy(&data).into_owned())
+}
+
+// Keep the original bytes for pin comparisons. Opening each directory without
+// following links also prevents a moved parent from redirecting a proof.
+pub(super) fn read_bytes(root: &Path, path: &str, limit: u64) -> Result<Vec<u8>, &'static str> {
+    let Ok(Root::Disk { dir, .. }) = Root::open(root) else {
+        return Err("missing");
+    };
+    read_bounded(&dir, path, limit)
+}
+
+fn read_bounded(dir: &OwnedFd, path: &str, limit: u64) -> Result<Vec<u8>, &'static str> {
+    let file = match Root::open_relative(dir, path) {
+        Ok(Some(file)) => file,
+        Err(err)
+            if matches!(
+                err.downcast_ref::<Errno>(),
+                Some(&Errno::LOOP | &Errno::NOTDIR)
+            ) =>
+        {
+            return Err("link");
+        }
+        _ => return Err("missing"),
+    };
+    let meta = file.metadata().map_err(|_| "missing")?;
+    if !meta.is_file() {
+        return Err("missing");
+    }
+    if meta.len() > limit {
+        return Err("large");
+    }
+    let mut data = Vec::new();
+    file.take(limit + 1)
+        .read_to_end(&mut data)
+        .map_err(|_| "missing")?;
+    if data.len() as u64 > limit {
+        return Err("large");
+    }
+    Ok(data)
 }
 
 #[derive(Clone, Debug)]
@@ -343,9 +406,21 @@ impl Scanner {
     }
 
     pub fn scan(&self, root: &Path, paths: &[String]) -> ScanResult {
+        self.try_scan(root, paths).unwrap_or_default()
+    }
+
+    pub fn try_scan(&self, root: &Path, paths: &[String]) -> super::SpecResult<ScanResult> {
         let mut result = ScanResult::default();
+        let Ok(Root::Disk { dir, .. }) = Root::open(root) else {
+            return Err(super::Fatal::one(super::Problem::new(
+                ".",
+                1,
+                "cannot open the product directory",
+                "check the directory and read permissions",
+            )));
+        };
         for path in paths {
-            match read_text(root, path) {
+            match read_relative(&dir, path) {
                 Ok(text) => {
                     result.files += 1;
                     self.scan_text(path, &text, &mut result);
@@ -362,7 +437,7 @@ impl Scanner {
             }
         }
         self.scan_paths(paths, &mut result);
-        result
+        Ok(result)
     }
 
     fn is_excepted(&self, name: &str, path: &str, result: &mut ScanResult) -> bool {

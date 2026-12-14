@@ -425,6 +425,30 @@ cumulus spec check --diff-base origin/main
 <!-- watch[cli.spec] -->
 See the [subcommand summary](FORMAT.md#link-terms-and-specification-statements) for `.spec/repo.json`, `.spec/ledger.json`, query commands, and exit codes.
 
+### Find the test that needs another look
+
+<!-- claim[cli.rollup] -->
+A site can cite a test for version 1 of a rule after the specification moves to version 2. With Cumulus 0.13 or later, compare both repositories against the same revision. From a [vapor-spec](https://github.com/vaportown/vapor-spec) checkout with the website and Mac app beside it, run
+
+<!-- watch[cli.rollup] -->
+```sh
+cumulus spec rollup --critical --require-verified ../vaportown ../vapor-mac
+```
+
+<!-- watch[cli.rollup] -->
+Look for `missing` beside the component. Open the rule with `cumulus spec show ID` and compare its version with the test marker. Run the test and check the behavior before you change the marker. A component outside the supplied repositories shows as `unpinned` and cannot fail this gate.
+
+<!-- watch[cli.spec] -->
+From a product checkout, use `cumulus spec check --verify-pin ../vapor-spec` with Cumulus 0.13 or later. A local checksum can agree with a copy of the wrong index. This command compares the file with the Git commit named in the lock.
+
+<!-- claim[cli.inventory] -->
+To check a platform claim, run this in vapor-spec with Cumulus 0.13 or later. Follow the evidence link before calling a build a release. Cumulus reads the local inventory offline.
+
+<!-- watch[cli.inventory] -->
+```sh
+cumulus spec platforms --feature mobile --json
+```
+
 ## Replay a documentation bug
 
 When Vapor added GitLab URLs, one revision of its manual listed GitLab in the command reference and said “GitHub only” under limits. Replay that change from a Cumulus checkout with a full Vapor clone beside it.

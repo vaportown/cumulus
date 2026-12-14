@@ -309,7 +309,20 @@
       "path": "src/storage.rs",
       "before": "if !exact_name(base, &fd, part, &mut entries)",
       "after": "if false && !exact_name(base, &fd, part, &mut entries)",
-      "expect": ["cli.paths"]
+      "expect": ["cli.paths", "cli.rollup"]
+    },
+    "paths.body-control": {
+      "path": "src/storage.rs",
+      "before": "Ok(Some(normalize(body)))",
+      "after": "Ok(Some(body))",
+      "expect": []
+    },
+    "paths.reader": {
+      "path": "src/storage.rs",
+      "before": "let Some(file) = Self::open_relative(dir, name)? else {",
+      "after": "let Some(file) = source_file(dir, name)? else {",
+      "expect": ["cli.paths"],
+      "expectBroken": ["cli.paths"]
     },
     "paths.fold-case": {
       "path": "src/storage.rs",
@@ -2700,6 +2713,314 @@
       "before": "## Link a glossary and specification",
       "after": "## Check a glossary and specification",
       "expect": [],
+      "kind": "document"
+    },
+    "pin.trust-copy": {
+      "path": "src/spec/check.rs",
+      "before": "if expected != raw {",
+      "after": "if false {",
+      "expect": [
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "pin.wrong-commit": {
+      "path": "src/spec/check.rs",
+      "before": "if !valid_commit(commit) {\n        return None;",
+      "after": "if commit.is_empty() {\n        return None;",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.tracked": {
+      "path": "src/spec/scan.rs",
+      "before": "cmd.args([\"--others\", \"--exclude-standard\"]);",
+      "after": "cmd.args([\"--others\"]);",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.path-boundary": {
+      "path": "src/storage.rs",
+      "before": "| OFlags::NOFOLLOW",
+      "after": "| OFlags::empty()",
+      "expect": [
+        "cli.paths",
+        "cli.rollup"
+      ],
+      "expectBroken": []
+    },
+    "rollup.dispatch": {
+      "path": "src/spec_cli.rs",
+      "before": "*status = u8::from(!report.ok);",
+      "after": "*status = 0;",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.partial": {
+      "path": "src/policy/coverage.rs",
+      "before": "(true, true, true) => Self::Verified,",
+      "after": "(true, true, _) => Self::Verified,",
+      "expect": [
+        "cli.rollup"
+      ],
+      "expectBroken": []
+    },
+    "rollup.scope": {
+      "path": "src/policy/coverage.rs",
+      "before": "self.declared_gap |= matches!(component, Coverage::Missing | Coverage::Implemented);",
+      "after": "self.declared_gap |= component == Coverage::Missing;",
+      "expect": [
+        "cli.rollup"
+      ],
+      "expectBroken": []
+    },
+    "rollup.view": {
+      "path": "src/spec/rollup.rs",
+      "before": "!require_verified || totals.declared_unverified == 0",
+      "after": "totals.verified > 0",
+      "expect": [
+        "cli.rollup"
+      ],
+      "expectBroken": []
+    },
+    "inventory.dispatch": {
+      "path": "src/spec_cli.rs",
+      "before": "cumulus::spec::platforms::report(&root, feature, platform)?",
+      "after": "cumulus::spec::platforms::report(&root, None, None)?",
+      "expect": [
+        "cli.inventory",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "inventory.tier": {
+      "path": "src/spec/platforms.rs",
+      "before": "Self::Beta => \"Beta delivered\"",
+      "after": "Self::Beta => \"Released\"",
+      "expect": [
+        "cli.inventory"
+      ],
+      "expectBroken": []
+    },
+    "inventory.validate": {
+      "path": "src/spec/platforms.rs",
+      "before": "Self::validate(data).map_err(invalid)?",
+      "after": "Self::select(data, None, None)?",
+      "expect": [
+        "cli.inventory"
+      ],
+      "expectBroken": []
+    },
+    "inventory.control": {
+      "path": "src/spec_cli.rs",
+      "before": "/// Show one term or statement, resolving retired names and former IDs",
+      "after": "/// Find a single statement or term",
+      "expect": [
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "pin.trusted": {
+      "path": "FORMAT.md",
+      "before": "a trusted local specification clone. Pass the root",
+      "after": "any directory. Pass the root",
+      "expect": [
+        "cli.spec"
+      ],
+      "kind": "document"
+    },
+    "pin.compare": {
+      "path": "README.md",
+      "before": "cumulus spec check --verify-pin ../vapor-spec",
+      "after": "cumulus spec check ../vapor-spec",
+      "expect": [
+        "cli.spec"
+      ],
+      "kind": "document"
+    },
+    "rollup.gate": {
+      "path": "README.md",
+      "before": "--require-verified ../vaportown ../vapor-mac",
+      "after": "../vaportown ../vapor-mac",
+      "expect": [
+        "cli.rollup"
+      ],
+      "kind": "document"
+    },
+    "rollup.gap": {
+      "path": "FORMAT.md",
+      "before": "A report with no declared components can pass.",
+      "after": "Any missing component fails the gate.",
+      "expect": [
+        "cli.rollup"
+      ],
+      "kind": "document"
+    },
+    "rollup.proof": {
+      "path": "VERIFICATION.md",
+      "before": "preserves a declared gap regardless of order or repetition",
+      "after": "forgets the gap when a marker repeats",
+      "expect": [
+        "cli.rollup"
+      ],
+      "kind": "document"
+    },
+    "rollup.workflow": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Run the test before relying on its outcome.",
+      "after": "Accept the marker as proof.",
+      "expect": [
+        "cli.rollup"
+      ],
+      "kind": "document"
+    },
+    "inventory.cli": {
+      "path": "README.md",
+      "before": "cumulus spec platforms --feature mobile --json",
+      "after": "cumulus spec platforms --feature web",
+      "expect": [
+        "cli.inventory"
+      ],
+      "kind": "document"
+    },
+    "inventory.receipt": {
+      "path": "FORMAT.md",
+      "before": "A vendor link or a source file alone cannot establish",
+      "after": "A vendor link alone establishes",
+      "expect": [
+        "cli.inventory"
+      ],
+      "kind": "document"
+    },
+    "inventory.follow": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Open the listed receipt.",
+      "after": "Trust the label.",
+      "expect": [
+        "cli.inventory"
+      ],
+      "kind": "document"
+    },
+    "inventory.heading": {
+      "path": "FORMAT.md",
+      "before": "### Inspect platform evidence",
+      "after": "### Read the platform table",
+      "expect": [],
+      "kind": "document"
+    },
+    "rollup.heading": {
+      "path": "README.md",
+      "before": "### Find the test that needs another look",
+      "after": "### Review tests for changed rules",
+      "expect": [],
+      "kind": "document"
+    },
+    "rollup.file-key": {
+      "path": "src/spec/check.rs",
+      "before": "if has_key(val, key) {",
+      "after": "if true {",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.file-list": {
+      "path": "src/spec/check.rs",
+      "before": "files.binary_search(&p.file).is_err()",
+      "after": "false",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.pin-date": {
+      "path": "src/spec/check.rs",
+      "before": "!super::parse::valid_date(&lock.date)",
+      "after": "false",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.raw-index": {
+      "path": "src/spec/check.rs",
+      "before": "render_sorted_json(&value).as_bytes() == raw",
+      "after": "true",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.duplicate-keys": {
+      "path": "src/json.rs",
+      "before": "ensure!(!map.contains_key(&k), \"duplicate JSON key {k:?}\");",
+      "after": "// allow duplicates",
+      "expect": [
+        "cli.inventory",
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": [
+        "cli.inventory",
+        "cli.rollup",
+        "cli.spec"
+      ]
+    },
+    "inventory.vendor-url": {
+      "path": "src/spec/platforms.rs",
+      "before": "format!(\"<{escaped}>\")",
+      "after": "escaped.into_owned()",
+      "expect": [
+        "cli.inventory"
+      ],
+      "expectBroken": []
+    },
+    "inventory.source-url": {
+      "path": "src/spec/platforms.rs",
+      "before": "write!(url, \"%{byte:02X}\")?;",
+      "after": "url.push(char::from(byte));",
+      "expect": [
+        "cli.inventory"
+      ],
+      "expectBroken": []
+    },
+    "rollup.key-control": {
+      "path": "FORMAT.md",
+      "before": "rollup requires the evidence file to be tracked",
+      "after": "rollup admits any local evidence file",
+      "expect": [
+        "cli.rollup"
+      ],
+      "kind": "document"
+    },
+    "inventory.fragment": {
+      "path": "FORMAT.md",
+      "before": "a literal `#` in a file name stays part of the path",
+      "after": "a literal `#` starts a fragment",
+      "expect": [
+        "cli.inventory"
+      ],
+      "kind": "document"
+    },
+    "rollup.example": {
+      "path": "VERIFICATION.md",
+      "before": "passes after staging that file",
+      "after": "passes after renaming the proof",
+      "expect": [
+        "cli.rollup"
+      ],
       "kind": "document"
     }
   }

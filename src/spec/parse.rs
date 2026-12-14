@@ -1005,39 +1005,9 @@ pub fn parse_components(
     path: &str,
     text: &str,
 ) -> (IndexMap<String, ComponentDef>, Vec<String>, Vec<Problem>) {
-    let data: Value = match serde_json::from_str(text) {
-        Ok(v) => v,
-        Err(err) => {
-            let msg = err.to_string();
-            if msg.contains("recursion limit exceeded") {
-                return (
-                    IndexMap::new(),
-                    Vec::new(),
-                    vec![
-                        Problem::new(
-                            path,
-                            1,
-                            "nests too deeply to read",
-                            "fix the JSON structure",
-                        )
-                        .malformed(),
-                    ],
-                );
-            }
-            return (
-                IndexMap::new(),
-                Vec::new(),
-                vec![
-                    Problem::new(
-                        path,
-                        err.line().max(1),
-                        format!("not valid JSON: {err}"),
-                        "fix the JSON syntax",
-                    )
-                    .malformed(),
-                ],
-            );
-        }
+    let data = match super::parse_json(text, path, "fix the JSON syntax") {
+        Ok(data) => data,
+        Err(error) => return (IndexMap::new(), Vec::new(), error.problems),
     };
     let Some(obj) = data.as_object() else {
         return (

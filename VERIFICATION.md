@@ -101,7 +101,13 @@ kani src/policy.rs --output-format terse
 - `references_drop_only_a_named_resources_fragment` checks all byte strings up to length 12 in both modes. The key remains a prefix. Empty and fragment-only inputs retain their spelling. In resource mode a named reference ends at the first literal `#` or the end of the input.
 - `selectors_up_to_twelve_bytes` verifies ID and pointer grammar equivalence and bounds for every byte sequence of length 0 through 12. The length bound applies to this proof only.
 
+<!-- watch[cli.rollup] -->
+The [coverage proofs](src/policy/coverage.rs) vary both 64-bit versions, the marker kind, and pointer validity. A verification needs matching versions and valid pointers. Merging repositories cannot create verification from weaker evidence. Folding component states preserves a declared gap regardless of order or repetition. [Generated matrices](src/spec/rollup.rs) compare that fold with separate set queries.
+
 These checks cover the named functions. They do not prove Git, the JSON decoder, SHA-256, the filesystem, or the accuracy of a claim.
+
+<!-- watch[cli.rollup] -->
+The [cross-repository tests](tests/spec_rollup.rs) put the proof file outside the marker globs. The verification fails with an untracked file and passes after staging that file. Substituting a link or a duplicate JSON key removes verification. The archive control works without Git metadata.
 
 ## Generate inputs
 
@@ -114,6 +120,12 @@ The [source case properties](src/properties.rs) compare the runner with separate
 [CLI tests](tests/test_cli.py) run Git comparisons in disposable repositories and check exit codes, record expiry, source binding, and terminal escaping. The [differential suite](parity/README.md) compares reports and review fingerprints with a frozen copy of the original Python release. Its stress cases cover Unicode case folding and finite binary64 values. The suite documents the stricter input handling.
 
 Version 1 hashes the claim definition, source and dependency hashes, and ordered passage contexts. The byte contract uses sorted JSON keys, ASCII escapes, and spaces after commas and colons. See [the encoder](src/json.rs). The hash commits to selected inputs. A reviewer can supply false evidence or change the registry. Inspect those changes during code review.
+
+<!-- watch[cli.spec] -->
+Set `VAPOR_SPEC_DIR` to test a local specification in a temporary copy. The [linker test](tests/spec_linker.rs) rebuilds the index and compares every byte. The [pin test](tests/spec_rollup.rs) advances the specification, changes the clone's working copy, points a matching index and digest at the wrong commit, and installs a Git replace ref in a disposable repository. Only the commit named in the lock can supply the index.
+
+<!-- watch[cli.inventory] -->
+The [inventory tests](tests/spec_platforms.rs) vary the order of evidence and the placement of hosted builds. A Linux job cannot qualify another architecture. URL tests cover punctuation in vendor links, escaped labels, and a file name with a hash sign. Filtering the table cannot hide an invalid receipt in a different row.
 
 ## Compare performance locally
 

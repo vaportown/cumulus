@@ -745,9 +745,20 @@ fn copy_dir_read_only(src: &Path, dst: &Path) {
 #[test]
 fn vapor_spec_compatibility_on_temp_copy() {
     let tmp = tempfile::tempdir().unwrap();
-    let sibling_vapor_spec = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .map(|p| p.join("vapor-spec"));
+    let sibling_vapor_spec = std::env::var_os("VAPOR_SPEC_DIR")
+        .map(PathBuf::from)
+        .inspect(|path| {
+            assert!(
+                is_spec_repository(path),
+                "VAPOR_SPEC_DIR must point to a specification checkout: {}",
+                path.display()
+            );
+        })
+        .or_else(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .map(|p| p.join("vapor-spec"))
+        });
 
     if let Some(ref real_spec) = sibling_vapor_spec
         && is_spec_repository(real_spec)
@@ -1124,5 +1135,21 @@ proptest! {
             .filter(|((t, _), _)| t != "__sentinel__")
             .collect();
         prop_assert_eq!(fast_syn, ref_syn, "text={:?}", text);
+    }
+}
+
+#[test]
+fn a_hash_cannot_make_an_ambiguous_index_canonical() {
+    use cumulus::spec::{check::require_lock, sha256_hex};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    for raw in [br#"{"id":1,"\u0069d":2}"#.as_slice(), b"\xff", b"{"] {
+        write_file(root, ".spec/index.json", raw);
+        write_file(
+            root,
+            ".spec/lock.json",
+            json!({"commit":COMMIT_A, "date":"2026-12-07", "sha256":sha256_hex(raw)}).to_string(),
+        );
+        assert!(require_lock(root).is_err());
     }
 }

@@ -25,6 +25,12 @@ When a claim covers one field across a whole list, try `each`. Check both a new 
 <!-- watch[cli.passages] -->
 Test retrieval with `./cumulus chunks --require-reviews --jsonl`. Remove one review in a copy and request a different ID. Expect exit 1 and empty output. Use `./cumulus chunks ID` to inspect pending text.
 
+<!-- watch[cli.rollup] -->
+For a change to spec coverage, set `VAPOR_SPEC_DIR` to a local vapor-spec checkout. Run `cargo test --locked --test spec_linker --test spec_rollup` and compare two product pins with `./cumulus spec rollup --spec-root "$VAPOR_SPEC_DIR" --critical --json REPO_A REPO_B`. Change the target version and check the component that loses verification.
+
+<!-- watch[cli.inventory] -->
+Run `cargo test --locked --test spec_platforms` for platform changes. Check a filtered report against the full inventory. Break one receipt outside the selection and expect the filtered command to fail.
+
 Run before a pull request with a current build of the native binary.
 
 <!-- watch[project.checks] -->

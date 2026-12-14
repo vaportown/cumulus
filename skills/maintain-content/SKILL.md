@@ -33,6 +33,17 @@ For several notices, run `cumulus references --graph --json` once. Keep each mat
 
 When a guide is missing or a target has moved, run `cumulus references URL --registry-only --json` with Cumulus 0.9 or later. Use `--graph` in place of the URL for several notices. Keep `occurrences: null` distinct from an empty array. Repair the target or build the guide, repeat the full lookup, and verify each passage before recording a decision. Leave the last complete search index in place until the full check and export succeed.
 
+## Follow a rule across repositories
+
+<!-- watch[cli.spec] -->
+For a product with a `.spec/` pin, use Cumulus 0.13 or later and run `cumulus spec check --verify-pin DIR` with a trusted local specification clone. If the index differs, reconcile it with the intended commit before using it as evidence. Keep the repository's required checks.
+
+<!-- watch[cli.rollup] -->
+Run `cumulus spec rollup --spec-root DIR --critical --json REPO_A REPO_B`. Check the target revision and the components in scope. For a missing verification, compare `cumulus spec show ID` in the specification and in the product, then inspect the cited test. A marker records a relationship. Run the test before relying on its outcome.
+
+<!-- watch[cli.inventory] -->
+For a platform claim, run `cumulus spec platforms --feature ID --json` in the specification checkout. Open the listed receipt. Check the feature, build, platform, and distribution channel. A hosted run alone cannot prove that a device received a release.
+
 ## Choose what to watch
 
 <!-- watch[cli.paths] -->
