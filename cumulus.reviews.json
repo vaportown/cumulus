@@ -20,8 +20,8 @@
   "cli.coverage": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Both 0.14.0 installs found the four-word instruction after a split and returned zero after repair. The signed release also caught missing spoken and display fields, even on one line. Comparing a generated site flagged seven missing routing passages and none after restoration. A shallow merge checkout reported an excluded file with exit 0. The split then produced exit 1 with --fail-on-loss. The Rust coverage properties, Unicode cases, and 26 policy proofs passed for this implementation.",
-    "fingerprint": "e6b08d17d266eccf208209fee9ea344209e2db8aa876ba777a050016a6cd4665"
+    "evidence": "The README split left four words outside their claim even with a fresh supporting review. Removing the blank line restored coverage. The 33 coverage tests included duplicate text, one-word restrictions, Unicode separators, two snapshots, and compact JSON with separate speech and caption selectors. The generated tests ran with 2,048 cases. Comparing 129 revisions across 15 repositories with 0.14.0 preserved every previous report field and all 56 passage findings. A closed pipe returned 2 with and without an exclusion finding in JSON and text output.",
+    "fingerprint": "298ef87e74661e268670a4232657cd3b314d62e017d1872d78e93245de0e012e"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -47,11 +47,17 @@
     "evidence": "Replayed the Git dependency chain, parent-first decisions, expiry, and missing reviews. All 21 bounded Kani proofs passed, including the equivalence between strict admission and a passing claim with a record for fixed upstream decisions. Compared the guide, skill, and CLI. A strict check and export agreed across generated combinations of record changes, sources, and guide edits.",
     "fingerprint": "1524f902b9daf8c3972732f6ad4a99cfd15ae1baea3b89b86593970a9a368393"
   },
+  "cli.exclusions": {
+    "assessment": "supported",
+    "date": "2026-12-14",
+    "evidence": "Moved 15 website inputs carrying 62 references. All 15 moves outside the document patterns and all 15 retained paths were flagged. Deletions, covered moves, and repaired registrations gave zero exclusions. Both forms of the README trial passed. A different index could not hide the move. The Git tests covered duplicate blobs, unprintable names, and both object ID lengths. Kani verified that order preserves a unique pair and that ambiguity persists. An unrelated intent-to-add entry neither created nor hid an empty-file pair. Text and JSON returned 2 on a closed pipe and 1 for a complete finding.",
+    "fingerprint": "44c857a9aa30ec2e6600e2539de73b328f4c2cde3be0f44df11c5cb17531cd20"
+  },
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Replayed the Vapor forge change. The selector found both passages and ignored the copyright and enum order edits. Tests covered the resolved commit, a missing file, a broken selector, an unrelated overdue review, and propagation to a dependent. Changing the revision argument reopened impact, selectors, and coverage. Changing only the tracking list limit left the coverage selector unchanged.",
-    "fingerprint": "91016b08103600e391dc59a3b151c5c99dbfcaef83a348012e0ec09662fcdf45"
+    "evidence": "Replayed the Vapor forge change. The changed source selected both instructions. A copyright edit and an enum reorder each changed the whole file and left the watched text intact. The selected_changes test retained a broken selector while filtering an unrelated due review. The Git comparisons with 0.14.0 agreed across 15 repositories.",
+    "fingerprint": "5b15199abb1c6b935da382460d9da450df238bca3b7a4d72e72e02aebbd63b4e"
   },
   "cli.inventory": {
     "assessment": "supported",
@@ -104,8 +110,8 @@
   "cli.selectors": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The repeated path fixture preserved source indices and omitted the selected values. The revision and selector tests compared changed fields, broken selections, and dependents with the ordinary report. The Git option change in the coverage cases also reached this dependent.",
-    "fingerprint": "2598732a83f8b0b187ccb411f65935a84ec0383cc7fe8eb642449dc06fd5e111"
+    "evidence": "The three selector report tests distinguished two selectors on the same path, kept their indices, and omitted selected values. The history and filtered change tests covered invalid input, the selected release change, an unrelated deadline, and propagation through a dependent. Changing the Git index override or read cap also reached this dependent.",
+    "fingerprint": "9b7e7519534c639c5aa26aeef0fa3d3d26708d9b6eaf55a874500fa412d91295"
   },
   "cli.setup": {
     "assessment": "supported",

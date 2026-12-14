@@ -215,6 +215,28 @@ Use `--json` to inspect the old and new locations without printing the passage. 
 <!-- watch[cli.coverage] -->
 For generated pages, keep a copy of the last build’s registry and its registered documents. From the new build, run `cumulus coverage --against ../previous --json`. Give each snapshot explicit paths to compare the two directories without Git.
 
+### Check a whole file move
+
+<!-- claim[cli.exclusions] -->
+Moving a file can put every paragraph outside the registry. To try it with Cumulus 0.15 or later, start with a fresh copy of the committed example. In `cumulus.json`, change `documents` to `["*.md"]`. Stage the move so Git can see both names.
+
+<!-- watch[cli.exclusions] -->
+```sh
+git mv install.md install.txt
+cumulus coverage --since HEAD --fail-on-exclusion
+```
+
+<!-- watch[cli.exclusions] -->
+The command exits 1. The first line names the file you can add to `documents`.
+
+<!-- watch[cli.exclusions] -->
+```text
+identical file outside the registry  install.txt  from install.md
+```
+
+<!-- watch[cli.exclusions] -->
+Add `"install.txt"` beside `"*.md"` and repeat the comparison. It exits 0. The two paths have the same content in Git. If you also edit the file before staging it, inspect `unregistered` in the JSON report. The match needs identical contents and a unique pair.
+
 ## Decide what should block a change
 
 | Question | Command |
@@ -223,6 +245,7 @@ For generated pages, keep a copy of the last build’s registry and its register
 | What uses the CLI checkout? | `cumulus references --in cli --summary` (0.9+) |
 | Which claims can I trace before building the guides? | `cumulus references URL --registry-only` (0.9+) |
 | Would this sentence change reopen a review? | `cumulus probe PATH --before TEXT --after TEXT` (0.10+) |
+| Did a file move out of scope? | `cumulus coverage --since origin/main --fail-on-exclusion` (0.15+) |
 | Which edits reach the wrong claims? | `cumulus test` |
 | Are any checks broken or reviews due? | `cumulus check` |
 | Which sources changed, and what else needs review? | `cumulus affected --since origin/main --summary` |
@@ -307,7 +330,10 @@ Once the base branch contains `cumulus.json`, add this step after setup. The com
 ```
 
 <!-- watch[cli.coverage] -->
-Read both locations for each match. If a file leaves the registry, check whether it moved or a pattern stopped matching it. Add `--fail-on-loss` to flag matching text that lost its last claim. The check can pass when a file drops out of the registry.
+Read both locations for each match. If a file leaves the registry, check whether it moved or a pattern stopped matching it. Add `--fail-on-loss` to flag matching text that lost its last claim. A file that drops out of the registry can leave no matching passage.
+
+<!-- watch[cli.exclusions] -->
+With Cumulus 0.15 or later, combine `--fail-on-loss --fail-on-exclusion` to catch both paragraph splits and [files that leave the registry](#check-a-whole-file-move). Deleted files and moves to other registered paths stay in the report for inspection.
 
 After recording evidence for every claim, add `--require-reviews` to `cumulus check`. This also flags changed prose, an expired assessment, or a missing review file. Test the gate by changing a qualifier beside a quote while leaving the quote intact.
 

@@ -12,6 +12,9 @@ use std::{
     process::{Child, Command, Stdio},
 };
 
+mod exclusions;
+pub(crate) use exclusions::exclusions;
+
 fn git(root: &Path) -> Command {
     let mut cmd = Command::new("git");
     cmd.current_dir(root)
@@ -53,14 +56,18 @@ impl Drop for Reader {
 }
 
 fn output(cmd: &mut Command, limit: u64) -> Result<String> {
+    String::from_utf8(output_bytes(cmd, limit)?).context("Git output is not UTF-8")
+}
+
+fn output_bytes(cmd: &mut Command, limit: u64) -> Result<Vec<u8>> {
     let mut git = Reader(cmd.spawn().context("start Git")?);
-    let mut body = String::new();
+    let mut body = Vec::new();
     git.0
         .stdout
         .take()
         .unwrap()
         .take(limit + 1)
-        .read_to_string(&mut body)?;
+        .read_to_end(&mut body)?;
     ensure!(
         body.len() as u64 <= limit,
         "Git output exceeds {limit} bytes"

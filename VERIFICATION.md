@@ -82,6 +82,9 @@ The directory test compares two builds without Git or review files. It rejects a
 <!-- watch[cli.coverage] -->
 Kani checks `lost_passages_preserve_multiplicity` and `split_fragments_never_include_the_retained_side` for all machine-sized counts. A paired loss needs both a decrease in covered copies and an increase in uncovered copies. A short split range excludes the retained block and cannot overflow. These proofs concern the counting and range decisions. The tests exercise Git, parsing, and matching. Neither establishes that an editorial decision was correct.
 
+<!-- watch[cli.exclusions] -->
+Run `cargo test --locked --lib history::exclusions` to compare the Git classifier with an independent count of every deletion and addition. The tests vary record order, object ID length, and both registries. The [move proofs](src/policy/move_pair.rs) check that one deletion and one addition give the same pair in either order. A third path makes the pairing ambiguous, and further observations preserve that result. Git supplies the object IDs. The proofs cover the decision given those IDs.
+
 ## Check the review rule
 
 Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI uses.

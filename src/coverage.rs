@@ -35,6 +35,15 @@ pub struct CoverageGap {
     pub ambiguous: bool,
 }
 
+#[derive(Debug, PartialEq, Eq, Serialize)]
+/// A document still tracked by Git but outside the new registry.
+/// Equal paths mean the former name is still tracked. Different paths
+/// name a unique staged deletion and addition with identical blob IDs.
+pub struct CoverageExclusion {
+    pub previous: String,
+    pub current: String,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 /// Report locations, former claim IDs and the resolved revision without copying prose.
@@ -50,6 +59,9 @@ pub struct CoverageReport {
     pub current_documents: usize,
     /// Former registered paths outside the current set, including deletions and renames.
     pub unregistered: Vec<String>,
+    /// Git comparisons only. Snapshot comparisons have no shared index.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exclusions: Option<Vec<CoverageExclusion>>,
     pub gaps: Vec<CoverageGap>,
 }
 
@@ -108,7 +120,7 @@ impl Project {
         let (base, registry, root, names) = history::coverage_base(self.root.path()?, reference)?;
         let old = Corpus::read(root, &registry, names).context("read passages at base")?;
         drop(registry);
-        compare(old, self.snapshot()?, Some(base))
+        compare(old, self.snapshot()?, Some((self.root.path()?, base)))
     }
 
     /// Compare two projects, including editor buffers supplied through
@@ -135,7 +147,11 @@ impl Project {
     }
 }
 
-fn compare(old: Corpus, new: Corpus, base: Option<String>) -> Result<CoverageReport> {
+fn compare(
+    old: Corpus,
+    new: Corpus,
+    git: Option<(&std::path::Path, String)>,
+) -> Result<CoverageReport> {
     let mut memory = Budget::new(256 << 20);
     let before = old.layout(&mut memory)?;
     let after = new.layout(&mut memory)?;
@@ -148,12 +164,22 @@ fn compare(old: Corpus, new: Corpus, base: Option<String>) -> Result<CoverageRep
         .collect();
     index.documents(&old, &before, &fields, true, &mut memory)?;
     index.documents(&new, &after, &fields, false, &mut memory)?;
-    let unregistered = old
+    let unregistered: Vec<_> = old
         .documents
         .keys()
         .filter(|p| !new.documents.contains_key(*p))
         .cloned()
         .collect();
+    let gaps = index.finish()?;
+    let (base, exclusions) = match git {
+        Some((root, sha)) => {
+            let found = history::exclusions(root, &sha, &unregistered, |path| {
+                new.documents.contains_key(path)
+            })?;
+            (Some(sha), Some(found))
+        }
+        None => (None, None),
+    };
     Ok(CoverageReport {
         version: 1,
         base,
@@ -161,7 +187,8 @@ fn compare(old: Corpus, new: Corpus, base: Option<String>) -> Result<CoverageRep
         base_documents: old.documents.len(),
         current_documents: new.documents.len(),
         unregistered,
-        gaps: index.finish()?,
+        exclusions,
+        gaps,
     })
 }
 

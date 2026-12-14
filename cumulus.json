@@ -33,7 +33,7 @@
         {"path": "src/coverage.rs"},
         {"path": "tests/coverage.rs"},
         {"path": "src/main.rs", "range": {"start": "Coverage {", "end": "fail_on_loss: bool,"}},
-        {"path": "src/main.rs", "range": {"start": "if let Coverage {", "end": "report.window_words"}},
+        {"path": "src/main.rs", "range": {"start": "if let Coverage {", "end": "*status = u8::from(finding);"}},
         {"path": "src/history.rs", "range": {"start": "fn revision(root: &Path, reference: &str) -> Result<String> {", "end": "Ok(hash.to_owned())"}},
         {"path": "src/history.rs", "range": {"start": "fn read_commit(", "end": "ensure!(batch.0.wait()?.success(), \"git cat-file failed\");"}},
         {"path": "src/history.rs", "range": {"start": "pub(crate) fn coverage_base(", "end": "Ok((commit, registry, Root::Memory(files), names))"}},
@@ -43,13 +43,36 @@
         {"path": "src/storage.rs", "range": {"start": "pub(crate) fn expand_documents(", "end": "Ok(names)"}},
         {"path": "src/json.rs", "range": {"start": "pub(crate) fn visit_strings(", "end": "&mut visit,"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn lost_passages(", "end": "(gap.len() < window).then_some(gap)"}},
-        {"path": ".github/workflows/ci.yml", "line": "./cumulus coverage --since \"$BASE\""}
+        {"path": ".github/workflows/ci.yml", "line": "./cumulus coverage --since \"$BASE\" --fail-on-loss --fail-on-exclusion"}
       ],
       "targets": [
         {"path": "FORMAT.md", "quote": "| `coverage --since REF` |", "context": "line"}
       ],
       "terms": ["coverage --since", "coverage --against", "--fail-on-loss", "coverage_against"],
-      "review": "Run the README edit and keep a supported review on the narrower paragraph. Compare the old and new lines. Transfer both video selectors and remove one. Check repeated text, a short qualifier, the invalid base exit, and the two Kani rules. Check the default and strict exit codes. Compare two generated snapshots with and without a missing selector. Try both spellings of a Unicode separator in a short caption. Inspect intentional narrowing as well as missing claims."
+      "review": "Run the README edit and keep a supported review on the narrower paragraph. Compare the old and new lines. Transfer both video selectors and remove one. Check repeated text, a short qualifier, the invalid base exit, and the Kani rules for matches and splits. Check the default and strict exit codes. Compare two generated snapshots with and without a missing selector. Try both spellings of a Unicode separator in a short caption. Inspect intentional narrowing as well as missing claims."
+    },
+    "cli.exclusions": {
+      "maxAgeDays": 180,
+      "statement": "In a Git comparison, Cumulus can flag a file that leaves the registry but remains tracked at the same path or has a unique staged match with identical content.",
+      "scope": "Git index names and regular file blob IDs. Edited moves, ambiguous pairs, and independent snapshots require a separate comparison.",
+      "sources": [
+        {"path": "src/history/exclusions.rs"},
+        {"path": "src/policy/move_pair.rs"},
+        {"path": "src/history.rs", "line": ".env_remove(\"GIT_INDEX_FILE\")"},
+        {"path": "src/history.rs", "range": {"start": "fn output_bytes(cmd: &mut Command, limit: u64) -> Result<Vec<u8>> {", "end": "const MAX_TRACKED_BYTES: u64 = 32 << 20;"}},
+        {"path": "src/coverage.rs", "range": {"start": "let unregistered: Vec<_> = old", "end": "(Some(sha), Some(found))"}},
+        {"path": "src/main.rs", "range": {"start": "#[arg(long, conflicts_with = \"against\")]", "end": "fail_on_exclusion: bool,"}},
+        {"path": "src/main.rs", "line": "let exclusions = report.exclusions.as_deref().unwrap_or_default();"},
+        {"path": "src/main.rs", "range": {"start": "report.window_words", "end": "*status = u8::from(finding);"}},
+        {"path": "src/main.rs", "range": {"start": "let mut known = exclusions.iter().peekable();", "end": "let plural = |n| if n == 1 { \"\" } else { \"s\" };"}},
+        {"path": "tests/coverage.rs", "range": {"start": "fn git_exclusions_distinguish_a_move_from_deletion_and_scope_changes() {", "end": "fn identical_git_blobs_need_an_unambiguous_pair_across_the_entire_diff() {"}},
+        {"path": ".github/workflows/ci.yml", "line": "./cumulus coverage --since \"$BASE\" --fail-on-loss --fail-on-exclusion"}
+      ],
+      "targets": [
+        {"path": "README.md", "quote": "| Did a file move out of scope? |", "context": "line"}
+      ],
+      "terms": ["--fail-on-exclusion", "exclusions", "exact move"],
+      "review": "Stage a rename in scope, another outside it, and a deletion. Withdraw a name while the file stays tracked. Compare the JSON and exit codes with each flag. Repeat with unrelated bytes, repeated blobs, and a distinct index. Run the proof of unique matching and the generated Git record comparisons."
     },
     "cli.impact": {
       "maxAgeDays": 365,

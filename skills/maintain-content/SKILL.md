@@ -29,6 +29,9 @@ With Cumulus 0.14 or later, run `cumulus coverage --since origin/main --json` be
 <!-- watch[cli.coverage] -->
 Probe the surviving instruction. For a lost qualifier, restore the paragraph or mark the second passage. For a renamed cue, check the caption and spoken field independently. If the old scope was too broad, keep the narrower check and test any separate fact under its own ID. Save a risky edit and a nearby control. Follow paraphrases with `find` and the diff.
 
+<!-- watch[cli.exclusions] -->
+With Cumulus 0.15 or later, inspect `exclusions` from `coverage --since`. For matching paths, check the document patterns. For a move, look at the new name and confirm the file belongs in scope. Stage the rename before comparing. A file that moved and changed together can appear only in `unregistered`. Inspect the diff for that case. Add `--fail-on-exclusion` to a Git check when tracked documents must stay in scope.
+
 ## Start from an outside change
 
 For an upstream release, run `cumulus references --in NAME --registry-only` with Cumulus 0.9 or later. Use the alias in `sources[].repository`. A path can name a dependency without a URL. A repository match identifies candidates.

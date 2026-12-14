@@ -36,7 +36,7 @@ use time::OffsetDateTime;
 
 pub use batch::{ReviewBatch, review_json};
 pub use chunk::Chunk;
-pub use coverage::{CoverageGap, CoverageLocation, CoverageReport};
+pub use coverage::{CoverageExclusion, CoverageGap, CoverageLocation, CoverageReport};
 pub use document::{Anchor, Occurrence};
 pub use exercise::{CaseKind, CaseResult, Probe};
 pub use history::read_revision;
