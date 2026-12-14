@@ -100,6 +100,51 @@ fn a_mixed_path_can_reopen_two_distinct_reviews_without_touching_the_file() {
 }
 
 #[test]
+fn probing_a_command_never_runs_the_example_edit_or_review_note() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let file = root.join("import.md");
+    let original = "# Import\n\n<!-- watch[import] -->\n```sh\necho input > from-example\n```\n";
+    fs::write(&file, original).unwrap();
+    fs::write(
+        root.join("cumulus.json"),
+        json!({
+            "version": 1,
+            "documents": ["import.md"],
+            "claims": {
+                "import": {
+                    "statement": "Save the sample",
+                    "review": "echo review > from-review",
+                    "maxAgeDays": 7
+                }
+            }
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let output = invoke(
+        root,
+        &[
+            "probe",
+            "import.md",
+            "--before",
+            "echo input > from-example",
+            "--after",
+            "echo sensitive > from-edit",
+            "--json",
+        ],
+        0,
+    );
+    let report: Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(report["document"], json!(["import"]));
+    assert_eq!(report["affected"], json!(["import"]));
+    assert_eq!(fs::read_to_string(file).unwrap(), original);
+    for name in ["from-example", "from-edit", "from-review"] {
+        assert!(!root.join(name).try_exists().unwrap(), "unexpected {name}");
+    }
+}
+
+#[test]
 fn select_the_intended_repository_even_when_a_local_path_matches() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
