@@ -382,6 +382,12 @@ In a product repository, `cumulus spec sync INDEX_JSON --commit SHA` copies the 
 <!-- watch[cli.spec] -->
 Exit status is `0` when all rules, gates, or queries succeed, `1` when a specification rule, `build --check`, or product gate fails, and `2` on invalid command usage, unreadable or malformed input files, or a `.spec/lock.json` digest mismatch in `ledger` and default `status`.
 
+<!-- watch[cli.spec] -->
+With Cumulus 0.15 or later, `cumulus spec check --summary` keeps each error, location, and fix. It prints a count in place of the advisory list. In a product it includes the pin and file count. Use `--all` to expand the list or `--summary` to count it. Passing both flags exits 2.
+
+<!-- watch[cli.spec] -->
+With `--summary --json`, `reportCounts` replaces `report`. It maps each advisory kind to its count before grouping. An empty report gives `{}`. The `errors` array, product `summary` when present, and exit status match the full result. A failed rule can have zero advisory items.
+
 ### Check a pin against Git
 
 <!-- watch[cli.spec] -->

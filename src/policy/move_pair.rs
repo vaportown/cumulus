@@ -42,8 +42,12 @@ mod proofs {
                 assert!(left != right);
                 assert!((old, new) == if left { (a, b) } else { (b, a) });
             }
-            Pair::Ambiguous => assert!(left == right),
-            _ => assert!(false),
+            Pair::Ambiguous => {
+                assert!(left == right);
+            }
+            _ => {
+                assert!(false);
+            }
         }
     }
 

@@ -49,6 +49,9 @@ pub(crate) enum SpecCommand {
         /// List every report item instead of folding long groups
         #[arg(long)]
         all: bool,
+        /// Keep every error and fix. Count advisory items instead of listing them.
+        #[arg(long, conflicts_with = "all")]
+        summary: bool,
     },
     /// List glossary terms with statuses, retired names, and refused synonyms
     Terms,
@@ -134,21 +137,41 @@ pub(crate) struct LedgerArgs {
     pub(crate) tighten: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Detail {
+    Grouped,
+    All,
+    Summary,
+}
+
+impl SpecCommand {
+    fn detail(&self) -> Detail {
+        match self {
+            Self::Check { summary: true, .. } => Detail::Summary,
+            Self::Check { all: true, .. } => Detail::All,
+            _ => Detail::Grouped,
+        }
+    }
+}
+
 impl SpecArgs {
     pub(crate) fn run(&self, machine: bool, out: &mut impl Write, status: &mut u8) -> Result<()> {
         let cwd = std::env::current_dir()?;
-        if let Err(fatal) = self.dispatch(&cwd, machine, out, status) {
+        let mut decision = 0;
+        if let Err(fatal) = self.dispatch(&cwd, machine, out, &mut decision) {
             emit(
                 fatal.problems,
                 &[],
                 None,
                 machine,
                 "error",
-                false,
+                self.command.detail(),
                 out,
-                status,
+                &mut decision,
             )?;
         }
+        out.flush()?;
+        *status = decision;
         Ok(())
     }
 
@@ -166,12 +189,12 @@ impl SpecArgs {
             SpecCommand::Check {
                 diff_base,
                 verify_pin,
-                all,
+                ..
             } => cmd_check(
                 cwd,
                 diff_base.as_deref(),
                 verify_pin.as_deref(),
-                *all,
+                self.command.detail(),
                 machine,
                 out,
                 status,
@@ -293,13 +316,17 @@ fn current_index(root: &Path, kind: RepoKind) -> SpecResult<IndexData> {
 
 const GROUP_ABOVE: usize = 3;
 
-fn grouped(report: &[Value]) -> Vec<Value> {
-    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+fn report_counts(report: &[Value]) -> BTreeMap<&str, usize> {
+    let mut counts = BTreeMap::new();
     for item in report {
-        if let Some(k) = item.get("kind").and_then(Value::as_str) {
-            *counts.entry(k).or_default() += 1;
-        }
+        let kind = item.get("kind").and_then(Value::as_str).unwrap_or("other");
+        *counts.entry(kind).or_default() += 1;
     }
+    counts
+}
+
+fn grouped(report: &[Value]) -> Vec<Value> {
+    let counts = report_counts(report);
     let mut out = Vec::new();
     let mut done_no_impl = false;
     let mut done_synonym = false;
@@ -377,7 +404,7 @@ fn emit(
     summary: Option<&ProductSummary>,
     as_json: bool,
     mode: &str,
-    every: bool,
+    detail: Detail,
     out: &mut impl Write,
     status: &mut u8,
 ) -> Result<()> {
@@ -391,7 +418,11 @@ fn emit(
         obj.insert("exit".into(), json!(code));
         obj.insert("mode".into(), json!(mode));
         obj.insert("ok".into(), json!(code == 0));
-        obj.insert("report".into(), Value::Array(report.to_vec()));
+        if detail == Detail::Summary {
+            obj.insert("reportCounts".into(), json!(report_counts(report)));
+        } else {
+            obj.insert("report".into(), Value::Array(report.to_vec()));
+        }
         if let Some(sum) = summary {
             obj.insert("summary".into(), serde_json::to_value(sum)?);
         }
@@ -405,10 +436,17 @@ fn emit(
             writeln!(out, "{}", safe(line))?;
         }
     }
-    if !report.is_empty() {
+    if detail == Detail::Summary && !report.is_empty() {
+        let plural = if report.len() == 1 { "" } else { "s" };
+        writeln!(
+            out,
+            "{} advisory item{plural}. Omit --summary for details.",
+            report.len()
+        )?;
+    } else if !report.is_empty() {
         writeln!(out, "report:")?;
         let folded;
-        let items: &[Value] = if every {
+        let items: &[Value] = if detail == Detail::All {
             report
         } else {
             folded = grouped(report);
@@ -437,24 +475,26 @@ fn emit(
         )?;
         let file_suffix = if sum.files == 1 { "" } else { "s" };
         writeln!(out, "  scanned {} file{file_suffix}", sum.files)?;
-        for (name, n) in &sum.names {
-            let ledger_desc = match n.ledger {
-                None => "no ledger entry".to_owned(),
-                Some(l) => format!("ledger {l}"),
-            };
-            let excepted_desc = if n.excepted > 0 {
-                format!(", {} excepted", n.excepted)
-            } else {
-                String::new()
-            };
-            writeln!(
-                out,
-                "  {}",
-                safe(&format!(
-                    "{name}: {}, {ledger_desc}{excepted_desc}",
-                    n.count
-                ))
-            )?;
+        if detail != Detail::Summary {
+            for (name, n) in &sum.names {
+                let ledger_desc = match n.ledger {
+                    None => "no ledger entry".to_owned(),
+                    Some(l) => format!("ledger {l}"),
+                };
+                let excepted_desc = if n.excepted > 0 {
+                    format!(", {} excepted", n.excepted)
+                } else {
+                    String::new()
+                };
+                writeln!(
+                    out,
+                    "  {}",
+                    safe(&format!(
+                        "{name}: {}, {ledger_desc}{excepted_desc}",
+                        n.count
+                    ))
+                )?;
+            }
         }
     }
     if !problems.is_empty() {
@@ -478,8 +518,17 @@ fn cmd_build(
     let (index, problems, _) = spec_problems(&root, editorial, None)?;
     if !problems.is_empty() {
         write_io(
-            emit(problems, &[], None, machine, "spec", false, out, status)
-                .map_err(std::io::Error::other),
+            emit(
+                problems,
+                &[],
+                None,
+                machine,
+                "spec",
+                Detail::Grouped,
+                out,
+                status,
+            )
+            .map_err(std::io::Error::other),
         )?;
         return Ok(());
     }
@@ -500,7 +549,7 @@ fn cmd_build(
                     None,
                     machine,
                     "spec",
-                    false,
+                    Detail::Grouped,
                     out,
                     status,
                 )
@@ -557,7 +606,7 @@ fn cmd_check(
     cwd: &Path,
     diff_base: Option<&str>,
     verify_pin: Option<&Path>,
-    all: bool,
+    detail: Detail,
     machine: bool,
     out: &mut impl Write,
     status: &mut u8,
@@ -600,8 +649,10 @@ fn cmd_check(
                 }
             }
             write_io(
-                emit(problems, &report, None, machine, "spec", all, out, status)
-                    .map_err(std::io::Error::other),
+                emit(
+                    problems, &report, None, machine, "spec", detail, out, status,
+                )
+                .map_err(std::io::Error::other),
             )?;
         }
         RepoKind::Product => {
@@ -615,7 +666,7 @@ fn cmd_check(
                     Some(&summary),
                     machine,
                     "product",
-                    all,
+                    detail,
                     out,
                     status,
                 )
@@ -1238,4 +1289,64 @@ fn cmd_sync(
         ))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    fn render(problems: &[Problem], rows: &[Value], detail: Detail) -> (u8, Value) {
+        let mut bytes = Vec::new();
+        let mut status = 0;
+        emit(
+            problems.to_vec(),
+            rows,
+            None,
+            true,
+            "spec",
+            detail,
+            &mut bytes,
+            &mut status,
+        )
+        .unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap())
+    }
+
+    proptest! {
+        #[test]
+        fn counts_never_hide_or_reclassify_a_failure(
+            failures in prop::collection::vec((any::<bool>(), any::<char>(), 1..50usize), 0..10),
+            items in prop::collection::vec(0..6u8, 0..40),
+        ) {
+            let problems: Vec<_> = failures.iter().map(|&(malformed, c, line)| {
+                let mut problem = Problem::new("manual.md", line, format!("changed {c}"), "read the rule");
+                problem.malformed = malformed;
+                problem
+            }).collect();
+            let rows: Vec<_> = items.iter().map(|&n| {
+                if n == 0 {
+                    json!({"message": "unclassified note"})
+                } else {
+                    json!({"kind": format!("group-{n}"), "message": "note"})
+                }
+            }).collect();
+            let (full_code, full) = render(&problems, &rows, Detail::All);
+            let (code, short) = render(&problems, &rows, Detail::Summary);
+            let want = failures.iter().map(|(malformed, _, _)| if *malformed { 2 } else { 1 }).max().unwrap_or(0);
+            prop_assert_eq!(code, want);
+            prop_assert_eq!(code, full_code);
+            prop_assert_eq!(short["exit"].as_u64(), Some(u64::from(want)));
+            prop_assert_eq!(short["ok"].as_bool(), Some(want == 0));
+            prop_assert_eq!(short["errors"].as_array().unwrap().len(), failures.len());
+            prop_assert_eq!(&short["errors"], &full["errors"]);
+            prop_assert!(short.get("report").is_none());
+            let counts = short["reportCounts"].as_object().unwrap();
+            for n in 0..6 {
+                let key = if n == 0 { "other".to_owned() } else { format!("group-{n}") };
+                let actual = counts.get(&key).and_then(Value::as_u64).unwrap_or_default();
+                prop_assert_eq!(actual, items.iter().filter(|&&v| v == n).count() as u64);
+            }
+        }
+    }
 }
