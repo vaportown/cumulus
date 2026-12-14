@@ -19,6 +19,9 @@ When changing a selector, keep an example of the edit it should catch and a near
 <!-- watch[cli.coverage] -->
 Run `./cumulus coverage --since origin/main` when the base has a registry. Inspect both locations, especially split paragraphs, short commands, and moved captions. Probe a material edit in the surviving text. Keep an intentional narrowing narrow and protect a separate fact with its own claim. Run `cargo test --locked --test coverage` after a comparison change.
 
+<!-- watch[cli.unclaimed] -->
+Run `./cumulus coverage --since origin/main --candidates --json`. Read both revisions for a changed heading, command, or caption that loses its only search term. Check the published form. Save the edit that would contradict the claim and the one that should leave it alone.
+
 <!-- watch[cli.exclusions] -->
 Before renewing a review, run `./cumulus coverage --since origin/main --fail-on-exclusion` on the staged paths. Check the diff for moves that also changed the text. Test the destination with `probe` once the registry includes it.
 

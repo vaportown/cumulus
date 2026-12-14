@@ -32,6 +32,14 @@ Probe the surviving instruction. For a lost qualifier, restore the paragraph or 
 <!-- watch[cli.exclusions] -->
 With Cumulus 0.15 or later, inspect `exclusions` from `coverage --since`. For matching paths, check the document patterns. For a move, look at the new name and confirm the file belongs in scope. Stage the rename before comparing. A file that moved and changed together can appear only in `unregistered`. Inspect the diff for that case. Add `--fail-on-exclusion` to a Git check when tracked documents must stay in scope.
 
+<!-- watch[cli.unclaimed] -->
+With Cumulus 0.16 or later, run `cumulus coverage --since origin/main --candidates --json`. Check `removed` entries against the old file. A rewrite can replace the only matching term. Read `added` lines for new promises, especially headings. Inspect `registered` and `unregistered` paths separately. For two builds, use `--against DIR` in place of `--since`.
+
+With Cumulus 0.4 through 0.15, run `cumulus candidates --uncovered` on each revision and compare the matching lines with the diff.
+
+<!-- watch[cli.unclaimed] -->
+Reverse the heading’s promise in a probe. If the prose needs its own marker, add one and try the edit again. Keep a harmless heading as a control. Verify the corrected wording with the product, including the published page or video cue. A search term alone cannot establish a fact.
+
 ## Start from an outside change
 
 For an upstream release, run `cumulus references --in NAME --registry-only` with Cumulus 0.9 or later. Use the alias in `sources[].repository`. A path can name a dependency without a URL. A repository match identifies candidates.
@@ -86,6 +94,9 @@ Use `cumulus probe` to change the text of each command, including inline example
 
 <!-- watch[cli.probe] -->
 With Cumulus 0.11 or later, try `cumulus probe PATH --pointer /cues/0/speak --value '"Download the Linux build. Only x86-64 is supported."' --json` when a script repeats the same line. Preserve the target quote and change a qualifier. Check the caption separately. For a release in another repository, bind its checkout and try the upstream field, a failed assertion, and a neighboring field. Keep direct tests of the behavior you describe. Save each field edit with `pointer` and `value` in place of `before` and `after` once CI runs a compatible release.
+
+<!-- watch[cli.probe] -->
+Follow one example from its source to the result a reader sees. If a test changes a helper, a limit, or a return value to prove the example can fail, try that same edit in `cumulus probe`. A range ending at a function signature misses its body. For a data disclosure, test the sender, the filter, and what leaves the service. Try each optional field alone and together. Save a case for every missed decision and one nearby control.
 
 <!-- watch[cli.evidence] -->
 A probe tells you which claims an edit would affect. To check what a command does, read the parser for the release you’re documenting. A command can ignore a trailing `--help` and perform the action. For an import, use a disposable home, sample data, and a test endpoint. Confirm where the request went before reporting the result.

@@ -807,6 +807,94 @@ fn the_readme_edit_finds_the_old_instruction_even_after_a_new_review() {
     .unwrap();
     assert_eq!(report(root)["gaps"], json!([]));
 
+    let (_, heading) = edit.split_once("### Find a claim in a heading").unwrap();
+    let original = block(start, "md", 1);
+    let linux = original.replace("# Install", "# Install on Linux");
+    let file = root.join("install.md");
+    fs::write(&file, &linux).unwrap();
+    let cmp = ["coverage", "--since", "HEAD", "--candidates"];
+    assert_eq!(
+        block(heading, "sh", 0).trim(),
+        format!("cumulus {}", cmp.join(" "))
+    );
+    let result = run(root, &cmp);
+    assert!(result.status.success());
+    assert!(
+        result
+            .stdout
+            .starts_with(block(heading, "text", 0).as_bytes())
+    );
+    let watch = format!("<!-- watch[cli.platforms] -->\n{linux}");
+    fs::write(&file, &watch).unwrap();
+    let result = run(root, &cmp);
+    assert!(result.status.success());
+    assert!(
+        !String::from_utf8(result.stdout)
+            .unwrap()
+            .contains("candidate")
+    );
+    let (before, after) = block(heading, "sh", 1)
+        .trim()
+        .strip_prefix("cumulus probe install.md --before '")
+        .unwrap()
+        .strip_suffix('\'')
+        .unwrap()
+        .split_once("' --after '")
+        .unwrap();
+    assert_eq!(
+        (before, after),
+        ("# Install on Linux", "# Install on Windows")
+    );
+    let revised = run(
+        root,
+        &["probe", "install.md", "--before", before, "--after", after],
+    );
+    assert!(revised.status.success());
+    assert_eq!(
+        String::from_utf8(revised.stdout).unwrap().trim(),
+        "document  cli.platforms"
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), watch);
+
+    // Keep the old term in Git only. The unmarked rewrite gives no gap.
+    fs::write(&file, &linux).unwrap();
+    git(root, &["add", "install.md"]);
+    git(root, &["commit", "-qm", "Add a platform to the heading"]);
+    fs::write(
+        &file,
+        linux.replace("# Install on Linux", "# Install on Windows"),
+    )
+    .unwrap();
+    let result = run(
+        root,
+        &[
+            "coverage",
+            "--since",
+            "HEAD",
+            "--candidates",
+            "--fail-on-loss",
+            "--json",
+        ],
+    );
+    assert!(result.status.success());
+    let data: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(data["gaps"], json!([]));
+    assert_eq!(
+        data["candidates"],
+        json!([{"path":"install.md","change":"removed","previousLines":[1],"currentLines":[],"matches":["cli.platforms"],"count":1}])
+    );
+
+    fs::write(&file, original).unwrap();
+    git(root, &["add", "install.md"]);
+    git(
+        root,
+        &[
+            "commit",
+            "-qm",
+            "Restore the generic heading for the move example",
+        ],
+    );
+
     let (_, tutorial) = edit.split_once("### Check a whole file move").unwrap();
     let mut plan = plan;
     plan["documents"] = json!(["*.md"]);

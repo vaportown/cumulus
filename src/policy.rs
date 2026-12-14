@@ -207,6 +207,17 @@ pub(crate) fn lost_passages(
         .min(new_free.saturating_sub(old_free))
 }
 
+/// Free copies that cannot be accounted for by moving a selector off
+/// unchanged text. Swap the snapshots to count removed free copies.
+pub(crate) fn extra_candidates(
+    old_owned: usize,
+    old_free: usize,
+    new_owned: usize,
+    new_free: usize,
+) -> usize {
+    new_free.saturating_sub(old_free) - lost_passages(old_owned, old_free, new_owned, new_free)
+}
+
 /// The short side of a split is evidence only when exactly one part
 /// keeps a selector and the other fits below the ordinary phrase window.
 pub(crate) fn split_fragment(
@@ -454,6 +465,41 @@ mod proofs {
             } else {
                 assert!(range.start == 0 && range.end == a);
             }
+        }
+    }
+
+    #[kani::proof]
+    fn candidate_surplus_separates_rewrites_from_marker_changes() {
+        let [a, b, c, d]: [usize; 4] = kani::any();
+        let added = extra_candidates(a, b, c, d);
+        let removed = extra_candidates(c, d, a, b);
+        // Independently partition the surplus by the number of withdrawn
+        // selectors. Avoid constructing unrepresentable totals.
+        let lost = lost_passages(a, b, c, d);
+        if d > b {
+            let growth = d - b;
+            if a <= c {
+                assert_eq!(added, growth);
+            } else {
+                let withdrawn = a - c;
+                assert_eq!(
+                    added,
+                    if growth > withdrawn {
+                        growth - withdrawn
+                    } else {
+                        0
+                    }
+                );
+            }
+            assert_eq!(added + lost, growth);
+        } else {
+            assert_eq!(added, 0);
+            assert_eq!(lost, 0);
+        }
+        assert!(added == 0 || removed == 0);
+        assert!(added <= d && removed <= b);
+        if a == c && b == d {
+            assert!(added == 0 && removed == 0);
         }
     }
 

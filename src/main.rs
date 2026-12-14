@@ -121,6 +121,9 @@ enum Command {
         /// Exit 1 if a former document stays tracked outside the registry, including an exact move
         #[arg(long, conflicts_with = "against")]
         fail_on_exclusion: bool,
+        /// Show changed term matches outside all selected passages, including deleted text
+        #[arg(long)]
+        candidates: bool,
     },
     /// List every claim with its occurrences
     Scan {
@@ -325,8 +328,10 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
         against,
         fail_on_loss,
         fail_on_exclusion,
+        candidates,
     } = &cli.command
     {
+        let project = project.coverage_candidates(*candidates);
         let report = match (since, against) {
             (Some(reference), None) => project.coverage_since(reference)?,
             (None, Some(dir)) => project.coverage_against(&Project::open(dir)?)?,
@@ -361,6 +366,26 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                         ""
                     }
                 )?;
+            }
+            if let Some(candidates) = report.candidates.as_deref() {
+                for candidate in candidates {
+                    let pointer = candidate
+                        .pointer
+                        .as_ref()
+                        .map(|p| format!(" [{}]", safe(p)))
+                        .unwrap_or_default();
+                    writeln!(
+                        out,
+                        "candidate  {}{}  {}  {} {}  previous {:?}  current {:?}",
+                        safe(&candidate.path),
+                        pointer,
+                        candidate.matches.join(", "),
+                        candidate.change.label(),
+                        candidate.count,
+                        candidate.previous_lines,
+                        candidate.current_lines
+                    )?;
+                }
             }
             let mut known = exclusions.iter().peekable();
             for path in &report.unregistered {

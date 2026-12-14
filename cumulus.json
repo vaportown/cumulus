@@ -51,6 +51,33 @@
       "terms": ["coverage --since", "coverage --against", "--fail-on-loss", "coverage_against"],
       "review": "Run the README edit and keep a supported review on the narrower paragraph. Compare the old and new lines. Transfer both video selectors and remove one. Check repeated text, a short qualifier, the invalid base exit, and the Kani rules for matches and splits. Check the default and strict exit codes. Compare two generated snapshots with and without a missing selector. Try both spellings of a Unicode separator in a short caption. Inspect intentional narrowing as well as missing claims."
     },
+    "cli.unclaimed": {
+      "maxAgeDays": 180,
+      "statement": "The optional coverage search reports changes to unselected term matches, including a heading whose only search term disappeared. It groups repeated copies and identifies paths that entered or left the registry. Candidates alone leave the exit status unchanged.",
+      "sources": [
+        {"path": "src/coverage/candidates.rs"},
+        {"path": "tests/candidates.rs"},
+        {"path": "src/coverage.rs", "range": {"start": "pub candidates: Option<Vec<CoverageCandidate>>,", "end": "Ok(layouts)"}},
+        {"path": "src/coverage.rs", "range": {"start": "pub fn coverage_candidates(mut self, include: bool) -> Self {", "end": "fn snapshot(&self, discover: bool) -> Result<Corpus> {"}},
+        {"path": "src/coverage.rs", "range": {"start": "let terms = old", "end": ".map(|table| table.finish(&old, &new));"}},
+        {"path": "src/coverage.rs", "range": {"start": "fn short(&mut self, text: &str, start: usize, budget: &mut Budget) -> Result<()> {", "end": "candidates.observe(entry, line, text)?;"}},
+        {"path": "src/coverage.rs", "range": {"start": "fn fields(", "end": "line += usize::from(part.ends_with(crate::LINE_ENDS));"}},
+        {"path": "src/coverage.rs", "range": {"start": "if let Some(edges) = layout.edges.get(&i) {", "end": "self.short(line, start, budget)?;"}},
+        {"path": "src/main.rs", "range": {"start": "/// Show changed term matches outside all selected passages, including deleted text", "end": "candidates: bool,"}},
+        {"path": "src/main.rs", "line": "let project = project.coverage_candidates(*candidates);"},
+        {"path": "src/main.rs", "range": {"start": "if let Some(candidates) = report.candidates.as_deref() {", "end": "let mut known = exclusions.iter().peekable();"}},
+        {"path": "src/main.rs", "range": {"start": "report.window_words", "end": "*status = u8::from(finding);"}},
+        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn lost_passages(", "end": "new_free.saturating_sub(old_free) - lost_passages(old_owned, old_free, new_owned, new_free)"}},
+        {"path": "src/policy.rs", "range": {"start": "fn candidate_surplus_separates_rewrites_from_marker_changes() {", "end": "fn lost_passages_preserve_multiplicity() {"}},
+        {"path": "tests/coverage.rs", "range": {"start": "let (_, heading) = edit.split_once(\"### Find a claim in a heading\").unwrap();", "end": "let (_, tutorial) = edit.split_once(\"### Check a whole file move\").unwrap();"}}
+      ],
+      "targets": [
+        {"path": "README.md", "quote": "| Which edits mention a term outside every claim? |", "context": "line"},
+        {"path": "FORMAT.md", "quote": "| `coverage --since REF --candidates` |", "context": "line"}
+      ],
+      "terms": ["--candidates", "coverage_candidates", "previousLines", "currentLines"],
+      "review": "Run both README commands. Reverse the unmarked heading and compare both snapshots. Check a missing term, a new registry path, repeated text, and a caption beside selected speech. Adding a marker alone should clear the candidate. Compare ordinary JSON, exit codes, and the directed edits before and after the flag. Run the arithmetic proof and the generated copy counts."
+    },
     "cli.exclusions": {
       "maxAgeDays": 180,
       "statement": "In a Git comparison, Cumulus can flag a file that leaves the registry but remains tracked at the same path or has a unique staged match with identical content.",

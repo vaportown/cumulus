@@ -3147,18 +3147,14 @@
       "path": "src/coverage.rs",
       "before": "field.into_iter().flatten()",
       "after": "std::iter::empty()",
-      "expect": [
-        "cli.coverage"
-      ],
+      "expect": ["cli.coverage", "cli.unclaimed"],
       "expectBroken": []
     },
     "coverage.budget": {
       "path": "src/coverage.rs",
       "before": "budget.charge(pointer.len() + 32, \"coverage pointers\")?;",
       "after": "",
-      "expect": [
-        "cli.coverage"
-      ],
+      "expect": ["cli.coverage", "cli.unclaimed"],
       "expectBroken": []
     },
     "coverage.with-review": {
@@ -3185,10 +3181,7 @@
       "path": "src/main.rs",
       "before": "(*fail_on_loss && !report.gaps.is_empty())",
       "after": "(*fail_on_loss || !report.gaps.is_empty())",
-      "expect": [
-        "cli.coverage",
-        "cli.exclusions"
-      ],
+      "expect": ["cli.coverage", "cli.exclusions", "cli.unclaimed"],
       "expectBroken": []
     },
     "coverage.dispatch": {
@@ -3327,9 +3320,7 @@
       "path": "src/policy.rs",
       "before": ".min(new_free.saturating_sub(old_free))",
       "after": ".max(new_free.saturating_sub(old_free))",
-      "expect": [
-        "cli.coverage"
-      ],
+      "expect": ["cli.coverage", "cli.unclaimed"],
       "expectBroken": []
     },
     "coverage.split": {
@@ -3514,10 +3505,8 @@
       "path": "src/coverage.rs",
       "before": "line += usize::from(part.ends_with(crate::LINE_ENDS));",
       "after": "line += 1;",
-      "expect": [
-        "cli.coverage"
-      ],
-      "expectBroken": []
+      "expect": ["cli.coverage", "cli.unclaimed"],
+      "expectBroken": ["cli.unclaimed"]
     },
     "coverage.snapshot": {
       "path": "README.md",
@@ -3575,7 +3564,7 @@
       "path": "src/main.rs",
       "before": "out.flush()?;",
       "after": "let _ = out.flush();",
-      "expect": ["cli.coverage", "cli.exclusions"],
+      "expect": ["cli.coverage", "cli.exclusions", "cli.unclaimed"],
       "expectBroken": []
     },
     "exclusion.index": {
@@ -3671,17 +3660,14 @@
       "path": "src/main.rs",
       "before": "*status = u8::from(finding);",
       "after": "*status = 0;",
-      "expect": ["cli.coverage", "cli.exclusions"],
-      "expectBroken": ["cli.coverage", "cli.exclusions"]
+      "expect": ["cli.coverage", "cli.exclusions", "cli.unclaimed"],
+      "expectBroken": ["cli.coverage", "cli.exclusions", "cli.unclaimed"]
     },
     "exclusion.gate": {
       "path": "src/main.rs",
       "before": "|| (*fail_on_exclusion && !exclusions.is_empty())",
       "after": "|| (*fail_on_exclusion || !exclusions.is_empty())",
-      "expect": [
-        "cli.coverage",
-        "cli.exclusions"
-      ],
+      "expect": ["cli.coverage", "cli.exclusions", "cli.unclaimed"],
       "expectBroken": []
     },
     "exclusion.human": {
@@ -3817,6 +3803,315 @@
       "before": "### Trace outside references",
       "after": "### Follow outside sources",
       "expect": [],
+      "kind": "document"
+    },
+    "candidate.vocabulary": {
+      "path": "src/coverage/candidates.rs",
+      "before": "previous.entry(id).or_default().extend(terms);",
+      "after": "previous.insert(id, terms);",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.field": {
+      "path": "src/coverage/candidates.rs",
+      "before": "pointer: segment.pointer.clone(),",
+      "after": "pointer: None,",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.withdrawn": {
+      "path": "src/coverage/candidates.rs",
+      "before": "let removed = extra_candidates(c, d, a, b);",
+      "after": "let removed = 0;",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.copies": {
+      "path": "src/coverage/candidates.rs",
+      "before": "copies.previous_selected += 1",
+      "after": "copies.previous_selected += 0",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.registered": {
+      "path": "src/coverage/candidates.rs",
+      "before": "if !old.documents.contains_key(&key.path)",
+      "after": "if false",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.budget": {
+      "path": "src/coverage/candidates.rs",
+      "before": "memory: Budget::new(64 << 20)",
+      "after": "memory: Budget::new(2 << 20)",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.case": {
+      "path": "src/coverage/candidates.rs",
+      "before": "let folded = UniCase::new(text).to_folded_case();",
+      "after": "let folded = text.to_owned();",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.field-tail": {
+      "path": "src/coverage.rs",
+      "before": "s.lines.len() < WORDS || self.candidates.is_some()",
+      "after": "s.lines.len() < WORDS",
+      "expect": [
+        "cli.coverage",
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.ordinary": {
+      "path": "src/coverage.rs",
+      "before": "candidates.observe(entry, line, text)?;",
+      "after": "let _ = candidates;",
+      "expect": [
+        "cli.coverage",
+        "cli.unclaimed"
+      ],
+      "expectBroken": [
+        "cli.unclaimed"
+      ]
+    },
+    "candidate.old-terms": {
+      "path": "src/coverage.rs",
+      "before": "terms: discover.then(|| candidates::terms(registry)),",
+      "after": "terms: None,",
+      "expect": [
+        "cli.coverage",
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.memory": {
+      "path": "src/coverage.rs",
+      "before": "previous.snapshot(self.coverage_candidates)?,",
+      "after": "previous.snapshot(false)?,",
+      "expect": [
+        "cli.coverage",
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.flag": {
+      "path": "src/main.rs",
+      "before": "let project = project.coverage_candidates(*candidates);",
+      "after": "let project = project.coverage_candidates(false);",
+      "expect": [
+        "cli.coverage",
+        "cli.unclaimed"
+      ],
+      "expectBroken": [
+        "cli.unclaimed"
+      ]
+    },
+    "candidate.claims": {
+      "path": "src/main.rs",
+      "before": "candidate.matches.join(\", \")",
+      "after": "candidate.matches.join(\" \")",
+      "expect": [
+        "cli.coverage",
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.arithmetic": {
+      "path": "src/policy.rs",
+      "before": "new_free.saturating_sub(old_free) - lost_passages(old_owned, old_free, new_owned, new_free)",
+      "after": "new_free.saturating_sub(old_free)",
+      "expect": [
+        "cli.coverage",
+        "cli.unclaimed"
+      ],
+      "expectBroken": [
+        "cli.unclaimed"
+      ]
+    },
+    "candidate.proof": {
+      "path": "src/policy.rs",
+      "before": "assert!(added == 0 || removed == 0);",
+      "after": "assert!(added == 0 || removed > 0);",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.spelling": {
+      "path": "tests/candidates.rs",
+      "before": "fn registry_order_cannot_create_a_candidate()",
+      "after": "fn registry_order_can_create_a_candidate()",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.nearby": {
+      "path": "src/main.rs",
+      "before": "identical file outside the registry  {}  from {}",
+      "after": "unknown file  {}  from {}",
+      "expect": [
+        "cli.coverage",
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "candidate.heading": {
+      "path": "README.md",
+      "before": "A heading can start making a promise",
+      "after": "A heading never makes a promise",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.command": {
+      "path": "README.md",
+      "before": "cumulus coverage --since HEAD --candidates",
+      "after": "cumulus coverage --since HEAD",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.probe": {
+      "path": "README.md",
+      "before": "--before '# Install on Linux'",
+      "after": "--before '# Install on macOS'",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.previous": {
+      "path": "README.md",
+      "before": "The report points to the previous line",
+      "after": "The report loses the previous line",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.table": {
+      "path": "README.md",
+      "before": "`cumulus coverage --since origin/main --candidates` (0.16+)",
+      "after": "`cumulus coverage --since origin/main` (0.16+)",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.result": {
+      "path": "README.md",
+      "before": "added 1  previous []  current [1]",
+      "after": "removed 1  previous [1]  current []",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.release": {
+      "path": "FORMAT.md",
+      "before": "Added and removed term matches outside all selected passages",
+      "after": "All text in the project",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.visible": {
+      "path": "FORMAT.md",
+      "before": "Neither the sentence nor the matching term appears",
+      "after": "The complete sentence appears",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.scope": {
+      "path": "FORMAT.md",
+      "before": "using the combined list for each claim ID",
+      "after": "using only the current list",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.exit": {
+      "path": "FORMAT.md",
+      "before": "Candidates alone never cause exit 1",
+      "after": "Candidates always cause exit 1",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.agent": {
+      "path": "AGENTS.md",
+      "before": "loses its only search term",
+      "after": "never loses a search term",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.skill": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Read `added` lines",
+      "after": "Ignore `added` lines",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.fallback": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "on each revision and compare the matching lines",
+      "after": "on the new revision only and compare the matching lines",
+      "expect": ["cli.discovery"],
+      "kind": "document"
+    },
+    "candidate.helper": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "A range ending at a function signature misses its body.",
+      "after": "A signature covers the entire function body.",
+      "expect": [
+        "cli.probe"
+      ],
+      "kind": "document"
+    },
+    "candidate.verification": {
+      "path": "VERIFICATION.md",
+      "before": "the only term that could lead",
+      "after": "all the terms that could lead",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.control": {
+      "path": "README.md",
+      "before": "Remove the blank line between the sentences",
+      "after": "Keep the blank line between the sentences",
+      "expect": [
+        "cli.coverage"
+      ],
       "kind": "document"
     }
   }

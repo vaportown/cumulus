@@ -217,6 +217,7 @@ Use `record` for a single decision about the files at invocation. Use `prepare` 
 | `find TEXT` | Case-insensitive matches in all documents |
 | `candidates` | Term matches outside that claim's selected starting lines |
 | `candidates --uncovered` | Term matches outside the full lines in that claim's selected passages |
+| `coverage --since REF --candidates` | Added and removed term matches outside all selected passages |
 | `coverage --since REF` | Surviving words outside the claims that covered them in the base registry |
 | `affected --since REF` | Changed inputs and dependents, plus unresolved reviews and failures |
 | `affected --since REF --changes-only` | Changed source selections and every claim that depends on them |
@@ -277,6 +278,26 @@ The two snapshots share a 256 MiB scan budget. Distinct spellings cost space onc
 
 <!-- watch[cli.coverage] -->
 The Rust methods `Project::coverage_since` and `Project::coverage_against` return a `CoverageReport`. The second takes a previous project and omits `base`. For an editor, pass both snapshots through `Project::from_files` with explicit document paths. Supply the registry and the complete registered documents for each revision.
+
+### Find unmarked changes
+
+<!-- claim[cli.unclaimed] -->
+With Cumulus 0.16 or later, add `--candidates` to `coverage --since REF` or `coverage --against DIR`. Cumulus looks for terms in both snapshots, using the combined list for each claim ID. Retiring a term keeps the old wording searchable for that comparison. Adding a term alone leaves unchanged text out of the report. Check both registries for the IDs in `matches`.
+
+<!-- watch[cli.unclaimed] -->
+A term matches a substring after Unicode case folding. Cumulus compares complete lines and decoded JSON strings, excluding markers, blanks, and the same layout rows as the gap check. A pointer covers only its field. A match already selected by any claim stays out. To look for a missing second claim in the current text, use `cumulus candidates --uncovered`.
+
+<!-- watch[cli.unclaimed] -->
+Cumulus groups copies by path, JSON pointer when present, and trimmed spelling. Moving a line within a file keeps its group. Changing case or punctuation can replace one group with another. In each group, count the changes in total copies and in unselected copies. When both counts change in the same direction, report the smaller difference. Adding a marker alone clears a candidate. Check `gaps` for lost coverage.
+
+<!-- watch[cli.unclaimed] -->
+The JSON report adds `candidates` only on request. Each entry has `path`, optional `pointer`, matching IDs in `matches`, and all unselected starting lines in `previousLines` and `currentLines`. Lines start at one. For repeated text, `count` gives the number of extra or missing copies. Check every listed line before choosing a copy.
+
+<!-- watch[cli.unclaimed] -->
+For a path in both registries, `change` is `added` or `removed`. A path selected on one side only gives `registered` or `unregistered`. Inspect the file history to distinguish a new document from a change to the registry. Neither the sentence nor the matching term appears in the report. Protect paths, keys, and IDs.
+
+<!-- watch[cli.unclaimed] -->
+In Rust, call `coverage_candidates(true)` on the current `Project` before either comparison. The report has `Some` for a requested scan, including one with zero candidates. The search charges matches and locations against a separate 64 MiB budget. A failed scan exits 2. Candidates alone never cause exit 1. A rewrite can escape discovery if neither version contains a term.
 
 ### Trace outside references
 
