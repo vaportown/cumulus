@@ -116,8 +116,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Compared action 43c55711 with the signed 0.15.0 release at 615b4107. Its installed binary matched the verified Apple silicon download. An isolated Cargo install built the locked tag. All three installs passed the four cases in this README, caught a removed marker and an unregistered file move, accepted its repair, and matched the short spec report.",
-    "fingerprint": "51e72f68e5d7ab799d694356658223f65bcfc9bd919f0a94a8b4fbf2fa105b60"
+    "evidence": "Verified the immutable 0.16.0 release against the signed commit 695a7616, all four binaries, and the checksum file. The manifest and action outputs matched the release. The installed Apple binary passed the four README cases and detected the removed marker, unregistered move, and the heading whose old test expected no claim. Updating the heading test restored all four passes. The installer tests rejected invalid releases and downloads for the three supported targets.",
+    "fingerprint": "078be178ae418b36c2037ffa4fc013b205e2dfdec47885f054e23e5556181bf3"
   },
   "cli.spec": {
     "assessment": "supported",
