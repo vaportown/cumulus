@@ -91,9 +91,9 @@
   },
   "cli.setup": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "Action 40122fe pins Cumulus 0.10.1 at 3c78e85. The signed release attestation identifies tag object 5d151ad. All four assets and SHA256SUMS matched. The installed Apple silicon binary matched the release bytes and the action exported the expected commit, tag, and version. Actionlint accepted the README workflow and the shallow checkout test passed. Both the locked Cargo install and the downloaded CLI ran the examples. Both probes left the file intact. The restriction reopened cli.platforms and the heading stayed quiet. Offline rejection paths passed.",
-    "fingerprint": "51c9ae38198e0d0777758af121d92472db94b2b34a2806f111b417caf19737cf"
+    "date": "2026-12-14",
+    "evidence": "Verified the immutable 0.11.0 release at bc2434b against the manifest, all four signed binaries, and SHA256SUMS. The installer exported that commit, v0.11.0, and 0.11.0 on Apple silicon and returned the same bytes. Offline installer rejection tests passed. The README pin 40122fe selects 0.10.1. Both binaries passed the four README cases and caught the missing marker.",
+    "fingerprint": "62610a3f8b76f3c12abfa11b533e05c447eeda1407035b1b8e549e532a24e18a"
   },
   "project.checks": {
     "assessment": "supported",
