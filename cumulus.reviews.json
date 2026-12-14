@@ -20,8 +20,8 @@
   "cli.coverage": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The README test records support for the shorter paragraph. The review check passed and coverage located the four omitted words. Rejoining the lines cleared the gap. The strict option exited 1 for a match. An invalid base returned 2 without a report. Across 108 historical changes, 42 leads included intentional narrowing and missed export guidance. The video replay found every one of 288 withdrawn selectors in formatted and compact JSON. Moving all ten selectors from lines to fields stayed quiet. Kani verified the bounds for lost copies and split qualifiers. Four properties passed with 2,048 cases each. Literal and escaped line separators matched the same three-word caption with different physical coordinates. Two generated builds of 667 files matched within the original scan budget. Removing the routing watch reported seven locations. Restoring it returned zero.",
-    "fingerprint": "df69e953212cdbcae2f5e75dd9955d4e25bd83e032f27b6c18b22bd426a427b8"
+    "evidence": "Both 0.14.0 installs found the four-word instruction after a split and returned zero after repair. The signed release also caught missing spoken and display fields, even on one line. Comparing a generated site flagged seven missing routing passages and none after restoration. A shallow merge checkout reported an excluded file with exit 0. The split then produced exit 1 with --fail-on-loss. The Rust coverage properties, Unicode cases, and 26 policy proofs passed for this implementation.",
+    "fingerprint": "e6b08d17d266eccf208209fee9ea344209e2db8aa876ba777a050016a6cd4665"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -110,8 +110,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The v0.14.0 attestation covers f9291e11 and all five manifest checksums. A fresh runner reported that tag, version, and source commit. The installed Apple silicon binary matched the signed asset. It passed all four README cases, caught the missing download marker and the four-word split, and passed both repairs. The offline setup tests rejected altered downloads. The README points to 54335460 for 0.13.0.",
-    "fingerprint": "365adbbb36b4c173026ab9200a1224d66ab2b49964d8e7b159bb882bd22f75d8"
+    "evidence": "The 0.14.0 release attests to f9291e11. The action at e8c89aa4 has the matching manifest. Its outputs and executable matched the signed download. Both the tagged Cargo install and the verified Mac download passed four examples and caught the removed marker. The setup tests rejected invalid downloads.",
+    "fingerprint": "67212bab9bee7b846472298bd503078c4e3507760e58d362fe2253de0d6ff8f0"
   },
   "cli.spec": {
     "assessment": "supported",
