@@ -791,8 +791,6 @@ fn vapor_spec_compatibility_on_temp_copy() {
 
 #[test]
 fn adversarial_review_regressions() {
-    use std::time::Instant;
-
     let tmp = tempfile::tempdir().unwrap();
 
     // 1. Multi-byte UTF-8 after decision number (`# 0001.é`, `# 0001.`, `# 0001.   `):
@@ -899,16 +897,14 @@ fn adversarial_review_regressions() {
             "\nterm[oom-guard]\nBounded repeat guard.\n- status: ruled\n- since: 2026-12-07\n- source: owner 2026-12-07\n- was: legacymode\n- ignore: (?=a)",
         ),
     );
-    let start_oom = Instant::now();
     let (code_oom, out_oom, err_oom) = run_spec(&spec4_oom, &["build"]);
     assert_eq!(code_oom, 2, "out={out_oom}\nerr={err_oom}");
     assert!(
-        start_oom.elapsed().as_millis() < 1_000,
-        "took {:?}",
-        start_oom.elapsed()
+        out_oom.contains("16384-instruction limit"),
+        "expected instruction-limit diagnostic in {out_oom}"
     );
 
-    // 4b. Scan-time O(N^2) defense: `(?=.*z)b*` across a 50 KB single-line file must finish in linear time.
+    // 4b. Scan-time O(N^2) defense: `(?=.*z)b*` across a 50 KB single-line file must finish in linear O(|insts| * N) steps.
     let spec4_lin = make_built_spec(&tmp.path().join("case4_lin_spec"));
     write_file(
         &spec4_lin,
@@ -919,6 +915,15 @@ fn adversarial_review_regressions() {
     );
     assert_eq!(run_spec(&spec4_lin, &["build"]).0, 0);
     let long_line = format!("oldtoken {}\n", "b".repeat(50_000));
+    let (spans_50k, work_50k) = IgnorePattern::compile(r"(?=.*z)b*")
+        .unwrap()
+        .find_nonempty_spans_with_work(long_line.trim_end_matches('\n'));
+    assert!(spans_50k.is_empty());
+    assert!(
+        work_50k <= 25 * long_line.len(),
+        "expected linear NFA work (<= {}), got {work_50k}",
+        25 * long_line.len()
+    );
     let prod4 = make_product(
         &tmp.path().join("case4_lin_prod"),
         &spec4_lin,
@@ -926,15 +931,9 @@ fn adversarial_review_regressions() {
         &[("src/huge_line.txt", long_line.as_bytes())],
         true,
     );
-    let start_lin = Instant::now();
     let (code_lin, data_lin) = check_json(&prod4, &[]);
-    let elapsed_lin = start_lin.elapsed();
     assert_eq!(code_lin, 0, "{data_lin}");
     assert_eq!(data_lin["summary"]["names"]["oldtoken"]["count"], 1);
-    assert!(
-        elapsed_lin.as_millis() < 1_000,
-        "50 KB scan took {elapsed_lin:?}"
-    );
 
     // 5. Fast-Skip 2 digit-prefixed `never:` synonyms (`2nd`) and multi-capital prefixes
     //    (`URLClient` with `was: url` + `never: urlc`, and `URLxserver` with `was: ur` + `was: url`).
