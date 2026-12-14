@@ -607,6 +607,27 @@
       "after": "## Retrieve passages",
       "expect": []
     },
+    "coverage.ci-exclusion": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "The check can pass when a file drops out of the registry.",
+      "after": "Dropping any path makes the command fail.",
+      "expect": ["cli.coverage"]
+    },
+    "coverage.ci-command": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "run: cumulus coverage --since \"$BASE\"",
+      "after": "run: cumulus coverage --since HEAD",
+      "expect": ["cli.coverage"]
+    },
+    "coverage.ci-heading": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Follow a source across repositories",
+      "after": "Track a file across repositories",
+      "expect": []
+    },
     "setup.binary-version": {
       "path": "src/main.rs",
       "before": "println!(\"{}\", env!(\"CARGO_PKG_VERSION\"));",

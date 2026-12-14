@@ -266,7 +266,7 @@ On success, compare `review.next.json` with `cumulus.reviews.json`, check that t
 
 Commit `cumulus.tests.json` with all four cases alongside the four example files.
 
-Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.13.0. The release tag identifies the source used to build the binaries.
+Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.14.0. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -281,7 +281,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: vaportown/cumulus@54335460ec7aa3dd6eb0f13f19bc8f874fbb2f8b
+      - uses: vaportown/cumulus@e8c89aa43fce460f4b4edba1c39fe33a9004172b
       - name: Check the passages affected by this pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -294,6 +294,20 @@ jobs:
 The action downloads one binary, checks its SHA-256 digest before execution, and puts `cumulus` on the path for later steps. Its outputs give the release `tag`, `version`, and source `commit`. The default pull request checkout contains a test merge. A depth of two includes its parents, including the base revision. If you check out the head branch directly, fetch the base commit too.
 
 The check compares sources with the base revision. The test applies the four edits in memory. If you have no cases yet, omit the `cumulus test` step.
+
+<!-- watch[cli.coverage] -->
+Once the base branch contains `cumulus.json`, add this step after setup. The comparison can find an instruction that moved outside its marker even when nobody wrote a test for it.
+
+<!-- watch[cli.coverage] -->
+```yaml
+- name: Find passages that lost coverage
+  env:
+    BASE: ${{ github.event.pull_request.base.sha }}
+  run: cumulus coverage --since "$BASE"
+```
+
+<!-- watch[cli.coverage] -->
+Read both locations for each match. If a file leaves the registry, check whether it moved or a pattern stopped matching it. Add `--fail-on-loss` to flag matching text that lost its last claim. The check can pass when a file drops out of the registry.
 
 After recording evidence for every claim, add `--require-reviews` to `cumulus check`. This also flags changed prose, an expired assessment, or a missing review file. Test the gate by changing a qualifier beside a quote while leaving the quote intact.
 
@@ -511,14 +525,14 @@ The narrower selector skipped both unrelated edits. A refactor can remove the ex
 ## Install a pinned release
 
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.13.0
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.14.0
 ```
 
 On Apple silicon, download the binary in an empty directory. The GitHub CLI verifies the file against the signed release before installation.
 
 ```sh
-gh release download v0.13.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
-  gh release verify-asset v0.13.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
+gh release download v0.14.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
+  gh release verify-asset v0.14.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus" &&
   "$HOME/.local/bin/cumulus" --version
