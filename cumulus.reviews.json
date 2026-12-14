@@ -110,8 +110,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The README pins 54335460. Its action manifest and verified v0.13.0 attestation agree on c702c1a1 and the five digests. The runner reported that tag, version, and source commit. The documented Mac command installed the identical binary in an isolated home. That binary and the tagged Cargo build passed all four examples and detected the removed marker. Offline setup rejected invalid release data and downloads.",
-    "fingerprint": "dcf4173c232805657365bc86ae359b0a8a47e2811e15aa0db1eddc932fd70219"
+    "evidence": "The v0.14.0 attestation covers f9291e11 and all five manifest checksums. A fresh runner reported that tag, version, and source commit. The installed Apple silicon binary matched the signed asset. It passed all four README cases, caught the missing download marker and the four-word split, and passed both repairs. The offline setup tests rejected altered downloads. The README points to 54335460 for 0.13.0.",
+    "fingerprint": "365adbbb36b4c173026ab9200a1224d66ab2b49964d8e7b159bb882bd22f75d8"
   },
   "cli.spec": {
     "assessment": "supported",
