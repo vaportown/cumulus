@@ -241,6 +241,12 @@ Put `<!-- watch[cli.platforms] -->` on its own line above the heading. Run the c
 cumulus probe install.md --before '# Install on Linux' --after '# Install on Windows'
 ```
 
+<!-- watch[cli.unclaimed,cli.cases] -->
+Run `cumulus test` with the four cases. The `rename-heading` case reports `unexpected cli.platforms`. The heading used to be a control. It makes a platform claim after your edit.
+
+<!-- watch[cli.unclaimed,cli.cases] -->
+In `rename-heading`, set `before` to `# Install on Linux`, `after` to `# Install on Windows`, and `expect` to `["cli.platforms"]`. Run `cumulus test` again. All four cases should pass. Remove the marker above the heading and expect `missed cli.platforms`. Restore the marker.
+
 <!-- watch[cli.unclaimed] -->
 If someone makes that replacement before you mark the heading, the new version can lose the only matching term. Compare against the commit with the unmarked Linux heading. The report points to the previous line. Read both sides of the diff. [Candidate matches](FORMAT.md#find-unmarked-changes) are suggestions. They leave the exit code alone.
 
@@ -319,7 +325,7 @@ On success, compare `review.next.json` with `cumulus.reviews.json`, check that t
 
 Commit `cumulus.tests.json` with all four cases alongside the four example files.
 
-Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.15.0. The release tag identifies the source used to build the binaries.
+Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.16.0. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -334,7 +340,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: vaportown/cumulus@43c55711116632afcaa6f7d65463e7020d6dd1f5
+      - uses: vaportown/cumulus@7ac3b29ce89b67d741627c3af8a85c8f06f8f4d0
       - name: Check the passages affected by this pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -364,6 +370,9 @@ Read both locations for each match. If a file leaves the registry, check whether
 
 <!-- watch[cli.exclusions] -->
 With Cumulus 0.15 or later, combine `--fail-on-loss --fail-on-exclusion` to catch both paragraph splits and [files that leave the registry](#check-a-whole-file-move). Deleted files and moves to other registered paths stay in the report for inspection.
+
+<!-- watch[cli.unclaimed] -->
+Add `--candidates` to the coverage step to list [unmarked changes](#find-a-claim-in-a-heading). Read both versions of each line before deciding whether it needs a marker.
 
 After recording evidence for every claim, add `--require-reviews` to `cumulus check`. This also flags changed prose, an expired assessment, or a missing review file. Test the gate by changing a qualifier beside a quote while leaving the quote intact.
 
@@ -584,14 +593,14 @@ The narrower selector skipped both unrelated edits. A refactor can remove the ex
 ## Install a pinned release
 
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.15.0
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.16.0
 ```
 
 On Apple silicon, download the binary in an empty directory. The GitHub CLI verifies the file against the signed release before installation.
 
 ```sh
-gh release download v0.15.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
-  gh release verify-asset v0.15.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
+gh release download v0.16.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
+  gh release verify-asset v0.16.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus" &&
   "$HOME/.local/bin/cumulus" --version

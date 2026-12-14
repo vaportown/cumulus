@@ -14,14 +14,14 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "All 424 cases passed. The test suite compared pointer edits and ordered passage changes with independent scans. It covered duplicate boundaries, overlapping ranges, missing fields, mixed roles, and the combined manual budget. The CLI comparisons included invalid edits, misses, and controls. Removing the output example and changing its line number both reopen coverage.",
-    "fingerprint": "8964f4b3cbfecf40377803ec5978ec389d8e552bd2bb5d2c5d8ddf1a6a852f4d"
+    "evidence": "Ran the four README cases with the release binary. Marking the Linux heading caused rename-heading to report unexpected cli.platforms. Testing Linux against Windows and expecting that claim restored all four cases. Removing the marker then reported missed cli.platforms. Field edits, repeated passages, independent snapshots, and invalid inputs passed the Rust tests.",
+    "fingerprint": "b06261499a5939ffa76a3c23a919e0f197555999ee856f3f2be4af9c78c3843a"
   },
   "cli.coverage": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The 33 coverage tests passed after separating line searches from whole JSON values. For 144 generated cues, moving a line selector left the candidate list empty and preserved every ordinary gap. Replaying the site edit three times across 212 source documents and 680 rendered documents gave the same gap results with or without the flag.",
-    "fingerprint": "8a8f610ac3c46814f7191fc2c061fbae1b835de6d8fca206840541a785ff02b1"
+    "evidence": "The Rust example caught the download instruction outside the marker after a review and passed after the blank line was removed. The 33 coverage tests included repeated text, qualifiers, selected cues, invalid revisions, and offline snapshots. The signed binary also detected the move outside the registry. All 29 Kani checks passed.",
+    "fingerprint": "daedae910f1d6a61a90de5d2b6a86308d074c0e0a1a556c3f6cd5990232ee366"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -92,8 +92,8 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The README probes selected the download sentence, left an unrelated title alone, and picked up the heading after a watch was added. Each left the file intact. The CLI and library tests covered standard input, two roles, an upstream checkout, repeated JSON values, receipt edits, ambiguous replacements, and malformed proposals without echoing private text.",
-    "fingerprint": "348a713578923d0b8d190429feb9d96f94dc949a92934fb2b8061f5df61ff37c"
+    "evidence": "The README probe reached cli.platforms after marking the heading. Editing either test instruction reached cli.probe through cli.cases. The Rust tests compared literal and field edits, repeated values, two file roles, malformed edits, and an unrelated heading. The proposed changes left the example intact.",
+    "fingerprint": "0d14b996338e69b11ad0346e77ddb77246529727b1bfde9a91486d494ada58b4"
   },
   "cli.references": {
     "assessment": "supported",
@@ -116,8 +116,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Verified the immutable 0.16.0 release against the signed commit 695a7616, all four binaries, and the checksum file. The manifest and action outputs matched the release. The installed Apple binary passed the four README cases and detected the removed marker, unregistered move, and the heading whose old test expected no claim. Updating the heading test restored all four passes. The installer tests rejected invalid releases and downloads for the three supported targets.",
-    "fingerprint": "078be178ae418b36c2037ffa4fc013b205e2dfdec47885f054e23e5556181bf3"
+    "evidence": "The action at 7ac3b29c carries the signed 0.16.0 manifest for 695a7616. Its installed binary matched the verified Apple release. The workflow and its extra comparison step passed actionlint. The action, locked Cargo install, and verified release download each passed the four README cases and caught the removed download marker, unregistered move, and outdated heading test.",
+    "fingerprint": "4d2f83854e579676886e5bac0e53a10f65b34ca06b0030bb73eebc1a227bebd3"
   },
   "cli.spec": {
     "assessment": "supported",
@@ -128,8 +128,8 @@
   "cli.unclaimed": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The original code missed the wrapped flag and treated a selector move inside a caption as two edits. Both regression tests passed. The two Rust constructors returned the ordinary report by default. In 144 generated cues a new field listed only exposed matches and moving a selector never rewrote the cue. The 30 Git comparisons and two site comparisons kept their results. A 12,800-line fixture with 102 matching IDs failed without exposing any text. All 29 arithmetic and policy proofs passed.",
-    "fingerprint": "87683ff5aa918661709b2d8f82d82c2c2065adb580a83afb636fca66a503933e"
+    "evidence": "Compared the README heading in both directions with Cumulus 0.16.0. The unmarked heading produced a candidate on line 1, the marker removed it, and the probe reached cli.platforms. The revised test caught the missing marker. Generated examples covered repeated lines, wrapped spaces, both registries, and captions sharing a line with speech. All 29 Kani checks passed.",
+    "fingerprint": "2824d052ccf8c070c9d65e7ca1d3c8267cb1c8cc8050fa309ed47d7badf157a4"
   },
   "project.checks": {
     "assessment": "supported",
