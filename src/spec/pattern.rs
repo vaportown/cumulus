@@ -31,12 +31,26 @@ impl IgnorePattern {
 
     /// Return all non-empty match byte spans `(start, end)` in `text`.
     pub fn find_nonempty_spans(&self, text: &str) -> Vec<(usize, usize)> {
+        self.find_nonempty_spans_with_work(text).0
+    }
+
+    /// Return all non-empty match byte spans `(start, end)` in `text` together with the
+    /// deterministic NFA step and prefilter-call count (for complexity verification without
+    /// wall-clock timing).
+    pub fn find_nonempty_spans_with_work(&self, text: &str) -> (Vec<(usize, usize)>, usize) {
         match self {
-            Self::Standard(re) => re
-                .find_iter(text)
-                .filter_map(|m| (m.end() > m.start()).then_some((m.start(), m.end())))
-                .collect(),
-            Self::Lookaround(la) => la.find_nonempty_spans(text),
+            Self::Standard(re) => {
+                let mut work = 1usize;
+                let spans = re
+                    .find_iter(text)
+                    .filter_map(|m| {
+                        work += 1;
+                        (m.end() > m.start()).then_some((m.start(), m.end()))
+                    })
+                    .collect();
+                (spans, work)
+            }
+            Self::Lookaround(la) => la.find_nonempty_spans_with_work(text),
         }
     }
 }
@@ -1105,8 +1119,9 @@ impl LookaroundRegex {
         Ok(())
     }
 
-    pub fn find_nonempty_spans(&self, text: &str) -> Vec<(usize, usize)> {
+    pub fn find_nonempty_spans_with_work(&self, text: &str) -> (Vec<(usize, usize)>, usize) {
         let mut out = Vec::new();
+        let mut work = 0usize;
         // Lazily allocated line-wide memoization table `(pc, byte_offset) -> Option<match_end>`.
         // Because the NFA is stateless (no captures or backreferences), every `(pc, pos)`
         // outcome is invariant across all candidate start positions on `text`, bounding
@@ -1116,9 +1131,11 @@ impl LookaroundRegex {
         let mut prefilter_covered_until = 0usize;
         let mut pos = 0;
         while pos <= text.len() {
+            work += 1;
             if let Some(ref pre) = self.prefilter
                 && pos >= prefilter_covered_until
             {
+                work += 1;
                 let Some(cand) = pre.find_at(text, pos) else {
                     break;
                 };
@@ -1129,7 +1146,7 @@ impl LookaroundRegex {
             }
             let memo_store =
                 store.get_or_insert_with(|| MemoStore::new(self.insts.len(), text.len()));
-            if let Some(end) = self.eval_at(0, text, pos, memo_store, &mut stack)
+            if let Some(end) = self.eval_at(0, text, pos, memo_store, &mut stack, &mut work)
                 && end > pos
             {
                 out.push((pos, end));
@@ -1141,7 +1158,7 @@ impl LookaroundRegex {
             };
             pos += next_ch.len_utf8();
         }
-        out
+        (out, work)
     }
 
     fn eval_at(
@@ -1151,7 +1168,9 @@ impl LookaroundRegex {
         start_pos: usize,
         store: &mut MemoStore,
         stack: &mut Vec<Frame>,
+        work: &mut usize,
     ) -> Option<usize> {
+        *work += 1;
         if let Some(cached) = store.get_memo(entry_pc, start_pos) {
             return cached;
         }
@@ -1166,6 +1185,7 @@ impl LookaroundRegex {
         let mut last_cycle: Option<usize> = None;
 
         while let Some(depth) = stack.len().checked_sub(1) {
+            *work += 1;
             let pc = stack[depth].pc;
             let pos = stack[depth].pos;
             let step = stack[depth].step;
@@ -1489,7 +1509,6 @@ fn anchor_holds(kind: AnchorKind, text: &str, pos: usize) -> bool {
 mod tests {
     use super::*;
     use crate::spec::words::{matches, words};
-    use std::time::Instant;
 
     fn count_unignored(line: &str, retired: &str, patterns: &[IgnorePattern]) -> usize {
         words(line)
@@ -1583,22 +1602,34 @@ mod tests {
                 "expected error for {bad}"
             );
         }
-        // Pathological nested quantifier with lookahead finishes in linear time via memoization.
+        // Pathological nested quantifier with lookahead finishes in linear O(|insts| * N) steps via memoization.
         let pat = IgnorePattern::compile(r"(a+)+b(?=!)").unwrap();
         let line = format!("{}c!", "a".repeat(200));
-        assert!(pat.find_nonempty_spans(&line).is_empty());
+        let (nested_spans, nested_work) = pat.find_nonempty_spans_with_work(&line);
+        assert!(nested_spans.is_empty());
+        assert!(
+            nested_work <= 40 * line.len(),
+            "nested quantifier took {nested_work} NFA steps on {} bytes",
+            line.len()
+        );
 
-        // Pathological lookahead `(?=.*z)b*` and `(?=.*z)b+` across a 50 KB single line finish in linear O(N) time.
+        // Pathological lookahead `(?=.*z)b*` and `(?=.*z)b+` across a 50 KB single line stay strictly linear O(N).
         let pat_50k = IgnorePattern::compile(r"(?=.*z)b*").unwrap();
         let pat_50k_plus = IgnorePattern::compile(r"(?=.*z)b+").unwrap();
         let line_50k = format!("old {}", "b".repeat(50_000));
-        let start_50k = Instant::now();
-        assert!(pat_50k.find_nonempty_spans(&line_50k).is_empty());
-        assert!(pat_50k_plus.find_nonempty_spans(&line_50k).is_empty());
-        let elapsed_50k = start_50k.elapsed();
+        let (spans_star, work_star) = pat_50k.find_nonempty_spans_with_work(&line_50k);
+        let (spans_plus, work_plus) = pat_50k_plus.find_nonempty_spans_with_work(&line_50k);
+        assert!(spans_star.is_empty());
+        assert!(spans_plus.is_empty());
         assert!(
-            elapsed_50k.as_millis() < 150,
-            "50 KB lookahead scan took {elapsed_50k:?}"
+            work_star <= 25 * line_50k.len(),
+            "50 KB lookahead b* took {work_star} NFA steps (expected linear <= {})",
+            25 * line_50k.len()
+        );
+        assert!(
+            work_plus <= 25 * line_50k.len(),
+            "50 KB lookahead b+ took {work_plus} NFA steps (expected linear <= {})",
+            25 * line_50k.len()
         );
 
         // Multi-character lookbehind works in reverse order.
@@ -1609,7 +1640,7 @@ mod tests {
         );
         assert!(multi_lb.find_nonempty_spans("my gitlab account").is_empty());
 
-        // 250 KB single-line JSON fixture with negative lookbehind + positive lookahead finishes in <50ms in debug.
+        // 250 KB single-line JSON fixture with negative lookbehind + positive lookahead skips non-matching bytes via SIMD prefilter.
         let lookbehind = IgnorePattern::compile(
             r"(?i)(?<![-\w])(?:billing|cloud|user|github|stripe|apple|google|openai|anthropic) accounts?\b",
         )
@@ -1628,15 +1659,13 @@ mod tests {
             .push_str("{\"note\":\"github account and account_id and reaperTask?.cancel()\"}]}");
         assert!(huge_json.len() > 250_000);
 
-        let start = Instant::now();
-        let lb_hits = lookbehind.find_nonempty_spans(&huge_json);
-        let la_hits = lookahead.find_nonempty_spans(&huge_json);
-        let elapsed = start.elapsed();
+        let (lb_hits, lb_work) = lookbehind.find_nonempty_spans_with_work(&huge_json);
+        let (la_hits, la_work) = lookahead.find_nonempty_spans_with_work(&huge_json);
         assert_eq!(lb_hits.len(), 1);
         assert_eq!(la_hits.len(), 1);
         assert!(
-            elapsed.as_millis() < 100,
-            "250 KB single-line scan took {elapsed:?}"
+            lb_work < 1_000 && la_work < 1_000,
+            "expected prefilter to bound NFA steps (< 1000), got lb={lb_work}, la={la_work}"
         );
     }
 }

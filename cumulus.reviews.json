@@ -98,8 +98,8 @@
   "cli.spec": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Ran cargo test --locked --test spec_linker (12 passed, including exit codes 0, 1, and 2, UTF-8 decision and lock inputs, bounded lookaround compilation and 50 KB linear-time scan, digit-prefixed synonyms, and byte-for-byte index.json parity) and cargo test --locked --lib spec:: (9 passed).",
-    "fingerprint": "8f87079aa715c4a87b48d98b198284f7d8159b39df9988720ac55efa6e0f9350"
+    "evidence": "Ran cargo test --locked --test spec_linker (12 passed, including exit codes 0, 1, and 2, UTF-8 decision and lock inputs, bounded lookaround compilation and deterministic O(|insts| * N) step bound on 50 KB single-line inputs, digit-prefixed synonyms, and byte-for-byte index.json parity) and cargo test --locked --lib spec:: (9 passed).",
+    "fingerprint": "b76b5f02b42d71d8a6f2bac1d20a370b4ea584165f130eb316aedfe841e795c8"
   },
   "project.checks": {
     "assessment": "supported",
