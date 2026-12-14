@@ -227,7 +227,9 @@ On success, compare `review.next.json` with `cumulus.reviews.json`, check that t
 
 ## Check a pull request
 
-Commit `cumulus.tests.json` with all four cases alongside the four example files. Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.10.1. The release tag identifies the source used to build the binaries.
+Commit `cumulus.tests.json` with all four cases alongside the four example files.
+
+Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.11.0. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -242,7 +244,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: vaportown/cumulus@40122fe3e96c9fa50ef808e1566023b2bf5873df
+      - uses: vaportown/cumulus@4892c11f949795c309e0a183dca5e97fe36f8241
       - name: Check the passages affected by this pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -425,14 +427,14 @@ The narrower selector skipped both unrelated edits. A refactor can remove the ex
 ## Install a pinned release
 
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.10.1
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.11.0
 ```
 
 On Apple silicon, download the binary in an empty directory. The GitHub CLI verifies the file against the signed release before installation.
 
 ```sh
-gh release download v0.10.1 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
-  gh release verify-asset v0.10.1 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
+gh release download v0.11.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
+  gh release verify-asset v0.11.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus" &&
   "$HOME/.local/bin/cumulus" --version

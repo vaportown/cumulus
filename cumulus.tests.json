@@ -616,6 +616,20 @@
       "after": "checks its SHA-256 digest after execution",
       "expect": ["cli.setup"]
     },
+    "setup.release-sentence": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "The release tag identifies the source",
+      "after": "The release tag might identify the source",
+      "expect": ["cli.setup"]
+    },
+    "setup.case-instructions": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "with all four cases alongside",
+      "after": "with two cases alongside",
+      "expect": ["cli.cases", "cli.probe"]
+    },
     "setup.command-heading": {
       "kind": "document",
       "path": "README.md",
