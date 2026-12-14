@@ -838,6 +838,27 @@ mod proofs {
         assert_eq!(result == Status::Failed, failed);
         assert_eq!(result == Status::Ok, pass);
         assert_eq!(evidence.show_change(gate), !(gate && valid));
+
+        // Strict checks and exports set the default deadline even for an
+        // optional claim. With the same upstream decisions this can only
+        // close the gap left by a missing record. It must never revive one.
+        let strict = Evidence::classify(
+            present.then_some((assessment, matches, age)),
+            Some(if required { days } else { 30 }),
+        )
+        .decide(
+            failed,
+            Impact {
+                changed,
+                pending: dependency,
+            },
+            gate,
+        );
+        assert_eq!(strict.status == Status::Ok, pass && present);
+        assert_eq!(
+            strict.status == Status::Ok,
+            valid && !failed && !dependency && (!changed || gate)
+        );
     }
 
     #[kani::proof]

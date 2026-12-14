@@ -184,9 +184,8 @@
       "statement": "CI can require current support for changed inputs or every claim. Reviewers check the linked passages and their primary evidence before recording support.",
       "sources": [
         {"path": "src/main.rs", "range": {"start": "} => Comparison::Check {", "end": "_ => Comparison::Current,"}},
-        {"path": "src/main.rs", "line": "let mut project = Project::open(\".\")?.require_reviews(matches!("},
+        {"path": "src/main.rs", "range": {"start": "let require_reviews = match &cli.command {", "end": "let mut project = Project::open(\".\")?.require_reviews(require_reviews);"}},
         {"path": "src/lib.rs", "line": "status: decision.status,"},
-        {"path": "src/main.rs", "line": "require_reviews: true,"},
         {"path": "src/main.rs", "line": "Scan { view } => report(out, &analysis.rows().collect::<Vec<_>>(), cli.json, *view)?,"},
         {"path": "src/main.rs", "range": {"start": "let pending: Vec<_> = analysis.pending().collect();", "end": "report(out, &pending, cli.json, *view)?;"}},
         {"path": "src/lib.rs", "line": "self.rows().filter(|row| row.status != Status::Ok)"},
@@ -195,7 +194,7 @@
         {"path": "src/policy.rs", "range": {"start": "pub enum Assessment {", "end": "pub(crate) enum Admission {"}},
         {"path": "src/main.rs", "contains": "require_reviews: bool"}
       ],
-      "mentions": ["Run `cumulus check --require-reviews`", "`--require-reviews`", "`check --since`", "under `check --require-reviews`", "cumulus check --require-reviews &&"],
+      "mentions": ["Run `cumulus check --require-reviews`", "`--require-reviews`", "`check --since`", "under `check --require-reviews`", "cumulus chunks --require-reviews"],
       "targets": [
         {"path": "README.md", "quote": "| `cumulus check` |", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus check --since origin/main` |", "context": "line"},
@@ -208,7 +207,10 @@
         {"path": "skills/maintain-content/SKILL.md", "quote": "the stated release, plan, platform, and date"},
         {"path": "skills/maintain-content/SKILL.md", "quote": "For Vapor marketing copy"},
         {"path": "skills/maintain-content/SKILL.md", "quote": "Run `cumulus check` and the repository"},
-        {"path": "FORMAT.md", "quote": "Before citing a passage as reviewed"},
+        {"path": "FORMAT.md", "quote": "before selecting passages."},
+        {"path": "FORMAT.md", "quote": "Limit the checkout to authorized inputs."},
+        {"path": "README.md", "quote": "Wait for exit 0 before updating the index."},
+        {"path": "skills/maintain-content/SKILL.md", "quote": "Stage the export separately."},
         {"path": "FORMAT.md", "quote": "Assessments are `supported`"},
         {"path": "README.md", "quote": "Assessments can also be"}
       ],
@@ -299,7 +301,7 @@
     },
     "cli.passages": {
       "maxAgeDays": 365,
-      "statement": "The chunks command exports each selected context and its review status. Choose either a JSON array or one object per line.",
+      "statement": "The chunks command exports each selected context and its review status. Strict export requires current support for every claim before writing any passages, even for one ID. Choose either a JSON array or one object per line.",
       "sources": [
         {"path": "src/lib.rs", "line": "status: decision.status,"},
         {"path": "src/chunk.rs"},
@@ -313,6 +315,10 @@
         {"path": "src/policy.rs", "range": {"start": "pub enum Assessment {", "end": "pub(crate) enum Admission {"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn finish_matches<T: Copy, E>(", "end": "start..end"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn valid_id(id: &[u8]) -> bool {", "end": "!escaped"}},
+        {"path": "src/main.rs", "range": {"start": "let require_reviews = match &cli.command {", "end": "let mut project = Project::open(\".\")?.require_reviews(require_reviews);"}},
+        {"path": "src/main.rs", "range": {"start": "Chunks {", "end": "jsonl: bool,"}},
+        {"path": "src/main.rs", "line": "if require_reviews && analysis.pending().next().is_some() {"},
+        {"path": "src/lib.rs", "line": "self.rows().filter(|row| row.status != Status::Ok)"},
         {"path": "src/main.rs", "line": "!(cli.json && matches!(cli.command, Chunks { jsonl: true, .. })),"},
         {"path": "src/main.rs", "range": {"start": "Chunks { id, .. } => {", "end": "Find { .. } | Candidates { .. } => {"}},
         {"path": "src/main.rs", "range": {"start": "Explain { id } => {", "end": "Prepare { ids } => {"}},
@@ -320,11 +326,12 @@
       ],
       "mentions": ["cumulus chunks", "\"context\":\"line\"", "Analysis::chunks"],
       "targets": [
+        {"path": "VERIFICATION.md", "quote": "| Edit a guide between a check and an export |", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `explain ID` |", "context": "line"},
         {"path": "README.md", "quote": "The quote locates the row."},
         {"path": "FORMAT.md", "quote": "The quote must be unique in the document and fit on one line."}
       ],
-      "review": "Compare decoded caption and speech chunks. Move a paragraph, edit its neighbor, then qualify the selected line. Check the status and assessment before review, after support, and at expiry. Test the full check with a missing dependency review."
+      "review": "Compare decoded caption and speech chunks. Move a paragraph, edit its neighbor, then qualify the selected line. Check the status and assessment before review, after support, and at expiry. Test the full check with a missing dependency review. Compare a strict export with a strict check after a file change, an expired unrelated review, and a missing parent. Require empty output for pending work. Try an unknown ID before and after support."
     },
     "cli.probe": {
       "statement": "A probe applies one literal or JSON field edit in memory to every registered role of a path. It reports affected claims, dependents, and direct source failures. It accepts a JSON edit on standard input. A quiet edit exits 1. An invalid edit exits 2.",

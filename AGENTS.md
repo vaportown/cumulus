@@ -22,6 +22,9 @@ Use `./cumulus probe PATH --before TEXT --after TEXT --json` to try an edit in m
 <!-- watch[cli.each] -->
 When a claim covers one field across a whole list, try `each`. Check both a new entry and a change to an unrelated field. Keep one index when only that position matters.
 
+<!-- watch[cli.passages] -->
+Test retrieval with `./cumulus chunks --require-reviews --jsonl`. Remove one review in a copy and request a different ID. Expect exit 1 and empty output. Use `./cumulus chunks ID` to inspect pending text.
+
 Run before a pull request with a current build of the native binary.
 
 <!-- watch[project.checks] -->

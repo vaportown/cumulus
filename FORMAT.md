@@ -303,7 +303,13 @@ Repeated passages in one document can share a key. Scope the index by repository
 When a claim needs no review, a chunk can contain `"status":"ok"` and `"assessment":null`. When a review expires, its assessment can stay `supported` while the status changes to `review`. The passage key and claim fingerprint can both stay the same.
 
 <!-- watch[cli.passages] -->
-Before citing a passage as reviewed, run `cumulus check --require-reviews` on the same trusted inputs, including every bound repository. Require a successful check, a complete export, `"status":"ok"`, and `"assessment":"supported"`. Verify the cited evidence when making a new assertion.
+Use `cumulus chunks [ID] --require-reviews` in Cumulus 0.12 or later to export from the analysis that checked the reviews. It applies `check --require-reviews` to the entire registry before selecting passages. An unrelated deadline, a failed source, or a missing review on a dependency with no text blocks the export. Exit 1 writes no passages, even with `--json`. An unknown ID or malformed input exits 2.
+
+<!-- watch[cli.passages] -->
+Wait for exit 0 and parse the complete output before replacing an index. A supported claim with no occurrence can produce an empty stream or `[]`. On an output error, discard any bytes received. For repairs, omit `--require-reviews` to inspect passages with pending reviews.
+
+<!-- watch[cli.passages] -->
+Use a trusted, fixed revision of the project and every bound source. Cumulus reads files separately and accepts local review records. Limit the checkout to authorized inputs. Verify the cited evidence when making a new assertion. In Rust, call `Project::require_reviews(true)`, analyze once, and require `analysis.pending().next().is_none()` before reading `analysis.chunks(None)`.
 
 The distinction between text and its target follows the [W3C Web Annotation model](https://www.w3.org/TR/annotation-model/#text-quote-selector). For a provenance export, a saved source revision can be an entity and a review can be an activity that used it in [PROV-O](https://www.w3.org/TR/prov-o/). Cumulus stores local selectors and review records. Exchanging JSON-LD would require a mapping and stable resource identifiers.
 

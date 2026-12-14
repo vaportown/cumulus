@@ -396,11 +396,15 @@ A player can draw captions one word at a time. With Cumulus 0.11 or later, add t
 <!-- watch[cli.each] -->
 If someone adds “only” or a word loses its `text` field, the check fails. Adjusting `startSec` leaves the claim alone. Omit `equals` to follow changes to the ordered list without fixing the wording in advance.
 
-To index reviewed passages, run both commands on the same fixed, trusted checkout with all its sources.
+<!-- watch[cli.passages] -->
+To index reviewed passages with Cumulus 0.12 or later, use a fixed checkout and source revisions you trust. This command checks every claim and exports from the same analysis.
 
 ```sh
-cumulus check --require-reviews && cumulus chunks --jsonl
+cumulus chunks --require-reviews --jsonl
 ```
+
+<!-- watch[cli.passages] -->
+Wait for exit 0 before updating the index. If any claim needs review, the command prints no passages and exits 1. This includes claims outside a requested ID. Use `cumulus check --require-reviews` to find the cause and `cumulus chunks ID` to inspect text during a repair.
 
 <!-- watch[cli.passages] -->
 Keep each citation location. Reuse an embedding when the passage key matches and refresh the review state before citing the passage. Require `status` to be `ok` and `assessment` to be `supported`. A review can expire without changing the key or fingerprint. [See the export format](FORMAT.md#export-passages).

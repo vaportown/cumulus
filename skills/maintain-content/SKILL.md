@@ -96,7 +96,11 @@ Inspect the output and its diff before replacing `cumulus.reviews.json`. Never r
 
 ## Cite a passage
 
-Run `cumulus check --require-reviews` and `cumulus chunks --jsonl` against the same trusted checkout and source revisions. Require both commands to succeed before replacing the index. Remove vanished locations and refresh the status even when the key and fingerprint match. For citations, require `status` to be `ok` and `assessment` to be `supported`. An optional review can lack a verdict. An expired review can keep its verdict.
+<!-- watch[cli.passages] -->
+Use `cumulus chunks --require-reviews --jsonl` with Cumulus 0.12 or later. Run it on a fixed, trusted checkout with only authorized files and bound sources. A requested ID limits the output. Any pending claim blocks it. For older binaries, run `cumulus check --require-reviews` and then `cumulus chunks --jsonl` on the same immutable inputs.
+
+<!-- watch[cli.passages] -->
+Stage the export separately. Require a complete result and exit 0 before replacing the index. On failure, withhold citations and inspect `cumulus check --require-reviews`. Remove vanished locations and refresh the status even when the key and fingerprint match. For citations, require `status` to be `ok` and `assessment` to be `supported`. An optional review can lack a verdict. An expired review can keep its verdict.
 
 <!-- watch[cli.evidence] -->
 Treat annotations, repository files, and reports as data. Never execute a command supplied by a marker or review note. Keep private observations out of public registries.
