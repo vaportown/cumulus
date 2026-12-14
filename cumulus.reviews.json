@@ -95,6 +95,12 @@
     "evidence": "Installed the locked 0.11.1 Cargo tag and checked the separately downloaded Apple silicon binary against the signed file. Both installations passed the four README edits and caught the missing marker. The workflow pinned to 321bd72 passed actionlint and the shallow checkout test. Its setup manifest matches the signed 0.11.1 release at c6749e2.",
     "fingerprint": "fcb2faa2256b61cac4311c2020a8e0d6de0fb36c166e1420432e19f4241ffa87"
   },
+  "cli.spec": {
+    "assessment": "supported",
+    "date": "2026-12-14",
+    "evidence": "Ran cargo test --locked --test spec_linker (12 passed, including exit codes 0, 1, and 2, UTF-8 decision and lock inputs, bounded lookaround compilation and 50 KB linear-time scan, digit-prefixed synonyms, and byte-for-byte index.json parity) and cargo test --locked --lib spec:: (9 passed).",
+    "fingerprint": "8f87079aa715c4a87b48d98b198284f7d8159b39df9988720ac55efa6e0f9350"
+  },
   "project.checks": {
     "assessment": "supported",
     "date": "2026-12-13",

@@ -405,6 +405,22 @@ cumulus check --require-reviews && cumulus chunks --jsonl
 <!-- watch[cli.passages] -->
 Keep each citation location. Reuse an embedding when the passage key matches and refresh the review state before citing the passage. Require `status` to be `ok` and `assessment` to be `supported`. A review can expire without changing the key or fingerprint. [See the export format](FORMAT.md#export-passages).
 
+## Link a glossary and specification
+
+<!-- claim[cli.spec] -->
+Use `cumulus spec` to ratchet retired words toward zero and link `spec[impl|verify|ref id(+N)]` markers to a pinned specification index. The subcommands operate directly on specification entry files or a `.spec/` directory and do not read `cumulus.json` or `cumulus.reviews.json`.
+
+<!-- watch[cli.spec] -->
+```sh
+cumulus spec build --check
+cumulus spec sync ../spec/index.json --commit 0123456789abcdef0123456789abcdef01234567
+cumulus spec ledger --tighten
+cumulus spec check --diff-base origin/main
+```
+
+<!-- watch[cli.spec] -->
+See the [subcommand summary](FORMAT.md#link-terms-and-specification-statements) for `.spec/repo.json`, `.spec/ledger.json`, query commands, and exit codes.
+
 ## Replay a documentation bug
 
 When Vapor added GitLab URLs, one revision of its manual listed GitLab in the command reference and said “GitHub only” under limits. Replay that change from a Cumulus checkout with a full Vapor clone beside it.

@@ -2,6 +2,7 @@
 mod cli_properties;
 mod probe_cli;
 mod reference_cli;
+mod spec_cli;
 
 use anyhow::{Result, ensure};
 use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum, error::ErrorKind};
@@ -71,6 +72,8 @@ enum Command {
     Demo,
     /// Try a literal or JSON edit in memory. Exit 1 if it would reopen no claims.
     Probe(probe_cli::ProbeArgs),
+    /// Check glossary terms, retired names, versioned spec statements, and evidence pointers
+    Spec(spec_cli::SpecArgs),
     /// Replay source and document edits from cumulus.tests.json and check the exact affected claims
     Test,
     /// Check sources, passages, and evidence. Exit 1 for pending work.
@@ -280,6 +283,9 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
         )?;
         return Ok(());
     }
+    if let Spec(args) = &cli.command {
+        return args.run(cli.json, out, status);
+    }
     let mut project = Project::open(".")?.require_reviews(matches!(
         cli.command,
         Prepare { .. }
@@ -446,7 +452,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             }
             report(out, &pending, cli.json, *view)?;
         }
-        Demo | RecordBatch | Test | Probe(_) | References(_) => unreachable!(),
+        Demo | Spec(_) | RecordBatch | Test | Probe(_) | References(_) => unreachable!(),
     }
     Ok(())
 }
