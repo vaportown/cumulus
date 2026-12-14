@@ -25,7 +25,8 @@ pub(crate) struct ProbeArgs {
         long,
         value_name = "JSON",
         requires = "pointer",
-        allow_negative_numbers = true
+        // JSON permits signed exponents that clap's number grammar rejects.
+        allow_hyphen_values = true
     )]
     pub(crate) value: Option<String>,
     /// Read one object with before and after or pointer and value from stdin

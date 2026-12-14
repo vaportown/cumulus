@@ -176,7 +176,14 @@ fn validate_the_complete_edit_and_keep_private_values_out_of_errors() {
     ] {
         probe(root, &args, "", 2);
     }
-    probe(root, &["--pointer", "/0/other", "--value", "-1"], "", 1);
+    for number in ["-1", "-1.5e-100", "-1E-3", "-0e+1"] {
+        let flags = probe(root, &["--pointer", "/0/other", "--value", number], "", 1);
+        let input = format!(r#"{{"pointer":"/0/other","value":{number}}}"#);
+        assert_eq!(flags, probe(root, &["--stdin"], &input, 1));
+    }
+    for invalid in ["--json", "-1.5e-", "-1E999", "--sensitive"] {
+        probe(root, &["--pointer", "/0/other", "--value", invalid], "", 2);
+    }
     assert_eq!(fs::read(root.join("cue.json")).unwrap(), input);
 }
 

@@ -2344,6 +2344,20 @@
       "expect": ["cli.probe"],
       "expectBroken": ["cli.probe"]
     },
+    "fields.exponent": {
+      "path": "src/probe_cli.rs",
+      "before": "allow_hyphen_values = true",
+      "after": "allow_negative_numbers = true",
+      "expect": ["cli.probe"],
+      "expectBroken": []
+    },
+    "fields.preserve": {
+      "path": "skills/maintain-content/SKILL.md",
+      "kind": "document",
+      "before": "Preserve the target quote and change a qualifier.",
+      "after": "Remove the target quote.",
+      "expect": ["cli.probe"]
+    },
     "fields.input": {
       "path": "src/probe_cli.rs",
       "before": "value: Box<serde_json::value::RawValue>",
@@ -2437,8 +2451,8 @@
     },
     "fields.stdin-object": {
       "path": "FORMAT.md",
-      "before": "{\"pointer\":\"/cues/0/speak\",\"value\":\"Use the Linux build.\"}",
-      "after": "{\"pointer\":\"/cues/0/speak\",\"after\":\"Use the Linux build.\"}",
+      "before": "{\"pointer\":\"/cues/0/speak\",\"value\":\"Download the Linux build. Only x86-64 is supported.\"}",
+      "after": "{\"pointer\":\"/cues/0/speak\",\"after\":\"Download the Linux build. Only x86-64 is supported.\"}",
       "expect": ["cli.probe"],
       "kind": "document"
     },

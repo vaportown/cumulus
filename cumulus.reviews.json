@@ -14,7 +14,7 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Both the candidate and the pinned release passed all 319 registry cases, including 37 controls. The native field cases rejected mixed edits, missing pointers, unchanged values, and a result one value above the file limit. All 230 projected list edits agreed with independent scans of the edited files.",
+    "evidence": "Both the candidate and the pinned release passed all 321 registry cases, including 37 controls. The native field cases rejected mixed edits, missing pointers, unchanged values, and a result one value above the file limit. All 230 projected list edits agreed with independent scans of the edited files.",
     "fingerprint": "b8cbbd6aafa1951f6a18d59a558d072b01caa1bcdaa82eb319312a0a79cf0553"
   },
   "cli.demo": {
@@ -32,8 +32,8 @@
   "cli.each": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Compared each proposed edit with a scan of the edited file in separate fixtures for video captions, Mac checkpoints, and vlint. All 230 agreed, including 90 controls. The appended word and ninth checkpoint changed the ordered lists. Missing fields failed. Timing changes stayed quiet. The Rust tests covered duplicates, nulls, and the lookup budget.",
-    "fingerprint": "e492263960f1defe6a21ffa84bf1fcef37cff94cbc164c2a5024a6349f64cf3f"
+    "evidence": "All 230 simulated edits agreed with on-disk scans of video captions, Mac checkpoints, and vlint, including 90 controls. Appending a word or checkpoint changed the list. Retiming stayed quiet. The combined README example caught the changed word as a source failure and the voice change as a passage edit.",
+    "fingerprint": "46d8a8f20c62eb0f889a08fb5bce5acfeb2721657bb56eda6c62380bddddd4f2"
   },
   "cli.evidence": {
     "assessment": "supported",
@@ -74,8 +74,8 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The four README probes printed the expected source and document IDs or exited 1 on a control. Removing the download marker failed the saved wording case. Flags and standard input selected the same repeated text. Twelve edits to four upstream reviews isolated changed fingerprints and failed assessments from date controls.",
-    "fingerprint": "2e105712ce83fa0497c3aa190589743713a8b1a21e82320b4428eaad84cf3efc"
+    "evidence": "The four README probes and both versions of the voice example preserved the inputs and selected the correct role. Keeping the quote and adding a restriction reopened the passage. Removing the quote failed. Flags and standard input agreed on -1.5e-100 and -1E-3. Twelve edits to four upstream reviews separated changed claims, withdrawn assessments, and date controls.",
+    "fingerprint": "c7513fb39fd2252bd232bb63aea704e0624b555f132476d8698a53f19af56b55"
   },
   "cli.references": {
     "assessment": "supported",

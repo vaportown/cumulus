@@ -103,7 +103,7 @@ For a multiline literal edit or text that should stay out of process arguments, 
 The probe uses the [case rules](#exercise-a-source-selector) for matching, line endings, and input limits. For a literal edit, the old text must occur once, including overlaps. Use neighboring text to distinguish repeated commands. An empty replacement deletes the match. Use `--before=--flag` for a value that starts with a hyphen. Keep secrets out of command arguments and shell history.
 
 <!-- watch[cli.probe] -->
-With Cumulus 0.11 or later, use `cumulus probe PATH --pointer POINTER --value JSON` to replace one value. You can send `{"pointer":"/cues/0/speak","value":"Use the Linux build."}` through `--stdin`. Use `""` as the pointer for the root. The Rust method `Project::probe_pointer` accepts the replacement as JSON text.
+With Cumulus 0.11 or later, use `cumulus probe PATH --pointer POINTER --value JSON` to replace one value. To qualify the spoken line while keeping its required quote, send `{"pointer":"/cues/0/speak","value":"Download the Linux build. Only x86-64 is supported."}` through `--stdin`. Use `""` as the pointer for the root. The Rust method `Project::probe_pointer` accepts the replacement as JSON text.
 
 <!-- watch[cli.probe] -->
 The pointer must resolve in the original file. The replacement must differ under the [JSON comparison rules](#select-source-values). Cumulus writes compact JSON into the selected span in memory. It preserves all other bytes after line ending normalization. Use a literal edit to test spelling, formatting, or a deletion.

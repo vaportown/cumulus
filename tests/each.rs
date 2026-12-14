@@ -174,25 +174,54 @@ proptest! {
 
 #[test]
 fn the_readme_caption_example_covers_the_player_input() {
-    let raw = include_str!("../README.md")
+    let examples: Vec<Value> = include_str!("../README.md")
         .split_once("## Cover scripts and retrieval")
         .unwrap()
         .1
         .split("```json\n")
         .skip(1)
-        .map(|block| block.split_once("```").unwrap().0)
-        .find(|entry| entry.contains("\"each\""))
+        .map(|block| serde_json::from_str(block.split_once("```").unwrap().0).unwrap())
+        .collect();
+    let target = examples
+        .iter()
+        .find(|entry| entry.get("quote").is_some())
         .unwrap();
-    let source: Value = serde_json::from_str(raw).unwrap();
-    let cue = json!({"cues":[{"words":[{"text":"Download","startSec":0},{"text":"the"},{"text":"Linux"},{"text":"build."}]}]});
-    let registry = json!({"version":1,"documents":[],"claims":{
-        "caption":{"statement":"Download instructions","review":"Read the caption","sources":[source]}
+    let source = examples
+        .iter()
+        .find(|entry| entry.get("each").is_some())
+        .unwrap();
+    let cue = json!({"cues":[{
+        "display":"Download the Linux build.", "speak":"Download the Linux build.",
+        "words":[{"text":"Download","startSec":0},{"text":"the"},{"text":"Linux"},{"text":"build."}]
+    }]});
+    let registry = json!({"version":1,"documents":["episode.json"],"claims":{
+        "caption":{"statement":"Download instructions","review":"Read the caption","sources":[source],"targets":[target]}
     }});
     let p = Project::from_files(BTreeMap::from([
         ("cumulus.json".into(), registry.to_string()),
         ("episode.json".into(), cue.to_string()),
     ]))
     .unwrap();
+    // Replay the format and skill examples against the README's required
+    // quote. Replacing the quote entirely invalidates the document.
+    let example = include_str!("../FORMAT.md")
+        .split('`')
+        .find(|s| s.starts_with(r#"{"pointer":"/cues/0/speak","value":"#))
+        .unwrap();
+    let edit: Value = serde_json::from_str(example).unwrap();
+    let pointer = edit["pointer"].as_str().unwrap();
+    let value = edit["value"].to_string();
+    let skill = include_str!("../skills/maintain-content/SKILL.md");
+    assert!(skill.contains(&format!("--pointer {pointer} --value '{value}' --json")));
+    let report = p
+        .probe_pointer("episode.json", pointer, &value, None)
+        .unwrap();
+    assert_eq!(report.document.unwrap(), ["caption"]);
+    assert!(report.source.unwrap().is_empty());
+    assert!(
+        p.probe_pointer("episode.json", pointer, r#""Remove everything.""#, None)
+            .is_err()
+    );
     assert!(
         p.probe_pointer("episode.json", "/cues/0/words/0/startSec", "1", None)
             .unwrap()
