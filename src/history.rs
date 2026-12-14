@@ -1,6 +1,9 @@
 //! Read only the selected paths. Git receives fixed arguments and object
 //! names. A missing path and a missing object in an incomplete clone differ.
-use crate::storage::{Budget, MAX_FILE, normalize, validate_path};
+use crate::{
+    registry::Registry,
+    storage::{Budget, MAX_FILE, Root, normalize, validate_path},
+};
 use anyhow::{Context, Result, ensure};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -66,8 +69,10 @@ fn output(cmd: &mut Command, limit: u64) -> Result<String> {
     Ok(body)
 }
 
+const MAX_TRACKED_BYTES: u64 = 32 << 20;
+
 pub(crate) fn tracked(root: &Path) -> Result<String> {
-    output(git(root).args(["ls-files", "-z"]), 32 << 20).context("list tracked documents")
+    output(git(root).args(["ls-files", "-z"]), MAX_TRACKED_BYTES).context("list tracked documents")
 }
 
 fn oid(s: &str) -> bool {
@@ -135,13 +140,53 @@ pub fn read_revision(
     names: &[&str],
 ) -> Result<BTreeMap<String, String>> {
     let commit = revision(root, reference)?;
+    read_commit(root, &commit, &names.iter().copied().collect())
+}
+
+/// Resolve the reference once. Neither the current registry nor the index
+/// determines which historical passages can lose coverage.
+pub(crate) fn coverage_base(
+    root: &Path,
+    reference: &str,
+) -> Result<(String, Registry, Root, BTreeSet<String>)> {
+    ensure!(reference.len() <= 4096, "invalid revision");
+    let commit = revision(root, reference)?;
+    let registry = {
+        let files = read_commit(root, &commit, &BTreeSet::from(["cumulus.json"]))?;
+        let text = files
+            .get("cumulus.json")
+            .context("cumulus.json missing at the base revision")?;
+        // Deserialization errors can include quote text from the registry.
+        Registry::parse(text)
+            .map_err(|_| anyhow::anyhow!("invalid cumulus.json at the base revision"))?
+    };
+    let names = Root::expand_documents(&registry.documents, || {
+        output(
+            git(root).args(["ls-tree", "-r", "-z", "--name-only", &commit]),
+            MAX_TRACKED_BYTES,
+        )
+        .context("list tracked documents at the base revision")
+    })?;
+    let files = read_commit(root, &commit, &names)?;
+    if let Some(missing) = names.iter().find(|name| !files.contains_key(*name)) {
+        anyhow::bail!("{missing}: document missing at the base revision");
+    }
+    Ok((commit, registry, Root::Memory(files), names))
+}
+
+fn read_commit(
+    root: &Path,
+    commit: &str,
+    names: &BTreeSet<impl AsRef<str>>,
+) -> Result<BTreeMap<String, String>> {
     let mut objects = BTreeMap::new();
     let mut chunk = Vec::new();
     let mut size = 0;
-    for name in names.iter().copied().collect::<BTreeSet<_>>() {
+    for name in names {
+        let name = name.as_ref();
         validate_path(name)?;
         if size + name.len() > 64 * 1024 {
-            tree(root, &commit, &chunk, &mut objects)?;
+            tree(root, commit, &chunk, &mut objects)?;
             chunk.clear();
             size = 0;
         }
@@ -149,7 +194,7 @@ pub fn read_revision(
         size += name.len() + 16;
     }
     if !chunk.is_empty() {
-        tree(root, &commit, &chunk, &mut objects)?;
+        tree(root, commit, &chunk, &mut objects)?;
     }
     let mut files = BTreeMap::new();
     if objects.is_empty() {
@@ -182,7 +227,9 @@ pub fn read_revision(
         files.insert(
             name.clone(),
             normalize(
-                String::from_utf8(body).with_context(|| format!("{name}: base is not UTF-8"))?,
+                String::from_utf8(body)
+                    .map_err(|err| err.utf8_error())
+                    .with_context(|| format!("{name}: base is not UTF-8"))?,
             ),
         );
     }
@@ -190,4 +237,114 @@ pub fn read_revision(
     drop(output);
     ensure!(batch.0.wait()?.success(), "git cat-file failed");
     Ok(files)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{fs, os::unix::fs::symlink};
+
+    fn fixture_git(root: &Path, args: &[&str]) -> String {
+        output(
+            git(root)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .args([
+                    "-c",
+                    "core.hooksPath=/dev/null",
+                    "-c",
+                    "commit.gpgSign=false",
+                    "-c",
+                    "user.name=Cumulus",
+                    "-c",
+                    "user.email=ci@example.org",
+                ])
+                .args(args),
+            4096,
+        )
+        .unwrap()
+    }
+
+    fn commit(root: &Path, patterns: &[&str]) {
+        let registry = serde_json::json!({"version":1,"documents":patterns,"claims":{
+            "old":{"statement":"An example","review":"Read the source","sources":[{"path":"source"}]}
+        }});
+        fs::write(root.join("cumulus.json"), registry.to_string()).unwrap();
+        fixture_git(root, &["add", "-A"]);
+        fixture_git(root, &["commit", "-qm", "Save documents"]);
+    }
+
+    #[test]
+    fn coverage_reads_only_documents_from_the_resolved_tree() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        fixture_git(root, &["init", "-q", "--template="]);
+        fs::create_dir_all(root.join("docs/sub")).unwrap();
+        fs::write(root.join("docs/sub/old file.md"), "first\r\nsecond\r").unwrap();
+        fs::write(root.join("docs/other.md"), "other").unwrap();
+        for path in ["docs/ignored.MD", "source", "cumulus.reviews.json"] {
+            fs::write(root.join(path), [0xff]).unwrap();
+        }
+        commit(root, &["docs/*.md", "docs/other.md"]);
+        let old = fixture_git(root, &["rev-parse", "HEAD"]);
+        fs::rename(root.join("docs/sub/old file.md"), root.join("new.md")).unwrap();
+        fs::write(root.join("docs/other.md"), "edited").unwrap();
+        commit(root, &["new.md"]);
+        fixture_git(root, &["replace", old.trim(), "HEAD"]);
+
+        let (sha, registry, snapshot, names) = coverage_base(root, "HEAD^").unwrap();
+        assert_eq!(sha, old.trim());
+        assert_eq!(registry.documents, ["docs/*.md", "docs/other.md"]);
+        let expected = BTreeMap::from([
+            ("docs/other.md".to_owned(), "other".to_owned()),
+            (
+                "docs/sub/old file.md".to_owned(),
+                "first\nsecond\n".to_owned(),
+            ),
+        ]);
+        assert_eq!(names, expected.keys().cloned().collect());
+        let Root::Memory(files) = snapshot else {
+            panic!("expected a snapshot")
+        };
+        assert_eq!(files, expected);
+    }
+
+    #[test]
+    fn coverage_requires_a_valid_registry_and_every_selected_file() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        fixture_git(root, &["init", "-q", "--template="]);
+        let failure = || format!("{:#}", coverage_base(root, "HEAD").err().unwrap());
+        fixture_git(root, &["commit", "--allow-empty", "-qm", "No registry"]);
+        assert!(failure().contains("cumulus.json missing"));
+        fs::write(
+            root.join("cumulus.json"),
+            r#"{"version":"PRIVATE","documents":[],"claims":{}}"#,
+        )
+        .unwrap();
+        fixture_git(root, &["add", "cumulus.json"]);
+        fixture_git(root, &["commit", "-qm", "Invalid registry"]);
+        let message = failure();
+        assert!(message.contains("invalid cumulus.json"));
+        assert!(!message.contains("PRIVATE"));
+
+        fs::write(root.join("guide.md"), "guide").unwrap();
+        commit(root, &["Guide.md"]);
+        assert!(failure().contains("Guide.md: document missing"));
+        assert!(
+            read_revision(root, "HEAD", &["Guide.md"])
+                .unwrap()
+                .is_empty()
+        );
+        commit(root, &["docs/*.md"]);
+        assert!(failure().contains("no tracked documents"));
+        fs::write(root.join("guide.md"), b"PRIVATE\xff").unwrap();
+        commit(root, &["guide.md"]);
+        let message = failure();
+        assert!(message.contains("guide.md: base is not UTF-8"));
+        assert!(!message.contains("PRIVATE"));
+        symlink("guide.md", root.join("link.md")).unwrap();
+        commit(root, &["*.md"]);
+        assert!(failure().contains("link.md: expected a regular file"));
+    }
 }

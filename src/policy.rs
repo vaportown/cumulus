@@ -192,6 +192,36 @@ pub(crate) fn passage_span(
     start..end
 }
 
+/// Compare identical word sequences within one document. Only a decrease
+/// in covered copies paired with an increase in uncovered copies counts.
+pub(crate) fn lost_passages(
+    old_owned: usize,
+    old_free: usize,
+    new_owned: usize,
+    new_free: usize,
+) -> usize {
+    old_owned
+        .saturating_sub(new_owned)
+        .min(new_free.saturating_sub(old_free))
+}
+
+/// The short side of a split is evidence only when exactly one part
+/// keeps a selector and the other fits below the ordinary phrase window.
+pub(crate) fn split_fragment(
+    first: usize,
+    second: usize,
+    first_kept: bool,
+    second_kept: bool,
+    window: usize,
+) -> Option<std::ops::Range<usize>> {
+    if first == 0 || second == 0 || first_kept == second_kept {
+        return None;
+    }
+    let end = first.checked_add(second)?;
+    let gap = if first_kept { first..end } else { 0..first };
+    (gap.len() < window).then_some(gap)
+}
+
 /// v1 orders markers, then quotes, then literal watches. If identical
 /// local contexts trade places across the marker/literal boundary, only
 /// an intervening entry from another file can change the global sequence.
@@ -403,6 +433,41 @@ impl RangeWork {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    fn split_fragments_never_include_the_retained_side() {
+        let [a, b, window]: [usize; 3] = kani::any();
+        let [left, right]: [bool; 2] = kani::any();
+        let gap = split_fragment(a, b, left, right, window);
+        let total = a as u128 + b as u128;
+        let eligible = a > 0
+            && b > 0
+            && total <= usize::MAX as u128
+            && ((left && !right && b < window) || (right && !left && a < window));
+        assert_eq!(gap.is_some(), eligible);
+        if let Some(range) = gap {
+            assert!(range.start < range.end && range.end as u128 <= total);
+            if left {
+                assert!(range.start == a && range.len() == b);
+            } else {
+                assert!(range.start == 0 && range.end == a);
+            }
+        }
+    }
+
+    #[kani::proof]
+    fn lost_passages_preserve_multiplicity() {
+        let [a, b, c, d]: [usize; 4] = kani::any();
+        let n = lost_passages(a, b, c, d);
+        assert_eq!(n > 0, a > c && d > b);
+        assert!(n <= a && n <= d);
+        if n > 0 {
+            // The pairs consume all losses on at least one side, count
+            // neither mere deletions nor additions, and fit both iterators.
+            assert!(n + c <= a && n + b <= d);
+            assert!(n + c == a || n + b == d);
+        }
+    }
 
     #[kani::proof]
     #[kani::unwind(10)]

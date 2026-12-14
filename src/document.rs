@@ -68,7 +68,7 @@ pub(crate) struct Document {
 }
 
 pub(crate) type Documents = BTreeMap<String, Document>;
-type Targets = HashMap<String, Vec<Occurrence>>;
+pub(crate) type Targets = HashMap<String, Vec<Occurrence>>;
 
 static START: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^[\s\x1c-\x1f]*(<!--|//|#|\{/\*|/\*)[\s\x1c-\x1f]*(claim|watch)\[").unwrap()
@@ -175,6 +175,10 @@ impl Document {
         }
         ensure!(pending.is_none(), "{path}: marker has no target");
         Ok(doc)
+    }
+
+    pub(crate) fn uses_paragraphs(&self) -> bool {
+        self.paragraphs
     }
 
     pub fn lines(&self) -> impl Iterator<Item = &str> {
@@ -535,11 +539,21 @@ pub(crate) fn collect(
     registry: &Registry,
     budget: &mut Budget,
 ) -> Result<(Documents, Targets)> {
+    collect_named(root, registry, root.documents(&registry.documents)?, budget)
+}
+
+/// Use one expansion for all targets, including a historical Git tree.
+pub(crate) fn collect_named(
+    root: &Root,
+    registry: &Registry,
+    names: BTreeSet<String>,
+    budget: &mut Budget,
+) -> Result<(Documents, Targets)> {
     let mut docs = BTreeMap::new();
     let mut targets = targets_for(registry);
     let mut work = Budget::new(2 << 30);
     let mut selectors = Passages::new(registry);
-    for name in root.documents(&registry.documents)? {
+    for name in names {
         let text = root
             .read(&name)?
             .with_context(|| format!("{name}: document missing"))?;

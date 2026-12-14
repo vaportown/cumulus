@@ -178,6 +178,43 @@ The source cases can pass after someone removes the marker in `install.md`. Add 
 
 Run `cumulus test`. Expect `4 of 4 cases passed`. Delete the marker above the download step and run the command again. The two source cases pass, but `restrict-download` reports `missed cli.platforms`. Restore the marker. Use this pair of tests for instructions that can drift apart across a guide, a caption, and a spoken line.
 
+## Find a passage that lost its marker
+
+<!-- claim[cli.coverage] -->
+An edit can keep the marker and leave the instruction outside its reach. With Cumulus 0.14 or later, start from the committed example above. Add one sentence and a blank line to `install.md`.
+
+<!-- watch[cli.coverage] -->
+```md
+# Install
+
+<!-- claim[cli.platforms] -->
+Choose your platform.
+
+Download the Linux build.
+```
+
+<!-- watch[cli.coverage] -->
+```sh
+cumulus coverage --since HEAD
+```
+
+<!-- watch[cli.coverage] -->
+The marker covers “Choose your platform.” The comparison finds the four words that used to follow it.
+
+<!-- watch[cli.coverage] -->
+```text
+install.md:6  4 words without a claim  cli.platforms at install.md:4
+```
+
+<!-- watch[cli.coverage] -->
+Remove the blank line between the sentences and run the command again. Expect zero gaps. For two independent instructions, give each its own marker. Keep a case for the download sentence so the next edit tests it directly.
+
+<!-- watch[cli.coverage] -->
+Use `--json` to inspect the old and new locations without printing the passage. A match asks for review. Someone may have narrowed the claim on purpose. Check the [matching rules and limits](FORMAT.md#find-lost-coverage) before adding `--fail-on-loss` to CI.
+
+<!-- watch[cli.coverage] -->
+For generated pages, keep a copy of the last build’s registry and its registered documents. From the new build, run `cumulus coverage --against ../previous --json`. Give each snapshot explicit paths to compare the two directories without Git.
+
 ## Decide what should block a change
 
 | Question | Command |
@@ -408,6 +445,9 @@ Wait for exit 0 before updating the index. If any claim needs review, the comman
 
 <!-- watch[cli.passages] -->
 Keep each citation location. Reuse an embedding when the passage key matches and refresh the review state before citing the passage. Require `status` to be `ok` and `assessment` to be `supported`. A review can expire without changing the key or fingerprint. [See the export format](FORMAT.md#export-passages).
+
+<!-- watch[cli.coverage] -->
+When an editor moves a cue, compare the project with its previous revision before refreshing the index. `cumulus coverage --since HEAD --json` reports the old and new field addresses if a caption loses its selector. A spoken copy can stay covered on the same line. In Rust, use `current.coverage_against(&previous)?` with two `Project::from_files` snapshots to check an unsaved edit.
 
 ## Link a glossary and specification
 

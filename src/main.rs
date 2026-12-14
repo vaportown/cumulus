@@ -102,6 +102,23 @@ enum Command {
         #[command(flatten)]
         view: ReportView,
     },
+    /// Find surviving text that lost its review markers or selectors
+    Coverage {
+        /// Compare the current passages with those at a local commit
+        #[arg(
+            long,
+            value_name = "REF",
+            conflicts_with = "against",
+            required_unless_present = "against"
+        )]
+        since: Option<String>,
+        /// Use a directory with its own registry and earlier documents
+        #[arg(long, value_name = "DIR")]
+        against: Option<std::path::PathBuf>,
+        /// Exit 1 when a matching passage lost coverage
+        #[arg(long)]
+        fail_on_loss: bool,
+    },
     /// List every claim with its occurrences
     Scan {
         #[command(flatten)]
@@ -300,6 +317,62 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
         _ => false,
     };
     let mut project = Project::open(".")?.require_reviews(require_reviews);
+    if let Coverage {
+        since,
+        against,
+        fail_on_loss,
+    } = &cli.command
+    {
+        let report = match (since, against) {
+            (Some(reference), None) => project.coverage_since(reference)?,
+            (None, Some(dir)) => project.coverage_against(&Project::open(dir)?)?,
+            _ => anyhow::bail!("choose --since REF or --against DIR"),
+        };
+        if *fail_on_loss && !report.gaps.is_empty() {
+            *status = 1;
+        }
+        if cli.json {
+            return json(out, &report);
+        }
+        for gap in &report.gaps {
+            let place = |p: &cumulus::CoverageLocation| {
+                let mut text = format!("{}:{}", safe(&p.path), p.start_line);
+                if p.end_line != p.start_line {
+                    text.push_str(&format!("-{}", p.end_line));
+                }
+                if let Some(pointer) = &p.pointer {
+                    text.push_str(&format!(" [{}]", safe(pointer)));
+                }
+                text
+            };
+            writeln!(
+                out,
+                "{}  {} {} without a claim  {} at {}{}",
+                place(&gap.current),
+                gap.words,
+                if gap.words == 1 { "word" } else { "words" },
+                gap.claims.join(", "),
+                place(&gap.previous),
+                if gap.ambiguous {
+                    " (repeated text)"
+                } else {
+                    ""
+                }
+            )?;
+        }
+        for path in &report.unregistered {
+            writeln!(out, "outside the current registry  {}", safe(path))?;
+        }
+        writeln!(
+            out,
+            "{} possible gaps in {} documents since {} ({}-word windows, whole lines, and splits)",
+            report.gaps.len(),
+            report.current_documents,
+            report.base.as_deref().unwrap_or("the previous snapshot"),
+            report.window_words
+        )?;
+        return Ok(());
+    }
     if let References(args) = &cli.command {
         return references(&project, args, out, cli.json, status);
     }
@@ -468,7 +541,9 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             }
             report(out, &pending, cli.json, *view)?;
         }
-        Demo | Spec(_) | RecordBatch | Test | Probe(_) | References(_) => unreachable!(),
+        Demo | Spec(_) | Coverage { .. } | RecordBatch | Test | Probe(_) | References(_) => {
+            unreachable!()
+        }
     }
     Ok(())
 }
