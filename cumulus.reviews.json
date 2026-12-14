@@ -116,8 +116,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The 0.14.0 release attests to f9291e11. The action at e8c89aa4 has the matching manifest. Its outputs and executable matched the signed download. Both the tagged Cargo install and the verified Mac download passed four examples and caught the removed marker. The setup tests rejected invalid downloads.",
-    "fingerprint": "67212bab9bee7b846472298bd503078c4e3507760e58d362fe2253de0d6ff8f0"
+    "evidence": "Verified all five assets against the immutable 0.15.0 release and the signed release commit 615b4107. The action manifest, outputs, and installed Apple binary matched those assets. Its four README cases passed. Removing the marker, moving the document out of scope, and restoring coverage returned the expected results. The short spec report matched the candidate. Installer tests rejected invalid releases and downloads.",
+    "fingerprint": "7e68bbf979561df74bb2b2fea4450c6cb54c5348e57cd78f1891954d33f7e1d5"
   },
   "cli.spec": {
     "assessment": "supported",
