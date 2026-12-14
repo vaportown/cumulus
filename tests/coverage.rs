@@ -926,6 +926,61 @@ fn git_exclusions_distinguish_a_move_from_deletion_and_scope_changes() {
 }
 
 #[test]
+fn intent_to_add_neither_invents_nor_hides_a_move() {
+    let plan = registry(json!(["*.md"]));
+    for moved in [false, true] {
+        let dir = checkout(&plan, &[("a.md", ""), ("keep.md", "Keep this page.")]);
+        let root = dir.path();
+        fs::write(root.join("draft.txt"), "Unrelated work").unwrap();
+        git(root, &["add", "-N", "draft.txt"]);
+        if moved {
+            git(root, &["mv", "a.md", "a.txt"]);
+            assert_eq!(
+                guarded(root, 1)["exclusions"],
+                json!([{"previous":"a.md", "current":"a.txt"}])
+            );
+        } else {
+            git(root, &["rm", "-q", "a.md"]);
+            assert_eq!(guarded(root, 0)["exclusions"], json!([]));
+        }
+    }
+}
+
+#[test]
+fn incomplete_coverage_output_is_an_error_even_with_findings() {
+    let dir = checkout(
+        &registry(json!(["*.md"])),
+        &[("a.md", "Moved."), ("keep.md", "Keep this page.")],
+    );
+    let root = dir.path();
+    git(root, &["mv", "a.md", "a.txt"]);
+    assert_eq!(guarded(root, 1)["exclusions"][0]["current"], "a.txt");
+    for json in [true, false] {
+        for guard in [true, false] {
+            let (read, write) = std::io::pipe().unwrap();
+            drop(read);
+            let mut command = Command::new(env!("CARGO_BIN_EXE_cumulus"));
+            command.args(["coverage", "--since", "HEAD"]);
+            if json {
+                command.arg("--json");
+            }
+            if guard {
+                command.arg("--fail-on-exclusion");
+            }
+            let result = command
+                .current_dir(root)
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .stdout(write)
+                .output()
+                .unwrap();
+            assert_eq!(result.status.code(), Some(2), "json={json}, guard={guard}");
+            assert!(!result.stderr.is_empty());
+        }
+    }
+}
+
+#[test]
 fn identical_git_blobs_need_an_unambiguous_pair_across_the_entire_diff() {
     let dir = checkout(
         &registry(json!(["*.md"])),

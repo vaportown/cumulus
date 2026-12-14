@@ -20,6 +20,9 @@ pub(crate) fn exclusions(
         git(root).args([
             "diff-index",
             "--cached",
+            // A draft added with git add -N has no staged content. Git
+            // otherwise presents it as a new file with the empty blob ID.
+            "--ita-invisible-in-index",
             "--no-renames",
             "--no-relative",
             "--no-color",

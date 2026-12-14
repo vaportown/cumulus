@@ -20,8 +20,8 @@
   "cli.coverage": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The README split left four words outside their claim even with a fresh supporting review. Removing the blank line restored coverage. The 31 coverage tests included duplicate text, one-word restrictions, Unicode separators, two snapshots, and compact JSON with separate speech and caption selectors. The generated tests ran with 2,048 cases. Comparing 128 revisions across 15 repositories with 0.14.0 preserved every previous report field and all 56 passage findings.",
-    "fingerprint": "f80fa169f11268e74cd9ce0965f54561acc12a89f523714d4269409cb8e62495"
+    "evidence": "The README split left four words outside their claim even with a fresh supporting review. Removing the blank line restored coverage. The 33 coverage tests included duplicate text, one-word restrictions, Unicode separators, two snapshots, and compact JSON with separate speech and caption selectors. The generated tests ran with 2,048 cases. Comparing 129 revisions across 15 repositories with 0.14.0 preserved every previous report field and all 56 passage findings. A closed pipe returned 2 with and without an exclusion finding in JSON and text output.",
+    "fingerprint": "298ef87e74661e268670a4232657cd3b314d62e017d1872d78e93245de0e012e"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -50,8 +50,8 @@
   "cli.exclusions": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Moved 15 website inputs carrying 62 references. All 15 moves outside the document patterns and all 15 retained paths were flagged. Deletions, covered moves, and repaired registrations gave zero exclusions. Both forms of the README trial passed. A different index could not hide the move. The Git tests covered duplicate blobs, unprintable names, and both object ID lengths. Kani verified that order preserves a unique pair and that ambiguity persists.",
-    "fingerprint": "a04fcf2a021b3c774d9df1fc8b540445f8ec665f34e93791197d724f3ab9a21f"
+    "evidence": "Moved 15 website inputs carrying 62 references. All 15 moves outside the document patterns and all 15 retained paths were flagged. Deletions, covered moves, and repaired registrations gave zero exclusions. Both forms of the README trial passed. A different index could not hide the move. The Git tests covered duplicate blobs, unprintable names, and both object ID lengths. Kani verified that order preserves a unique pair and that ambiguity persists. An unrelated intent-to-add entry neither created nor hid an empty-file pair. Text and JSON returned 2 on a closed pipe and 1 for a complete finding.",
+    "fingerprint": "44c857a9aa30ec2e6600e2539de73b328f4c2cde3be0f44df11c5cb17531cd20"
   },
   "cli.impact": {
     "assessment": "supported",

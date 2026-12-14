@@ -333,72 +333,73 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             _ => anyhow::bail!("choose --since REF or --against DIR"),
         };
         let exclusions = report.exclusions.as_deref().unwrap_or_default();
-        if (*fail_on_loss && !report.gaps.is_empty())
-            || (*fail_on_exclusion && !exclusions.is_empty())
-        {
-            *status = 1;
-        }
         if cli.json {
-            return json(out, &report);
-        }
-        for gap in &report.gaps {
-            let place = |p: &cumulus::CoverageLocation| {
-                let mut text = format!("{}:{}", safe(&p.path), p.start_line);
-                if p.end_line != p.start_line {
-                    text.push_str(&format!("-{}", p.end_line));
+            json(out, &report)?;
+        } else {
+            for gap in &report.gaps {
+                let place = |p: &cumulus::CoverageLocation| {
+                    let mut text = format!("{}:{}", safe(&p.path), p.start_line);
+                    if p.end_line != p.start_line {
+                        text.push_str(&format!("-{}", p.end_line));
+                    }
+                    if let Some(pointer) = &p.pointer {
+                        text.push_str(&format!(" [{}]", safe(pointer)));
+                    }
+                    text
+                };
+                writeln!(
+                    out,
+                    "{}  {} {} without a claim  {} at {}{}",
+                    place(&gap.current),
+                    gap.words,
+                    if gap.words == 1 { "word" } else { "words" },
+                    gap.claims.join(", "),
+                    place(&gap.previous),
+                    if gap.ambiguous {
+                        " (repeated text)"
+                    } else {
+                        ""
+                    }
+                )?;
+            }
+            let mut known = exclusions.iter().peekable();
+            for path in &report.unregistered {
+                match known.next_if(|item| item.previous == *path) {
+                    Some(item) if item.current != *path => writeln!(
+                        out,
+                        "identical file outside the registry  {}  from {}",
+                        safe(&item.current),
+                        safe(path)
+                    )?,
+                    Some(_) => writeln!(out, "tracked outside the registry  {}", safe(path))?,
+                    None => writeln!(out, "outside the current registry  {}", safe(path))?,
                 }
-                if let Some(pointer) = &p.pointer {
-                    text.push_str(&format!(" [{}]", safe(pointer)));
-                }
-                text
-            };
+            }
+            let plural = |n| if n == 1 { "" } else { "s" };
+            if !exclusions.is_empty() {
+                write!(
+                    out,
+                    "{} excluded document{}, ",
+                    exclusions.len(),
+                    plural(exclusions.len())
+                )?;
+            }
             writeln!(
                 out,
-                "{}  {} {} without a claim  {} at {}{}",
-                place(&gap.current),
-                gap.words,
-                if gap.words == 1 { "word" } else { "words" },
-                gap.claims.join(", "),
-                place(&gap.previous),
-                if gap.ambiguous {
-                    " (repeated text)"
-                } else {
-                    ""
-                }
+                "{} possible gap{} in {} document{} since {} ({}-word windows, whole lines, and splits)",
+                report.gaps.len(),
+                plural(report.gaps.len()),
+                report.current_documents,
+                plural(report.current_documents),
+                report.base.as_deref().unwrap_or("the previous snapshot"),
+                report.window_words
             )?;
         }
-        let mut known = exclusions.iter().peekable();
-        for path in &report.unregistered {
-            match known.next_if(|item| item.previous == *path) {
-                Some(item) if item.current != *path => writeln!(
-                    out,
-                    "identical file outside the registry  {}  from {}",
-                    safe(&item.current),
-                    safe(path)
-                )?,
-                Some(_) => writeln!(out, "tracked outside the registry  {}", safe(path))?,
-                None => writeln!(out, "outside the current registry  {}", safe(path))?,
-            }
-        }
-        let plural = |n| if n == 1 { "" } else { "s" };
-        if !exclusions.is_empty() {
-            write!(
-                out,
-                "{} excluded document{}, ",
-                exclusions.len(),
-                plural(exclusions.len())
-            )?;
-        }
-        writeln!(
-            out,
-            "{} possible gap{} in {} document{} since {} ({}-word windows, whole lines, and splits)",
-            report.gaps.len(),
-            plural(report.gaps.len()),
-            report.current_documents,
-            plural(report.current_documents),
-            report.base.as_deref().unwrap_or("the previous snapshot"),
-            report.window_words
-        )?;
+        // A coverage finding requires a complete report, including buffered bytes.
+        out.flush()?;
+        let finding = (*fail_on_loss && !report.gaps.is_empty())
+            || (*fail_on_exclusion && !exclusions.is_empty());
+        *status = u8::from(finding);
         return Ok(());
     }
     if let References(args) = &cli.command {
