@@ -21,6 +21,14 @@ Bind trusted sibling checkouts with `--repo NAME=PATH`. Use one binding per name
 
 When several selectors share a path, add `--selectors --json` to `affected` with Cumulus 0.7 or later. For each `sourceFindings` entry, open `sources[index]` on that claim in the current registry. Check `changed` and `problem` independently. For an empty array, inspect the claim's dependencies, passages, and review deadline.
 
+## Follow text through a rewrite
+
+<!-- watch[cli.coverage] -->
+With Cumulus 0.14 or later, run `cumulus coverage --since origin/main --json` before recording reviews or refreshing an index. Choose a base with a registry. Read both locations for each gap. For `ambiguous` matches, inspect the other copies. Check each `unregistered` path for a deletion, a move, or a file that slipped out of the inventory.
+
+<!-- watch[cli.coverage] -->
+Probe the surviving instruction. For a lost qualifier, restore the paragraph or mark the second passage. For a renamed cue, check the caption and spoken field independently. If the old scope was too broad, keep the narrower check and test any separate fact under its own ID. Save a risky edit and a nearby control. Follow paraphrases with `find` and the diff.
+
 ## Start from an outside change
 
 For an upstream release, run `cumulus references --in NAME --registry-only` with Cumulus 0.9 or later. Use the alias in `sources[].repository`. A path can name a dependency without a URL. A repository match identifies candidates.

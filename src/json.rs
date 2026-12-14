@@ -289,7 +289,11 @@ pub(crate) fn token_span(
                 .context("missing array index")?
         };
     }
-    let token = value.get();
+    span(text, value.get())
+}
+
+fn span(text: &str, token: &str) -> Result<std::ops::Range<usize>> {
+    use anyhow::Context;
     let span = crate::policy::token_offsets(
         text.as_ptr().addr(),
         text.len(),
@@ -302,4 +306,54 @@ pub(crate) fn token_span(
         "invalid JSON token span"
     );
     Ok(span)
+}
+
+/// Visit string values in source order with their RFC 6901 address and
+/// exact byte range. Reuse the bounded decoder for all validity checks. A
+/// single path buffer avoids copying a long common prefix for each sibling.
+pub(crate) fn visit_strings(
+    text: &str,
+    mut visit: impl FnMut(&str, std::ops::Range<usize>) -> Result<()>,
+) -> Result<()> {
+    fn walk(
+        text: &str,
+        raw: &RawValue,
+        pointer: &mut String,
+        visit: &mut impl FnMut(&str, std::ops::Range<usize>) -> Result<()>,
+    ) -> Result<()> {
+        let token = raw.get();
+        let parent = pointer.len();
+        match token.as_bytes().first() {
+            Some(b'{') => {
+                for (key, value) in serde_json::from_str::<Object>(token)?.0 {
+                    pointer.push('/');
+                    pointer.push_str(&key.replace('~', "~0").replace('/', "~1"));
+                    walk(text, value, pointer, visit)?;
+                    pointer.truncate(parent);
+                }
+            }
+            Some(b'[') => {
+                for (i, value) in serde_json::from_str::<Vec<&RawValue>>(token)?
+                    .into_iter()
+                    .enumerate()
+                {
+                    write!(pointer, "/{i}")?;
+                    walk(text, value, pointer, visit)?;
+                    pointer.truncate(parent);
+                }
+            }
+            Some(b'"') => visit(pointer, span(text, token)?)?,
+            _ => {}
+        }
+        Ok(())
+    }
+    // The successful pass bounds the recursion depth and number of values
+    // before any calls to visit, including for a withdrawn field selector.
+    drop(parse(text).map_err(|_| anyhow::anyhow!("invalid JSON document"))?);
+    walk(
+        text,
+        serde_json::from_str(text)?,
+        &mut String::new(),
+        &mut visit,
+    )
 }

@@ -16,6 +16,9 @@ Read [the maintenance skill](skills/maintain-content/SKILL.md) for changes to cl
 
 When changing a selector, keep an example of the edit it should catch and a nearby control in `cumulus.tests.json`. Run `./cumulus test` before and after the change. Use `expectBroken` to test failures separately from changed values. Add a `"kind":"document"` case for the wording and a nearby control. Keep new case fields in the Rust integration tests until the pinned setup action can read them.
 
+<!-- watch[cli.coverage] -->
+Run `./cumulus coverage --since origin/main` when the base has a registry. Inspect both locations, especially split paragraphs, short commands, and moved captions. Probe a material edit in the surviving text. Keep an intentional narrowing narrow and protect a separate fact with its own claim. Run `cargo test --locked --test coverage` after a comparison change.
+
 <!-- watch[cli.probe] -->
 Use `./cumulus probe PATH --before TEXT --after TEXT --json` to try an edit in memory. Check the expected ID for each command in a guide, including inline commands, redirects, and the middle of a fenced example. For a mixed file, check each role separately. When values repeat, select one with `./cumulus probe PATH --pointer POINTER --value JSON --json` and try its neighbor as a control.
 

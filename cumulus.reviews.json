@@ -14,8 +14,14 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Replayed 128 edits across 192 word lists and a separate 128-edit episode batch. Both passed at the limit that stopped them on 0.11.0. All 2,640 word and timing edits matched in batches of 128. Two long-key suites matched the prior output byte for byte after counting only the selection for related paths. Kani verified path overlap for every pair through eight bytes. All 333 cases passed, including 39 controls.",
-    "fingerprint": "55b631ef3f79448d1426a799b9fa1e942508e6c968de8e2a458b76e6fecc8add"
+    "evidence": "All 424 cases passed. The test suite compared pointer edits and ordered passage changes with independent scans. It covered duplicate boundaries, overlapping ranges, missing fields, mixed roles, and the combined manual budget. The CLI comparisons included invalid edits, misses, and controls. Removing the output example and changing its line number both reopen coverage.",
+    "fingerprint": "8964f4b3cbfecf40377803ec5978ec389d8e552bd2bb5d2c5d8ddf1a6a852f4d"
+  },
+  "cli.coverage": {
+    "assessment": "supported",
+    "date": "2026-12-14",
+    "evidence": "The README test records support for the shorter paragraph. The review check passed and coverage located the four omitted words. Rejoining the lines cleared the gap. The strict option exited 1 for a match. An invalid base returned 2 without a report. Across 104 historical changes, 42 leads included intentional narrowing and missed export guidance. The video replay found every one of 288 withdrawn selectors in formatted and compact JSON. Moving all ten selectors from lines to fields stayed quiet. Kani verified the bounds for lost copies and split qualifiers. Four properties passed with 2,048 cases each.",
+    "fingerprint": "be3d5b1fd7e46cc15336bb1ea990c5b059019e0ff24b73b3b8ec20ebd7b2dcf0"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -32,8 +38,8 @@
   "cli.each": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "All 230 simulated edits agreed with on-disk scans of video captions, Mac checkpoints, and vlint, including 90 controls. Appending a word or checkpoint changed the list. Retiming stayed quiet. The combined README example caught the changed word as a source failure and the voice change as a passage edit.",
-    "fingerprint": "46d8a8f20c62eb0f889a08fb5bce5acfeb2721657bb56eda6c62380bddddd4f2"
+    "evidence": "The ordered projection tests passed for list edits, reordering, missing fields, nulls, and independent comparisons against the full array. The video fixtures distinguished timing from the selected caption. The JSON span change did not alter the ordering of decoded fields.",
+    "fingerprint": "90046784ae9485c60fad9eea5919b42b485f373fba663d6b664c61e66ff3c72f"
   },
   "cli.evidence": {
     "assessment": "supported",
@@ -44,8 +50,8 @@
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The history replay selected the forge support change and ignored the copyright and enum controls. In a bound Git checkout, a checksum change left two projected fields alone. A CPU edit reached the guide. Removing a required OS reported failure. The changes-only view excluded the unrelated deadline.",
-    "fingerprint": "91f0dd750e34d9348ea27f8715e9a8dc5a05df37ba7097ecdfe0055250657d9c"
+    "evidence": "Replayed the Vapor forge change. The selector found both passages and ignored the copyright and enum order edits. Tests covered the resolved commit, a missing file, a broken selector, an unrelated overdue review, and propagation to a dependent. Changing the revision argument reopened impact, selectors, and coverage. Changing only the tracking list limit left the coverage selector unchanged.",
+    "fingerprint": "91016b08103600e391dc59a3b151c5c99dbfcaef83a348012e0ec09662fcdf45"
   },
   "cli.inventory": {
     "assessment": "supported",
@@ -56,8 +62,8 @@
   "cli.json": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The root and pointer tests passed for empty keys, Unicode escapes, ordered arrays, and reordered objects. The generated splice test matched independent pointer_mut edits and preserved the surrounding bytes. Kani verified token containment and edit lengths against the wider integer model.",
-    "fingerprint": "aa1f204e3eed7698aa2d4faa0a27e8b486293e437902af593f4609bbf590ee1e"
+    "evidence": "The root pointer tests passed for empty keys, escaped strings, array length and order, and object formatting. The shared span calculation returned the physical opening line. The video replay compared decoded strings in both layouts, including repeated caption and speech values.",
+    "fingerprint": "29bd4883dba0e92736d8911b95390209d2bc0cf92cc7c42803b7893ee33c67e2"
   },
   "cli.literals": {
     "assessment": "supported",
@@ -68,8 +74,8 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Replayed caption and speech selection, repeated locations, moved passages, neighboring edits, a line qualifier, and expiry. Healthy exports preserved bytes across 14 repository snapshots. In Vapor, deleting each of 56 reviews separately blocked a filtered export. Editing the Field limit in prose or code also withheld every byte. A lost quote and unknown ID returned 2. Both JSON formats agreed on 10,876 site occurrences. Changing an unrelated review blocked the export and restoring it reproduced the exact bytes.",
-    "fingerprint": "634ea7b9fdda89eb1393d82b0bddf39ed7ad3fdc153a41807741e9e8672d5fc8"
+    "evidence": "The passage and review tests covered qualifiers, neighboring edits, reordered text, expiry, and changed inputs. With an unrelated review missing, strict export failed without writing the requested passage. The video replay kept one field covered on the same line when the other lost its selector.",
+    "fingerprint": "02f8879e3d07eaadfa3a4f49e7e7a5f3cdb24d87597e7db4bdf30ed6f6a19fea"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -80,14 +86,14 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Compared 256 generated pointer edits against independent scans, including roots, escaped tokens, siblings, missing descendants, and text selectors. All four README probes left the file intact. The missing marker failed the wording case. Compared 230 list edits with independent scans on disk. Twelve cross-project edits separated changed evidence from a date change.",
-    "fingerprint": "f884708856b5ec10f6941a4fd87f440a6be59c96d7a750ed5cdfeacebd371836"
+    "evidence": "The probe tests compared the two roles of a mixed path and the same name in a bound checkout. Pointer edits matched full scans. Malformed input and overlapping edits failed without writing the proposal. The install example and the nearby heading gave different outcomes. A shared context edit reached both the cases and probe claims.",
+    "fingerprint": "719f6e5d330c7331c729aff1254738ec7e43368297ec0b30dc6d9f2385b934aa"
   },
   "cli.references": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The README lookup listed unscanned passages before binding and both guides after binding. The revision fixture matched a second fragment by page, excluded it under exact comparison, and found the upstream claim in the graph. The reference suite covered aliases, distinct queries, missing targets, and output escaping.",
-    "fingerprint": "aa3c8b1723c5c4ef81f7207814897af68f21d01f5016189417990bc3fa18d416"
+    "evidence": "Compared the reference tests with RFC 3986 section 3.5. Page and fragment queries, exact spelling, different query strings, and a shared dependent gave the expected results. Registry lookup distinguished unscanned passages from an empty result. Missing checkouts, duplicate aliases, incompatible flags, and embedded controls did not produce an extra terminal row or a review.",
+    "fingerprint": "37ad38e0e5f69e7922caca155a5d74f057d1d6aed554734a79bb70be6ad25892"
   },
   "cli.rollup": {
     "assessment": "supported",
@@ -98,8 +104,8 @@
   "cli.selectors": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "In one release file the CPU edit reported index 1. Removing the OS also reported index 0 with a missing item field. Only changed selectors reached the guide. The selector report tests compared the standard and expanded output, including repeated paths and a pre-existing failure.",
-    "fingerprint": "462d2acbfb36520a263795e797c6cc4059886e38651869e77b579cb9f89e8564"
+    "evidence": "The repeated path fixture preserved source indices and omitted the selected values. The revision and selector tests compared changed fields, broken selections, and dependents with the ordinary report. The Git option change in the coverage cases also reached this dependent.",
+    "fingerprint": "2598732a83f8b0b187ccb411f65935a84ec0383cc7fe8eb642449dc06fd5e111"
   },
   "cli.setup": {
     "assessment": "supported",

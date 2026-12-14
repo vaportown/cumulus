@@ -26,6 +26,31 @@
       ],
       "review": "Run the source_names tests and the storage properties. Compare disk, Git, and in-memory lookup. Verify the full check fails for a misnamed file even when the change list is empty."
     },
+    "cli.coverage": {
+      "maxAgeDays": 180,
+      "statement": "Coverage compares registered passages between revisions. It reports matching text that lost its last selector without reading the review ledger.",
+      "sources": [
+        {"path": "src/coverage.rs"},
+        {"path": "tests/coverage.rs"},
+        {"path": "src/main.rs", "range": {"start": "Coverage {", "end": "fail_on_loss: bool,"}},
+        {"path": "src/main.rs", "range": {"start": "if let Coverage {", "end": "report.window_words"}},
+        {"path": "src/history.rs", "range": {"start": "fn revision(root: &Path, reference: &str) -> Result<String> {", "end": "Ok(hash.to_owned())"}},
+        {"path": "src/history.rs", "range": {"start": "fn read_commit(", "end": "ensure!(batch.0.wait()?.success(), \"git cat-file failed\");"}},
+        {"path": "src/history.rs", "range": {"start": "pub(crate) fn coverage_base(", "end": "Ok((commit, registry, Root::Memory(files), names))"}},
+        {"path": "src/history.rs", "line": ".env(\"GIT_NO_REPLACE_OBJECTS\", \"1\")"},
+        {"path": "src/document.rs", "range": {"start": "pub(crate) fn collect_named(", "end": "Ok((docs, targets))"}},
+        {"path": "src/document.rs", "range": {"start": "pub fn context(&self, target: &Occurrence) -> (Range<usize>, &str) {", "end": "(span.clone(), self.slice(span))"}},
+        {"path": "src/storage.rs", "range": {"start": "pub(crate) fn expand_documents(", "end": "Ok(names)"}},
+        {"path": "src/json.rs", "range": {"start": "pub(crate) fn visit_strings(", "end": "&mut visit,"}},
+        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn lost_passages(", "end": "(gap.len() < window).then_some(gap)"}},
+        {"path": ".github/workflows/ci.yml", "line": "./cumulus coverage --since \"$BASE\""}
+      ],
+      "targets": [
+        {"path": "FORMAT.md", "quote": "| `coverage --since REF` |", "context": "line"}
+      ],
+      "terms": ["coverage --since", "--fail-on-loss", "coverage_against"],
+      "review": "Run the README edit and keep a supported review on the narrower paragraph. Compare the old and new lines. Transfer both video selectors and remove one. Check repeated text, a short qualifier, the invalid base exit, and the two Kani rules. Check the default and strict exit codes. Inspect intentional narrowing as well as missing claims."
+    },
     "cli.impact": {
       "maxAgeDays": 365,
       "statement": "The affected command compares selected values against a Git revision. The changes-only filter follows changed sources through dependents, including broken selections.",

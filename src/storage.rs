@@ -185,22 +185,36 @@ impl Root {
     }
 
     pub fn documents(&self, patterns: &[String]) -> Result<BTreeSet<String>> {
+        Self::expand_documents(patterns, || history::tracked(self.path()?))
+    }
+
+    // A live scan lists the index. A historical scan lists the commit's
+    // tree. Use the same matcher and charge the same work for both.
+    pub(crate) fn expand_documents(
+        patterns: &[String],
+        list: impl FnOnce() -> Result<String>,
+    ) -> Result<BTreeSet<String>> {
+        let tracked = if patterns.iter().any(|p| p.contains('*')) {
+            list()?
+        } else {
+            String::new()
+        };
         let mut names = BTreeSet::new();
-        let mut tracked = None;
         let mut work = Budget::new(1 << 30);
         for pattern in patterns {
             if !pattern.contains('*') {
                 names.insert(pattern.clone());
                 continue;
             }
-            if tracked.is_none() {
-                tracked = Some(history::tracked(self.path()?)?);
-            }
             let matcher = glob(pattern)?;
             let mut found = false;
-            for name in tracked.as_ref().unwrap().split_terminator('\0') {
+            for name in tracked.split_terminator('\0') {
                 work.charge(name.len() + 1, "document expansion")?;
                 if matcher.is_match(name) {
+                    ensure!(
+                        name.len() <= 4096,
+                        "matched document path exceeds 4096 bytes"
+                    );
                     validate_path(name)?;
                     found = true;
                     names.insert(name.to_owned());
@@ -273,6 +287,31 @@ pub(crate) fn glob(pattern: &str) -> Result<Regex> {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn document_expansion_lists_only_for_stars_and_uses_exact_spelling() {
+        let literal = "notes[1]?.md".to_owned();
+        assert_eq!(
+            Root::expand_documents(std::slice::from_ref(&literal), || panic!("unexpected list"))
+                .unwrap(),
+            BTreeSet::from([literal])
+        );
+        let names = Root::expand_documents(&["[a-b]*/?.md".into(), "a/*.md".into()], || {
+            Ok("a/nested/é.md\0a/nested/e\u{301}.md\0b/x.md\0B/y.md\0c/z.md\0".into())
+        })
+        .unwrap();
+        assert_eq!(
+            names,
+            BTreeSet::from([
+                "a/nested/é.md".into(),
+                "a/nested/e\u{301}.md".into(),
+                "b/x.md".into()
+            ])
+        );
+        let long = "a".repeat(4097);
+        let error = Root::expand_documents(&["*".into()], || Ok(long)).unwrap_err();
+        assert!(error.to_string().len() < 100);
+    }
 
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(96))]

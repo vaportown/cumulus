@@ -71,6 +71,14 @@ The [field edit tests](tests/pointer_edits.rs) put a file with 500,000 values in
 <!-- watch[cli.each] -->
 An edit to the generated word “increments” in a Vapor video escaped the phrase check. The player reads `words`, and the phrase has its own `text`. The [array tests](tests/each.rs) build the expected list separately. They compare fingerprints after changing the timings, replacing a word, or appending one. The [cost test](src/source.rs) sets the budget one byte below the charge for the repeated lookups.
 
+## Reproduce a lost passage
+
+<!-- watch[cli.coverage] -->
+Run `cargo test --locked --test coverage`. The [fixtures](tests/coverage.rs) split off a qualifier, move an instruction to a new file, and change a video from line quotes to JSON pointers. Moving both selectors should give zero gaps. Dropping only the caption must report its field even when a spoken copy shares its line. The property tests vary reflow, Unicode separators, escaped keys, field positions, and the number of covered and uncovered copies.
+
+<!-- watch[cli.coverage] -->
+Kani checks `lost_passages_preserve_multiplicity` and `split_fragments_never_include_the_retained_side` for all machine-sized counts. A paired loss needs both a decrease in covered copies and an increase in uncovered copies. A short split range excludes the retained block and cannot overflow. These proofs concern the counting and range decisions. The tests exercise Git, parsing, and matching. Neither establishes that an editorial decision was correct.
+
 ## Check the review rule
 
 Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI uses.

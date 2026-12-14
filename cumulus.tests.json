@@ -3022,6 +3022,376 @@
         "cli.rollup"
       ],
       "kind": "document"
+    },
+    "coverage.window": {
+      "path": "src/coverage.rs",
+      "before": "const WORDS: usize = 6;",
+      "after": "const WORDS: usize = 12;",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.copy": {
+      "path": "src/coverage.rs",
+      "before": "old_owned > 1 || new_free > 1",
+      "after": "old_owned > 1 && new_free > 1",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.short": {
+      "path": "src/coverage.rs",
+      "before": "(1..WORDS).contains(&width)",
+      "after": "(4..WORDS).contains(&width)",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.partition": {
+      "path": "src/coverage.rs",
+      "before": "field.into_iter().flatten()",
+      "after": "std::iter::empty()",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.budget": {
+      "path": "src/coverage.rs",
+      "before": "budget.charge(pointer.len() + 32, \"coverage pointers\")?;",
+      "after": "",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.with-review": {
+      "path": "tests/coverage.rs",
+      "before": "assert!(run(root, &[\"check\", \"--require-reviews\"]).status.success());",
+      "after": "",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.option": {
+      "path": "src/main.rs",
+      "before": "fail_on_loss: bool,",
+      "after": "reject_loss: bool,",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": [
+        "cli.coverage"
+      ]
+    },
+    "coverage.exit": {
+      "path": "src/main.rs",
+      "before": "if *fail_on_loss && !report.gaps.is_empty() {",
+      "after": "if *fail_on_loss || !report.gaps.is_empty() {",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.dispatch": {
+      "path": "src/main.rs",
+      "before": "if let Coverage {",
+      "after": "if let Compare {",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": [
+        "cli.coverage"
+      ]
+    },
+    "coverage.next": {
+      "path": "src/main.rs",
+      "before": "if let References(args) = &cli.command {",
+      "after": "if let Links(args) = &cli.command {",
+      "expect": [
+        "cli.references"
+      ],
+      "expectBroken": [
+        "cli.references"
+      ]
+    },
+    "coverage.resolved": {
+      "path": "src/history.rs",
+      "before": "--end-of-options",
+      "after": "--",
+      "expect": [
+        "cli.coverage",
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "coverage.ignore-replace": {
+      "path": "src/history.rs",
+      "before": ".env(\"GIT_NO_REPLACE_OBJECTS\", \"1\")",
+      "after": ".env(\"GIT_NO_REPLACE_OBJECTS\", \"0\")",
+      "expect": [
+        "cli.coverage",
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": [
+        "cli.coverage"
+      ]
+    },
+    "coverage.base": {
+      "path": "src/history.rs",
+      "before": "[\"ls-tree\", \"-r\", \"-z\", \"--name-only\", &commit]",
+      "after": "[\"ls-files\", \"-z\"]",
+      "expect": [
+        "cli.coverage",
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "coverage.limit": {
+      "path": "src/history.rs",
+      "before": "size <= MAX_FILE",
+      "after": "size <= MAX_FILE * 2",
+      "expect": [
+        "cli.coverage",
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "coverage.base-control": {
+      "path": "src/history.rs",
+      "before": "const MAX_TRACKED_BYTES: u64 = 32 << 20;",
+      "after": "const MAX_TRACKED_BYTES: u64 = 64 << 20;",
+      "expect": [
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "coverage.paths": {
+      "path": "src/storage.rs",
+      "before": "let matcher = glob(pattern)?;",
+      "after": "let matcher = glob(\"README.md\")?;",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.paths-control": {
+      "path": "src/storage.rs",
+      "before": "fn remaining(&self) -> usize {",
+      "after": "fn remaining_bytes(&self) -> usize {",
+      "expect": [],
+      "expectBroken": []
+    },
+    "coverage.scope": {
+      "path": "src/document.rs",
+      "before": "let breaks = (self.paragraphs && !narrow)",
+      "after": "let breaks = (self.paragraphs || narrow)",
+      "expect": [
+        "cli.cases",
+        "cli.coverage",
+        "cli.discovery",
+        "cli.passages",
+        "cli.probe"
+      ],
+      "expectBroken": []
+    },
+    "coverage.scope-size": {
+      "path": "src/document.rs",
+      "before": "let mut work = Budget::new(2 << 30);",
+      "after": "let mut work = Budget::new(3 << 30);",
+      "expect": [
+        "cli.cases",
+        "cli.coverage",
+        "cli.passages",
+        "cli.probe",
+        "cli.references"
+      ],
+      "expectBroken": []
+    },
+    "coverage.string": {
+      "path": "src/json.rs",
+      "before": "Some(b'\"') => visit(pointer, span(text, token)?)?,",
+      "after": "Some(b'\"') => (),",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.copies": {
+      "path": "src/policy.rs",
+      "before": ".min(new_free.saturating_sub(old_free))",
+      "after": ".max(new_free.saturating_sub(old_free))",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.split": {
+      "path": "src/policy.rs",
+      "before": "let gap = if first_kept",
+      "after": "let gap = if second_kept",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.workflow": {
+      "path": ".github/workflows/ci.yml",
+      "before": "./cumulus coverage --since \"$BASE\"",
+      "after": "./cumulus coverage --since HEAD",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": [
+        "cli.coverage"
+      ]
+    },
+    "coverage.workflow-control": {
+      "path": ".github/workflows/ci.yml",
+      "before": "Check changed sources with the candidate build",
+      "after": "Check changes in a pull request",
+      "expect": [],
+      "expectBroken": []
+    },
+    "coverage.shell": {
+      "path": "README.md",
+      "before": "cumulus coverage --since HEAD\n",
+      "after": "cumulus coverage --since HEAD^ --fail-on-loss\n",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.output": {
+      "path": "README.md",
+      "before": "install.md:6  4 words without a claim",
+      "after": "install.md:8  3 words without a claim",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.restore": {
+      "path": "README.md",
+      "before": "Remove the blank line between the sentences",
+      "after": "Keep the blank line between the sentences",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.caption": {
+      "path": "README.md",
+      "before": "A spoken copy can stay covered on the same line.",
+      "after": "A spoken copy loses its claim on the same line.",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.near": {
+      "path": "README.md",
+      "before": "## Find a passage that lost its marker",
+      "after": "## Inspect the next passage",
+      "expect": [],
+      "kind": "document"
+    },
+    "coverage.terms": {
+      "path": "FORMAT.md",
+      "before": "Surviving words outside the claims",
+      "after": "Deleted words outside the claims",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.letters": {
+      "path": "FORMAT.md",
+      "before": "Each window must contain a letter or digit.",
+      "after": "A divider can match too.",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.status": {
+      "path": "FORMAT.md",
+      "before": "to exit 1 when `gaps` is nonempty",
+      "after": "to exit 1 for every removal",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.guide": {
+      "path": "AGENTS.md",
+      "before": "Probe a material edit in the surviving text.",
+      "after": "Approve each match.",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.index": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "before recording reviews or refreshing an index",
+      "after": "only after a new review",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.skill": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "check the caption and spoken field independently",
+      "after": "check the cue as one value",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.test": {
+      "path": "VERIFICATION.md",
+      "before": "Moving both selectors should give zero gaps.",
+      "after": "Moving both selectors should produce two gaps.",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.proof": {
+      "path": "VERIFICATION.md",
+      "before": "A short split range excludes the retained block",
+      "after": "A short split range overlaps the retained block",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.split-doc": {
+      "path": "src/policy.rs",
+      "before": "The short side of a split",
+      "after": "A short side of a split",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.split-control": {
+      "path": "src/policy.rs",
+      "before": "/// v1 orders markers, then quotes, then literal watches.",
+      "after": "/// The order starts with markers, then quotes and literal watches.",
+      "expect": [],
+      "expectBroken": []
     }
   }
 }
