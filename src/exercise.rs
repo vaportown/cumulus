@@ -586,6 +586,12 @@ impl Project {
                             File::new(Some(edit.apply()), &checks.lines).using_json(parsed);
                         limits.work.charge(checks.cost, "case selectors")?;
                         for (watch, hash) in &checks.values {
+                            if !case
+                                .change
+                                .can_affect(&watch.source.selector, &mut limits.work)?
+                            {
+                                continue;
+                            }
                             let value = edit
                                 .select(watch.source, &mut limits.work, &mut limits.values)
                                 .with_context(|| format!("{id}: edited source"))?;

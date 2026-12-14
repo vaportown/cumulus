@@ -2,7 +2,8 @@
 use super::{Edit, EditProblem, Limits};
 use crate::{
     json,
-    policy::{edit_span, valid_pointer},
+    policy::{edit_span, pointers_overlap, valid_pointer},
+    registry::Selector,
     storage::{self, MAX_FILE},
 };
 use anyhow::{Context, Result, ensure};
@@ -96,6 +97,23 @@ impl Change {
         })
     }
 
+    // Both the baseline and replacement must pass validation first. A
+    // literal splice can change the JSON structure, and a text selector
+    // observes bytes, so neither can use the pointer shortcut.
+    pub(super) fn can_affect(
+        &self,
+        selector: &Selector,
+        work: &mut storage::Budget,
+    ) -> Result<bool> {
+        let (Anchor::Field { pointer, .. }, Selector::Pointer { path, .. }) =
+            (&self.anchor, selector)
+        else {
+            return Ok(true);
+        };
+        work.charge(pointer.len().min(path.len()), "pointer comparison")?;
+        Ok(pointers_overlap(pointer.as_bytes(), path.as_bytes()))
+    }
+
     pub(super) fn is_field(&self) -> bool {
         matches!(self.anchor, Anchor::Field { .. })
     }
@@ -128,6 +146,25 @@ mod tests {
     use crate::storage::Budget;
     use proptest::prelude::*;
     use serde_json::json;
+
+    #[test]
+    fn comparing_long_sibling_paths_is_bounded_even_when_they_are_skipped() {
+        let prefix = "/same".repeat(500);
+        let field = Change::field(format!("{prefix}/left"), json!(null)).unwrap();
+        let selector = Selector::Pointer {
+            path: format!("{prefix}/right"),
+            each: None,
+            expected: None,
+        };
+        let mut short = Budget::new(prefix.len());
+        assert!(field.can_affect(&selector, &mut short).is_err());
+        let mut enough = Budget::new(prefix.len() + "/left".len());
+        assert!(!field.can_affect(&selector, &mut enough).unwrap());
+        assert_eq!(enough.remaining(), 0);
+        let literal = Change::literal("left".into(), "right".into()).unwrap();
+        assert!(literal.can_affect(&selector, &mut enough).unwrap());
+        assert!(field.can_affect(&Selector::File, &mut enough).unwrap());
+    }
 
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(224))]

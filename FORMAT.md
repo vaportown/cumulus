@@ -163,6 +163,8 @@ A file can serve both roles. A source case on a script can check a scene ID. A d
 
 An unknown field, null outside `value`, duplicate key, unknown claim, broken baseline, missing or ambiguous match, or unchanged replacement invalidates the suite. The 8 MiB file limit also applies to edited text. Cases share a 128 MiB budget for file content and reported hits, a 2 GiB work budget, and a million decoded JSON input values. Document projections also limit stored text and repeated contexts to 128 MiB each.
 
+For a field edit, Cumulus 0.11.1 and later skip unrelated source pointers after validating the baseline and the complete edited file. An edit to `/items/1/name` can affect `/items`, `/items/1`, and `/items/1/name`, including an `each` selector on `/items`. It leaves `/items/10` alone. Replacing a parent also checks its children. Literal edits and selectors that read text keep their full checks.
+
 Cumulus 0.9.1 and later scan the requested lines and range boundaries together for each version of a file. A `line` check requires at least one match. A `range` check reads to the end of the file to rule out duplicates. The work budget counts one file pass, including the longest selected range, plus the length of every other selected range. Overlapping ranges can exhaust it. Choose short boundaries around the behavior you need to verify.
 
 Case definitions do not enter review fingerprints unless a claim selects the suite file itself. Run `cumulus check --require-reviews` separately for missing passages, failed assertions on other sources, and expired evidence. Test coverage depends on which changes the author thought to model.

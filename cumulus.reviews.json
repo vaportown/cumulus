@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The release passed 323 cases. A shared paragraph sent a release sentence to the case and probe claims, and a case edit to setup. Splitting the paragraph fixed both cases. The four README cases passed on both install paths and the document case caught the removed marker. Field tests rejected mixed, missing, and unchanged edits. Independent disk scans agreed on 230 list changes.",
-    "fingerprint": "e06ce9a2f63cdc7aa96de63f6b762cbd5d8d60bc54dd5335a614e0cf6f8ce33c"
+    "evidence": "A 128-edit suite across 192 word lists and a 128-edit episode batch both exceeded the prior work limit. Both pass with the same limit. Ran all 2,640 word and time edits in batches of 128. Kani verified the pointer comparison for all pairs through eight bytes. A separate test exercised the comparison budget with long sibling paths. All 330 cases passed, including 38 controls.",
+    "fingerprint": "b1d033544d72926b99ee0cb8b0deecfcc0d9da01c9406f01e1882f3ef08fb83b"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -74,8 +74,8 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The installed Cargo and GitHub builds gave the documented four probe results and preserved the input bytes. A changed word reopened the caption, retiming stayed quiet, and a missing word field failed. The bound source, invalid edit, duplicate, and negative exponent tests passed. All 12 edits against the four upstream assessments selected the expected reviews.",
-    "fingerprint": "8c21efcd68d0c52863bc65a45fe2fa183d3b0496f74d4eaa442351bca3e29149"
+    "evidence": "Compared 256 generated pointer edits against independent scans, including roots, escaped tokens, siblings, missing descendants, and text selectors. All four README probes left the file intact. The missing marker failed the wording case. Compared 230 list edits with independent scans on disk. Twelve cross-project edits separated changed evidence from a date change.",
+    "fingerprint": "2c800d3b6d22f70742c4ea59d6924435f0647e59eb2834c382151a7af0401311"
   },
   "cli.references": {
     "assessment": "supported",

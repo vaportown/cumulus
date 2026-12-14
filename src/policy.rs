@@ -329,6 +329,14 @@ pub(crate) fn valid_pointer(bytes: &[u8]) -> bool {
     !escaped
 }
 
+// A replacement leaves array indices and object keys intact. Two resolved
+// JSON pointers can interact only at the same node or along one branch.
+// In a valid pointer every slash inside a token is encoded as ~1.
+pub(crate) fn pointers_overlap(a: &[u8], b: &[u8]) -> bool {
+    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    long.starts_with(short) && (long.len() == short.len() || long[short.len()] == b'/')
+}
+
 // RFC 3986 section 3.5 separates a fragment with a literal '#'. Never
 // decode the input or collapse distinct fragment-only references to "".
 pub(crate) fn reference_key(url: &[u8], exact: bool) -> &[u8] {
@@ -391,6 +399,31 @@ impl RangeWork {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    #[kani::unwind(10)]
+    fn pointer_overlap_observes_whole_tokens() {
+        let a: [u8; 8] = kani::any();
+        let b: [u8; 8] = kani::any();
+        let m: usize = kani::any();
+        let n: usize = kani::any();
+        kani::assume(m <= a.len() && n <= b.len());
+
+        // Independent byte model. An earlier end must meet a separator
+        // in the other path. Includes the root, empty tokens, and raw
+        // bytes that no validated pointer would contain.
+        let mut related = true;
+        for i in 0..8 {
+            if i < m && i < n {
+                related &= a[i] == b[i];
+            } else if i == m && i < n {
+                related &= b[i] == b'/';
+            } else if i == n && i < m {
+                related &= a[i] == b'/';
+            }
+        }
+        assert_eq!(pointers_overlap(&a[..m], &b[..n]), related);
+    }
 
     #[kani::proof]
     #[kani::unwind(6)]
