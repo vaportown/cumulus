@@ -6,6 +6,7 @@ use crate::{literal::Literals, registry::Registry, storage::Budget};
 use anyhow::Result;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
+use std::ops::Range;
 use unicase::UniCase;
 
 /// The path entered or left the registry, or matches changed on a shared path.
@@ -93,6 +94,34 @@ struct Copies {
     current: Vec<usize>,
     previous_selected: usize,
     current_selected: usize,
+    // A pointer occurs once per snapshot. If only part of its string
+    // was selected, report the IDs that matched the remaining text.
+    visible: Option<Vec<String>>,
+}
+
+/// Compare each decoded value as a unit, even if ordinary line selectors
+/// start and stop inside it. Search only contiguous unselected regions
+/// for the IDs to disclose. Never join words across a selected region.
+#[derive(Default)]
+pub(super) struct Field {
+    text: String,
+    free: Vec<Range<usize>>,
+}
+
+impl Field {
+    pub(super) fn push(&mut self, part: &str, unselected: bool) {
+        let start = self.text.len();
+        self.text.push_str(part);
+        if unselected {
+            if let Some(previous) = self.free.last_mut()
+                && previous.end == start
+            {
+                previous.end = self.text.len();
+            } else {
+                self.free.push(start..self.text.len());
+            }
+        }
+    }
 }
 
 pub(super) struct Candidates<'a> {
@@ -115,9 +144,14 @@ impl<'a> Candidates<'a> {
     }
 
     pub(super) fn observe(&mut self, segment: &Segment<'_>, line: usize, text: &str) -> Result<()> {
-        if self.ids.is_empty() {
-            return Ok(());
-        }
+        self.add(segment, line, text, None)
+    }
+
+    pub(super) fn field(&mut self, segment: &Segment<'_>, line: usize, field: Field) -> Result<()> {
+        self.add(segment, line, &field.text, Some(&field.free))
+    }
+
+    fn matching(&mut self, text: &str) -> Result<Vec<String>> {
         let folded = UniCase::new(text).to_folded_case();
         let mut matches = Vec::new();
         for i in self.phrases.matching(&folded, &mut self.work)? {
@@ -126,9 +160,43 @@ impl<'a> Candidates<'a> {
                 .charge(id.len() + 48, "coverage candidate IDs")?;
             matches.push(id.to_owned());
         }
+        Ok(matches)
+    }
+
+    fn add(
+        &mut self,
+        segment: &Segment<'_>,
+        line: usize,
+        text: &str,
+        free: Option<&[Range<usize>]>,
+    ) -> Result<()> {
+        if self.ids.is_empty() || text.trim().is_empty() {
+            return Ok(());
+        }
+        // Leading and trailing spaces can be part of a search term.
+        let matches = self.matching(text)?;
         if matches.is_empty() {
             return Ok(());
         }
+        let mut visible = None;
+        let selected = match free {
+            None => !segment.claims.is_empty(),
+            Some([]) => true,
+            Some([r]) if *r == (0..text.len()) => false,
+            Some(parts) => {
+                let mut hits = Vec::new();
+                for part in parts {
+                    hits.extend(self.matching(&text[part.clone()])?);
+                }
+                hits.sort_unstable();
+                hits.dedup();
+                let covered = hits.is_empty();
+                if !covered {
+                    visible = Some(hits);
+                }
+                covered
+            }
+        };
         self.memory.charge(
             384 + segment.path.len() + segment.pointer.as_ref().map_or(0, String::len) + text.len(),
             "coverage candidates",
@@ -136,11 +204,14 @@ impl<'a> Candidates<'a> {
         let key = Key {
             path: segment.path.to_owned(),
             pointer: segment.pointer.clone(),
-            text: text.to_owned(),
+            text: text.trim().to_owned(),
             matches,
         };
         let copies = self.groups.entry(key).or_default();
-        match (segment.before, segment.claims.is_empty()) {
+        if visible.is_some() {
+            copies.visible = visible;
+        }
+        match (segment.before, !selected) {
             (true, true) => copies.previous.push(line),
             (true, false) => copies.previous_selected += 1,
             (false, true) => copies.current.push(line),
@@ -173,7 +244,7 @@ impl<'a> Candidates<'a> {
                     change,
                     path: key.path,
                     pointer: key.pointer,
-                    matches: key.matches,
+                    matches: copies.visible.unwrap_or(key.matches),
                     previous_lines: copies.previous,
                     current_lines: copies.current,
                 });

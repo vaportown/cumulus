@@ -89,6 +89,9 @@ Run `cargo test --locked --lib history::exclusions` to compare the Git classifie
 Run `cargo test --locked --test candidates`. The heading fixture removes the only term that could lead a reviewer to a changed promise. The video example keeps speech and caption on one JSON line. The property test generates selected and unselected copies and compares the report with a separate count of each spelling. A vocabulary change on its own must stay quiet.
 
 <!-- watch[cli.unclaimed] -->
+The wrapped command has a search term that starts with a space. Removing the flag must point back to the indented line. For a video cue, a second property test moves line selectors inside one string across three kinds of Unicode line breaks. It checks that the same cue creates no candidate and that a new cue lists only the matches outside selected lines.
+
+<!-- watch[cli.unclaimed] -->
 Kani checks `candidate_surplus_separates_rewrites_from_marker_changes` for every combination of four machine-sized counts. It accounts for newly unselected copies first as losses of coverage, then as candidates. Swapping snapshots counts removals. The proof covers the arithmetic. The fixtures exercise discovery and the CLI.
 
 ## Check the review rule

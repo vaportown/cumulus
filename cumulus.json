@@ -56,12 +56,14 @@
       "statement": "The optional coverage search reports changes to unselected term matches, including a heading whose only search term disappeared. It groups repeated copies and identifies paths that entered or left the registry. Candidates alone leave the exit status unchanged.",
       "sources": [
         {"path": "src/coverage/candidates.rs"},
+        {"path": "src/lib.rs", "range": {"start": "pub fn open(root: impl AsRef<Path>) -> Result<Self> {", "end": "/// Evaluate UTF-8 files supplied by a caller without creating a checkout."}},
+        {"path": "src/lib.rs", "range": {"start": "root: Root::Memory(files),", "end": "/// Require a recorded assessment even for claims without a deadline."}},
         {"path": "tests/candidates.rs"},
         {"path": "src/coverage.rs", "range": {"start": "pub candidates: Option<Vec<CoverageCandidate>>,", "end": "Ok(layouts)"}},
         {"path": "src/coverage.rs", "range": {"start": "pub fn coverage_candidates(mut self, include: bool) -> Self {", "end": "fn snapshot(&self, discover: bool) -> Result<Corpus> {"}},
         {"path": "src/coverage.rs", "range": {"start": "let terms = old", "end": ".map(|table| table.finish(&old, &new));"}},
         {"path": "src/coverage.rs", "range": {"start": "fn short(&mut self, text: &str, start: usize, budget: &mut Budget) -> Result<()> {", "end": "candidates.observe(entry, line, text)?;"}},
-        {"path": "src/coverage.rs", "range": {"start": "fn fields(", "end": "line += usize::from(part.ends_with(crate::LINE_ENDS));"}},
+        {"path": "src/coverage.rs", "range": {"start": "fn fields(", "end": "table.field(segment, first_line, value)?;"}},
         {"path": "src/coverage.rs", "range": {"start": "if let Some(edges) = layout.edges.get(&i) {", "end": "self.short(line, start, budget)?;"}},
         {"path": "src/main.rs", "range": {"start": "/// Show changed term matches outside all selected passages, including deleted text", "end": "candidates: bool,"}},
         {"path": "src/main.rs", "line": "let project = project.coverage_candidates(*candidates);"},
@@ -76,7 +78,7 @@
         {"path": "FORMAT.md", "quote": "| `coverage --since REF --candidates` |", "context": "line"}
       ],
       "terms": ["--candidates", "coverage_candidates", "previousLines", "currentLines"],
-      "review": "Run both README commands. Reverse the unmarked heading and compare both snapshots. Check a missing term, a new registry path, repeated text, and a caption beside selected speech. Adding a marker alone should clear the candidate. Compare ordinary JSON, exit codes, and the directed edits before and after the flag. Run the arithmetic proof and the generated copy counts."
+      "review": "Run both README commands. Reverse the unmarked heading and compare both snapshots. Check a missing term, a new registry path, repeated text, and a caption beside selected speech. Move a selector across a Unicode line break inside one cue. Keep a space in a wrapped flag. Check the default from both Rust constructors. Adding a marker alone should clear the candidate. Compare ordinary JSON, exit codes, and the directed edits before and after the flag. Run the arithmetic proof and the generated copy counts."
     },
     "cli.exclusions": {
       "maxAgeDays": 180,

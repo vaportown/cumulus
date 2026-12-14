@@ -20,8 +20,8 @@
   "cli.coverage": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The README split left four words outside the marker after a supporting review. Restoring the paragraph cleared the finding. The 33 coverage tests passed, including two rendered directories, a withdrawn video selector, repeated wording, and a short caption with literal and escaped separators. On 30 revisions the comparison with candidate discovery enabled preserved all fields of the ordinary report.",
-    "fingerprint": "948ca517c8d1d5e99dc213f660e5bf9385cfceaca9bf0fc76f175ea6d689b740"
+    "evidence": "The 33 coverage tests passed after separating line searches from whole JSON values. For 144 generated cues, moving a line selector left the candidate list empty and preserved every ordinary gap. Replaying the site edit three times across 212 source documents and 680 rendered documents gave the same gap results with or without the flag.",
+    "fingerprint": "8a8f610ac3c46814f7191fc2c061fbae1b835de6d8fca206840541a785ff02b1"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -32,8 +32,8 @@
   "cli.discovery": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The installed 0.15 and the 0.16 release build produced identical JSON for both searches on these guides. The default found 61 entries and --uncovered found 51. The neighboring paragraph and compact JSON tests passed. A caption beside selected speech remained discoverable.",
-    "fingerprint": "05e2c316270709775c180a856cdf74fc517bb821502fd5139a36ee80c85ce005"
+    "evidence": "On the updated prose the installed binary and release build agreed on the default and uncovered search. The wrapped flag fixture exercises a literal leading space. A saved edit of the advice about a second claim selected this review alone. Editing the adjacent JSON rule selected the coverage search instead.",
+    "fingerprint": "3d47c1745b8094582194ccbf37f4ab1ea12ad3fa310373ef4a5dfbad59f2aa35"
   },
   "cli.each": {
     "assessment": "supported",
@@ -128,8 +128,8 @@
   "cli.unclaimed": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The Rust tests found the Linux heading, cleared it with a marker, and recovered the old line when Windows replaced Linux. On 30 revisions across five repositories the scan found one added heading, four removed lines, and 17 registration leads. All four old lines were gone in the next snapshot. Kani verified the four counts, 1,024 generated cases matched wider arithmetic, and the repeated-line test matched an independent count. A 102-claim fixture with 12,800 matching lines returned 2 and empty output. The ordinary comparison passed.",
-    "fingerprint": "cb181f4a624ad5e5799c0635765e41cbb4b4b84cd2ce51d97a9761d137327869"
+    "evidence": "The original code missed the wrapped flag and treated a selector move inside a caption as two edits. Both regression tests passed. The two Rust constructors returned the ordinary report by default. In 144 generated cues a new field listed only exposed matches and moving a selector never rewrote the cue. The 30 Git comparisons and two site comparisons kept their results. A 12,800-line fixture with 102 matching IDs failed without exposing any text. All 29 arithmetic and policy proofs passed.",
+    "fingerprint": "87683ff5aa918661709b2d8f82d82c2c2065adb580a83afb636fca66a503933e"
   },
   "project.checks": {
     "assessment": "supported",

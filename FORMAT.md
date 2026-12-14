@@ -285,10 +285,15 @@ The Rust methods `Project::coverage_since` and `Project::coverage_against` retur
 With Cumulus 0.16 or later, add `--candidates` to `coverage --since REF` or `coverage --against DIR`. Cumulus looks for terms in both snapshots, using the combined list for each claim ID. Retiring a term keeps the old wording searchable for that comparison. Adding a term alone leaves unchanged text out of the report. Check both registries for the IDs in `matches`.
 
 <!-- watch[cli.unclaimed] -->
-A term matches a substring after Unicode case folding. Cumulus compares complete lines and decoded JSON strings, excluding markers, blanks, and the same layout rows as the gap check. A pointer covers only its field. A match already selected by any claim stays out. To look for a missing second claim in the current text, use `cumulus candidates --uncovered`.
+A term matches a substring after Unicode case folding. A space in a term counts, including at either end. Cumulus searches complete lines and decoded JSON strings before trimming the spelling for comparison. It skips markers, blanks, and the same layout rows as the gap check.
 
 <!-- watch[cli.unclaimed] -->
-Cumulus groups copies by path, JSON pointer when present, and trimmed spelling. Moving a line within a file keeps its group. Changing case or punctuation can replace one group with another. In each group, count the changes in total copies and in unselected copies. When both counts change in the same direction, report the smaller difference. Adding a marker alone clears a candidate. Check `gaps` for lost coverage.
+A JSON pointer selects one string. When a line selector covers part of a string, Cumulus searches the remaining spans separately. It compares the whole string at its starting line. Moving a selector leaves unchanged text out of the report. A change anywhere in the string can surface a term in an unselected span.
+
+To look for a missing second claim in the current text, use `cumulus candidates --uncovered`.
+
+<!-- watch[cli.unclaimed] -->
+Cumulus groups copies by path, JSON pointer when present, trimmed spelling, and matching claim IDs. Moving a line within a file keeps its group. Changing case or punctuation can replace one group with another. In each group, count the changes in total copies and in unselected copies. When both counts change in the same direction, report the smaller difference. Adding a marker alone clears a candidate. Check `gaps` for lost coverage.
 
 <!-- watch[cli.unclaimed] -->
 The JSON report adds `candidates` only on request. Each entry has `path`, optional `pointer`, matching IDs in `matches`, and all unselected starting lines in `previousLines` and `currentLines`. Lines start at one. For repeated text, `count` gives the number of extra or missing copies. Check every listed line before choosing a copy.

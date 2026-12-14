@@ -442,12 +442,13 @@ impl<'a> Index<'a> {
         let segment = self.segments.len() - 1;
         let entry = &self.segments[segment];
         let width = entry.lines.len() - start;
-        let text = text.trim();
-        if let Some(candidates) = &mut self.candidates
+        if entry.pointer.is_none()
+            && let Some(candidates) = &mut self.candidates
             && let Some(&line) = entry.lines.get(start)
         {
             candidates.observe(entry, line, text)?;
         }
+        let text = text.trim();
         if (1..WORDS).contains(&width)
             && !text.starts_with("```")
             && !text.starts_with("~~~")
@@ -488,6 +489,11 @@ impl<'a> Index<'a> {
             cursor = span.end;
             budget.charge(pointer.len() + 32, "coverage pointers")?;
             let field = layout.fields.get(pointer);
+            let first_line = line + 1;
+            let mut cue = self
+                .candidates
+                .as_ref()
+                .map(|_| candidates::Field::default());
             let mut tail = [0; WORDS];
             // A literal Unicode separator changes the physical line. Its
             // escaped spelling (like \n) only separates decoded words.
@@ -532,13 +538,10 @@ impl<'a> Index<'a> {
                     first = false;
                 }
                 self.words(&value, line + 1, &mut tail, budget)?;
-                // Candidate matches use the complete decoded value, including
-                // words after the first six and literal Unicode separators.
-                if self
-                    .segments
-                    .last()
-                    .is_some_and(|s| s.lines.len() < WORDS || self.candidates.is_some())
-                {
+                if let (Some(cue), Some(segment)) = (&mut cue, self.segments.last()) {
+                    cue.push(&value, segment.claims.is_empty());
+                }
+                if self.segments.last().is_some_and(|s| s.lines.len() < WORDS) {
                     if joined.is_empty() {
                         joined = value;
                     } else {
@@ -549,6 +552,11 @@ impl<'a> Index<'a> {
             }
             if !first {
                 self.short(&joined, 0, budget)?;
+                if let (Some(table), Some(value), Some(segment)) =
+                    (&mut self.candidates, cue, self.segments.last())
+                {
+                    table.field(segment, first_line, value)?;
+                }
             }
             Ok(())
         })

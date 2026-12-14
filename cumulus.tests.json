@@ -3506,7 +3506,7 @@
       "before": "line += usize::from(part.ends_with(crate::LINE_ENDS));",
       "after": "line += 1;",
       "expect": ["cli.coverage", "cli.unclaimed"],
-      "expectBroken": ["cli.unclaimed"]
+      "expectBroken": []
     },
     "coverage.snapshot": {
       "path": "README.md",
@@ -3868,10 +3868,99 @@
       ],
       "expectBroken": []
     },
+    "candidate.checkout": {
+      "path": "src/lib.rs",
+      "before": "root: Root::open(root.as_ref())?,\n            repos: BTreeMap::new(),\n            require_reviews: false,\n            coverage_candidates: false,",
+      "after": "root: Root::open(root.as_ref())?,\n            repos: BTreeMap::new(),\n            require_reviews: false,\n            coverage_candidates: true,",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.virtual": {
+      "path": "src/lib.rs",
+      "before": "root: Root::Memory(files),\n            repos: BTreeMap::new(),\n            require_reviews: false,\n            coverage_candidates: false,",
+      "after": "root: Root::Memory(files),\n            repos: BTreeMap::new(),\n            require_reviews: false,\n            coverage_candidates: true,",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.default-control": {
+      "path": "src/lib.rs",
+      "before": "/// The default interval is 30 UTC days. This does not change fingerprints.",
+      "after": "/// This leaves each fingerprint alone.",
+      "expect": [],
+      "expectBroken": []
+    },
+    "candidate.space": {
+      "path": "src/coverage/candidates.rs",
+      "before": "let matches = self.matching(text)?;",
+      "after": "let matches = self.matching(text.trim())?;",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.owners": {
+      "path": "src/coverage/candidates.rs",
+      "before": "self.matching(&text[part.clone()])?",
+      "after": "self.matching(text)?",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "expectBroken": []
+    },
+    "candidate.joined": {
+      "path": "src/coverage.rs",
+      "before": "table.field(segment, first_line, value)?;",
+      "after": "let _ = (table, segment, first_line, value);",
+      "expect": [
+        "cli.coverage",
+        "cli.unclaimed"
+      ],
+      "expectBroken": [
+        "cli.unclaimed"
+      ]
+    },
+    "candidate.space-rule": {
+      "path": "FORMAT.md",
+      "before": "A space in a term counts, including at either end.",
+      "after": "Spaces at either end are ignored.",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.neighbor": {
+      "path": "FORMAT.md",
+      "kind": "document",
+      "before": "To look for a missing second claim",
+      "after": "To check a second claim",
+      "expect": ["cli.discovery"]
+    },
+    "candidate.cue-rule": {
+      "path": "FORMAT.md",
+      "before": "It compares the whole string at its starting line.",
+      "after": "It compares the selected fragment alone.",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.cue-test": {
+      "path": "VERIFICATION.md",
+      "before": "a new cue lists only the matches outside selected lines",
+      "after": "a new cue includes selected matches",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
     "candidate.field-tail": {
       "path": "src/coverage.rs",
-      "before": "s.lines.len() < WORDS || self.candidates.is_some()",
-      "after": "s.lines.len() < WORDS",
+      "before": "cue.push(&value, segment.claims.is_empty());",
+      "after": "cue.push(&value, false);",
       "expect": [
         "cli.coverage",
         "cli.unclaimed"
