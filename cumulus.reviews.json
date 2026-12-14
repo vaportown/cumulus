@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Both the candidate and the pinned release passed all 321 registry cases, including 37 controls. The native field cases rejected mixed edits, missing pointers, unchanged values, and a result one value above the file limit. All 230 projected list edits agreed with independent scans of the edited files.",
-    "fingerprint": "b8cbbd6aafa1951f6a18d59a558d072b01caa1bcdaa82eb319312a0a79cf0553"
+    "evidence": "The release passed 323 cases. A shared paragraph sent a release sentence to the case and probe claims, and a case edit to setup. Splitting the paragraph fixed both cases. The four README cases passed on both install paths and the document case caught the removed marker. Field tests rejected mixed, missing, and unchanged edits. Independent disk scans agreed on 230 list changes.",
+    "fingerprint": "e06ce9a2f63cdc7aa96de63f6b762cbd5d8d60bc54dd5335a614e0cf6f8ce33c"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -74,8 +74,8 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The four README probes and both versions of the voice example preserved the inputs and selected the correct role. Keeping the quote and adding a restriction reopened the passage. Removing the quote failed. Flags and standard input agreed on -1.5e-100 and -1E-3. Twelve edits to four upstream reviews separated changed claims, withdrawn assessments, and date controls.",
-    "fingerprint": "c7513fb39fd2252bd232bb63aea704e0624b555f132476d8698a53f19af56b55"
+    "evidence": "The installed Cargo and GitHub builds gave the documented four probe results and preserved the input bytes. A changed word reopened the caption, retiming stayed quiet, and a missing word field failed. The bound source, invalid edit, duplicate, and negative exponent tests passed. All 12 edits against the four upstream assessments selected the expected reviews.",
+    "fingerprint": "8c21efcd68d0c52863bc65a45fe2fa183d3b0496f74d4eaa442351bca3e29149"
   },
   "cli.references": {
     "assessment": "supported",
@@ -92,8 +92,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Verified the immutable 0.11.0 release at bc2434b against the manifest, all four signed binaries, and SHA256SUMS. The installer exported that commit, v0.11.0, and 0.11.0 on Apple silicon and returned the same bytes. Offline installer rejection tests passed. The README pin 40122fe selects 0.10.1. Both binaries passed the four README cases and caught the missing marker.",
-    "fingerprint": "62610a3f8b76f3c12abfa11b533e05c447eeda1407035b1b8e549e532a24e18a"
+    "evidence": "Action 4892c11 installs 0.11.0 from bc2434b. The tag, SHA256SUMS, and four asset digests matched the signed release. The installed binary and output values matched the manifest. Both the locked Cargo install and the verified download ran the README project. Actionlint accepted the workflow and the shallow merge checkout passed. Offline installer rejection tests passed.",
+    "fingerprint": "73ba9f96d76f452d8dd1351269f7bc0c54a07f0c07fc03e26bdbdea89eee5e9c"
   },
   "project.checks": {
     "assessment": "supported",
