@@ -146,12 +146,14 @@ Case definitions do not enter review fingerprints unless a claim selects the sui
 
 ## Keep review evidence
 
+<!-- watch[cli.batch] -->
 ```sh
 cumulus record cli.platforms supported --evidence 'Build 17, reports/linux.txt' > review.next.json
 ```
 
 The `prepare`, `record`, and `record-batch` commands print JSON by default. Cumulus 0.9.1 and later also accept `--json` on all three. An invalid decision stops the command before it writes a review map.
 
+<!-- watch[cli.evidence] -->
 Inspect the result and replace `cumulus.reviews.json` after review. Redirect to a separate file so the shell cannot truncate the input. Each entry stores the UTC date as `YYYY-MM-DD`, a SHA-256 fingerprint, an assessment, and evidence text. Commit the diff. These are reviewer assertions without signatures or identity checks.
 
 Assessments are `supported`, `contradicted`, and `inconclusive`. Resolve failed sources and pending dependencies before recording support. A changed claim, selected input, dependency fingerprint, or passage invalidates that assessment. Records expire at the start of the UTC day exactly `maxAgeDays` after the review date. The default is 30 days. Future dates fail validation.

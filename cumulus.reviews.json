@@ -1,9 +1,9 @@
 {
   "cli.batch": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "The eight review tests passed. With and without --json, prepare, record, and record-batch produced identical bytes for each command. The commands left the input alone. Malformed and outdated decisions failed without a partial result. Reviewed the command examples and the separate table row for the batch flag.",
-    "fingerprint": "5be17c536c25872bcac7013853e62c8782a99c6024d36dec9dd1f88e6cd77f0a"
+    "date": "2026-12-14",
+    "evidence": "The eight review tests passed. With and without --json, prepare, record, and record-batch produced identical bytes for each command. The commands left the input alone. Malformed and outdated decisions failed without a partial result. Reviewed the command examples and the separate table row for the batch flag. In the catalog fixture, record and record-batch wrote the same bytes to a separate file with and without --json. Changing the proposed output to cumulus.reviews.json in the README, format guide, or skill reopened this claim. A stale batch and an incomplete packet returned no output. The original map passed after restoration.",
+    "fingerprint": "8ba841b33d5f60b8736ed0f912c53b9fe68a9d0a13b7f865c726fa82b71c90d0"
   },
   "cli.bindings": {
     "assessment": "supported",
@@ -31,9 +31,9 @@
   },
   "cli.evidence": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "The Git chain test required support at every level. The README workflow rejected missing and changed records and accepted current support. The UTC test changed status on day 30. Disabling strict mode broke the selector. Each check row in the two command tables opened only this review.",
-    "fingerprint": "3685fbbc91c7640ef4f241a6c40c8b719af0cdf2c189da7e4a62503fa25e398e"
+    "date": "2026-12-14",
+    "evidence": "The Git chain test required support at every level. The README workflow rejected missing and changed records and accepted current support. The UTC test changed status on day 30. Disabling strict mode broke the selector. Each check row in the two command tables opened only this review. In an isolated catalog exercise, an independent reader tried edits to the import, redirect, and title with no changes on disk. The example and review text stayed inert. Replacing the warning about commands in annotations or the instruction to check the destination triggered this review. The adjacent headings stayed quiet.",
+    "fingerprint": "7c4ffe75c65e1657b240cb3f7a7b13237e29cbff3248f23a6acb2bf77989721e"
   },
   "cli.impact": {
     "assessment": "supported",
@@ -67,9 +67,9 @@
   },
   "cli.probe": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "At 3c78e85, both the downloaded binary and Cargo install reported cli.platforms for the restriction with flags and stdin. The heading returned 1. The file bytes stayed unchanged. Probe tests cover both roles, dependencies, bound sources, broken selectors, ambiguous edits, invalid JSON, and private input.",
-    "fingerprint": "4b68c692882c84a61f54688a3b37ed92368c457aa289881a12871d61578b2304"
+    "date": "2026-12-14",
+    "evidence": "At 3c78e85, both the downloaded binary and Cargo install reported cli.platforms for the restriction with flags and stdin. The heading returned 1. The file bytes stayed unchanged. Probe tests cover both roles, dependencies, bound sources, broken selectors, ambiguous edits, invalid JSON, and private input. The Rust CLI test sent commands with three distinct output paths through a document, a proposed edit, and a review note. No output files appeared and the document bytes stayed intact. On 0.10.1, three command edits reopened the import claim and the title did not. The same edits on disk agreed with each preview after the first review.",
+    "fingerprint": "5d72c1b39449055f498949f892992224ca08d63188f43c5905f2ba1c11f91651"
   },
   "cli.references": {
     "assessment": "supported",

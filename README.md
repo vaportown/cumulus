@@ -185,6 +185,7 @@ Suppose the second entry must be Linux. Add `{"path":"platforms.json","pointer":
 
 Inspect every linked passage and the evidence. If Linux support ended, correct both guides and the statement. If the build shipped and the list was wrong, restore Linux in the list. Cite the build report when you record the review.
 
+<!-- watch[cli.batch] -->
 ```sh
 cumulus record cli.platforms supported --evidence 'Build 17, reports/linux.txt' > review.next.json
 ```
