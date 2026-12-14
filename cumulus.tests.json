@@ -4088,6 +4088,46 @@
       ],
       "kind": "document"
     },
+    "candidate.old-control": {
+      "path": "README.md",
+      "before": "The `rename-heading` case reports `unexpected cli.platforms`",
+      "after": "The `rename-heading` case passes",
+      "expect": [
+        "cli.cases",
+        "cli.probe",
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.new-expectation": {
+      "path": "README.md",
+      "before": "and `expect` to `[\"cli.platforms\"]`",
+      "after": "and `expect` to `[]`",
+      "expect": [
+        "cli.cases",
+        "cli.probe",
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.workflow-step": {
+      "path": "README.md",
+      "before": "Add `--candidates` to the coverage step",
+      "after": "Omit `--candidates` from the coverage step",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
+    "candidate.skill-control": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Remove the marker and confirm the test fails.",
+      "after": "Leave the marker in place.",
+      "expect": [
+        "cli.unclaimed"
+      ],
+      "kind": "document"
+    },
     "candidate.previous": {
       "path": "README.md",
       "before": "The report points to the previous line",

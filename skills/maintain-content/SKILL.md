@@ -38,7 +38,7 @@ With Cumulus 0.16 or later, run `cumulus coverage --since origin/main --candidat
 With Cumulus 0.4 through 0.15, run `cumulus candidates --uncovered` on each revision and compare the matching lines with the diff.
 
 <!-- watch[cli.unclaimed] -->
-Reverse the heading’s promise in a probe. If the prose needs its own marker, add one and try the edit again. Keep a harmless heading as a control. Verify the corrected wording with the product, including the published page or video cue. A search term alone cannot establish a fact.
+Reverse the heading’s promise in a probe. If the prose needs its own marker, add one and try the edit again. If a heading used as a control starts making a claim, test the new wording against its claim ID. Remove the marker and confirm the test fails. Keep a separate harmless edit as a control. Verify the corrected wording with the product, including the published page or video cue. A search term alone cannot establish a fact.
 
 ## Start from an outside change
 

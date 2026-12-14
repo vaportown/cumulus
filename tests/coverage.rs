@@ -856,6 +856,38 @@ fn the_readme_edit_finds_the_old_instruction_even_after_a_new_review() {
     );
     assert_eq!(fs::read_to_string(&file).unwrap(), watch);
 
+    // The old negative control has become a promise. Exercise both sides of
+    // the change using the four cases from the tutorial.
+    let mut suite: Value = serde_json::from_str(block(start, "json", 2)).unwrap();
+    let passages: Value = serde_json::from_str(block(start, "json", 3)).unwrap();
+    suite["cases"]
+        .as_object_mut()
+        .unwrap()
+        .extend(passages.as_object().unwrap().clone());
+    let cases = root.join("cumulus.tests.json");
+    let check_cases = |expected: i32, detail: &str| {
+        let out = run(root, &["test"]);
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert_eq!(out.status.code(), Some(expected), "{text}");
+        assert!(text.contains(detail), "{text}");
+        if expected == 1 {
+            assert!(
+                text.contains("rename-heading") && text.contains("3 of 4 cases passed"),
+                "{text}"
+            );
+        }
+    };
+    fs::write(&cases, suite.to_string()).unwrap();
+    check_cases(1, "unexpected cli.platforms");
+    let case = &mut suite["cases"]["rename-heading"];
+    case["before"] = json!(before);
+    case["after"] = json!(after);
+    case["expect"] = json!(["cli.platforms"]);
+    fs::write(&cases, suite.to_string()).unwrap();
+    check_cases(0, "4 of 4 cases passed");
+    fs::write(&file, &linux).unwrap();
+    check_cases(1, "missed cli.platforms");
+
     // Keep the old term in Git only. The unmarked rewrite gives no gap.
     fs::write(&file, &linux).unwrap();
     git(root, &["add", "install.md"]);
