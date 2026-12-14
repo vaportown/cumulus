@@ -24,7 +24,7 @@ When several selectors share a path, add `--selectors --json` to `affected` with
 ## Follow text through a rewrite
 
 <!-- watch[cli.coverage] -->
-With Cumulus 0.14 or later, run `cumulus coverage --since origin/main --json` before recording reviews or refreshing an index. Choose a base with a registry. Read both locations for each gap. For `ambiguous` matches, inspect the other copies. Check each `unregistered` path for a deletion, a move, or a file that slipped out of the inventory.
+With Cumulus 0.14 or later, run `cumulus coverage --since origin/main --json` before recording reviews or refreshing an index. Choose a base with a registry. For generated files, compare two finished builds from the newer one with `cumulus coverage --against ../previous --json`. Read both locations for each gap. For `ambiguous` matches, inspect the other copies. Check each `unregistered` path for a deletion, a move, or a file that slipped out of the inventory.
 
 <!-- watch[cli.coverage] -->
 Probe the surviving instruction. For a lost qualifier, restore the paragraph or mark the second passage. For a renamed cue, check the caption and spoken field independently. If the old scope was too broad, keep the narrower check and test any separate fact under its own ID. Save a risky edit and a nearby control. Follow paraphrases with `find` and the diff.

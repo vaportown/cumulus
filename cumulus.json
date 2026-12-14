@@ -48,8 +48,8 @@
       "targets": [
         {"path": "FORMAT.md", "quote": "| `coverage --since REF` |", "context": "line"}
       ],
-      "terms": ["coverage --since", "--fail-on-loss", "coverage_against"],
-      "review": "Run the README edit and keep a supported review on the narrower paragraph. Compare the old and new lines. Transfer both video selectors and remove one. Check repeated text, a short qualifier, the invalid base exit, and the two Kani rules. Check the default and strict exit codes. Inspect intentional narrowing as well as missing claims."
+      "terms": ["coverage --since", "coverage --against", "--fail-on-loss", "coverage_against"],
+      "review": "Run the README edit and keep a supported review on the narrower paragraph. Compare the old and new lines. Transfer both video selectors and remove one. Check repeated text, a short qualifier, the invalid base exit, and the two Kani rules. Check the default and strict exit codes. Compare two generated snapshots with and without a missing selector. Try both spellings of a Unicode separator in a short caption. Inspect intentional narrowing as well as missing claims."
     },
     "cli.impact": {
       "maxAgeDays": 365,

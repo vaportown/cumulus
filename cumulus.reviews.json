@@ -20,8 +20,8 @@
   "cli.coverage": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The README test records support for the shorter paragraph. The review check passed and coverage located the four omitted words. Rejoining the lines cleared the gap. The strict option exited 1 for a match. An invalid base returned 2 without a report. Across 104 historical changes, 42 leads included intentional narrowing and missed export guidance. The video replay found every one of 288 withdrawn selectors in formatted and compact JSON. Moving all ten selectors from lines to fields stayed quiet. Kani verified the bounds for lost copies and split qualifiers. Four properties passed with 2,048 cases each.",
-    "fingerprint": "be3d5b1fd7e46cc15336bb1ea990c5b059019e0ff24b73b3b8ec20ebd7b2dcf0"
+    "evidence": "The README test records support for the shorter paragraph. The review check passed and coverage located the four omitted words. Rejoining the lines cleared the gap. The strict option exited 1 for a match. An invalid base returned 2 without a report. Across 108 historical changes, 42 leads included intentional narrowing and missed export guidance. The video replay found every one of 288 withdrawn selectors in formatted and compact JSON. Moving all ten selectors from lines to fields stayed quiet. Kani verified the bounds for lost copies and split qualifiers. Four properties passed with 2,048 cases each. Literal and escaped line separators matched the same three-word caption with different physical coordinates. Two generated builds of 667 files matched within the original scan budget. Removing the routing watch reported seven locations. Restoring it returned zero.",
+    "fingerprint": "df69e953212cdbcae2f5e75dd9955d4e25bd83e032f27b6c18b22bd426a427b8"
   },
   "cli.demo": {
     "assessment": "supported",

@@ -3392,6 +3392,78 @@
       "after": "/// The order starts with markers, then quotes and literal watches.",
       "expect": [],
       "expectBroken": []
+    },
+    "coverage.previous": {
+      "path": "src/main.rs",
+      "before": "project.coverage_against(&Project::open(dir)?)?",
+      "after": "project.coverage_against(&project)?",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.shared": {
+      "path": "src/coverage.rs",
+      "before": "96 + e.key().capacity()",
+      "after": "0",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.physical": {
+      "path": "src/coverage.rs",
+      "before": "line += usize::from(part.ends_with(crate::LINE_ENDS));",
+      "after": "line += 1;",
+      "expect": [
+        "cli.coverage"
+      ],
+      "expectBroken": []
+    },
+    "coverage.snapshot": {
+      "path": "README.md",
+      "before": "cumulus coverage --against ../previous --json",
+      "after": "cumulus coverage --against . --json",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.cost": {
+      "path": "FORMAT.md",
+      "before": "share a 256 MiB scan budget",
+      "after": "share a 512 MiB scan budget",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.older": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "from the newer one with",
+      "after": "from the earlier one with",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.directories": {
+      "path": "VERIFICATION.md",
+      "before": "two builds without Git or review files",
+      "after": "two repositories with complete Git history",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
+    },
+    "coverage.report-base": {
+      "path": "FORMAT.md",
+      "before": "Only `--since` adds `base`",
+      "after": "Both options add `base`",
+      "expect": [
+        "cli.coverage"
+      ],
+      "kind": "document"
     }
   }
 }

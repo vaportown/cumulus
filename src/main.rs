@@ -4,7 +4,7 @@ mod probe_cli;
 mod reference_cli;
 mod spec_cli;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum, error::ErrorKind};
 use cumulus::{Assessment, Comparison, Project, Row, Status};
 use indexmap::IndexMap;
@@ -104,9 +104,17 @@ enum Command {
     },
     /// Find surviving text that lost its review markers or selectors
     Coverage {
-        /// Compare registered passages at this local commit with the current checkout
-        #[arg(long, value_name = "REF")]
-        since: String,
+        /// Compare the current passages with those at a local commit
+        #[arg(
+            long,
+            value_name = "REF",
+            conflicts_with = "against",
+            required_unless_present = "against"
+        )]
+        since: Option<String>,
+        /// Use a directory with its own registry and earlier documents
+        #[arg(long, value_name = "DIR")]
+        against: Option<std::path::PathBuf>,
         /// Exit 1 when a matching passage lost coverage
         #[arg(long)]
         fail_on_loss: bool,
@@ -311,10 +319,15 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
     let mut project = Project::open(".")?.require_reviews(require_reviews);
     if let Coverage {
         since,
+        against,
         fail_on_loss,
     } = &cli.command
     {
-        let report = project.coverage_since(since)?;
+        let report = match (since, against) {
+            (Some(reference), None) => project.coverage_since(reference)?,
+            (None, Some(dir)) => project.coverage_against(&Project::open(dir)?)?,
+            _ => anyhow::bail!("choose --since REF or --against DIR"),
+        };
         if *fail_on_loss && !report.gaps.is_empty() {
             *status = 1;
         }
@@ -355,7 +368,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             "{} possible gaps in {} documents since {} ({}-word windows, whole lines, and splits)",
             report.gaps.len(),
             report.current_documents,
-            report.base.as_deref().context("missing resolved commit")?,
+            report.base.as_deref().unwrap_or("the previous snapshot"),
             report.window_words
         )?;
         return Ok(());

@@ -72,6 +72,44 @@ fn report(dir: &Path) -> Value {
 }
 
 #[test]
+fn compare_two_generated_snapshots_without_git_or_a_review_ledger() {
+    let previous = tempfile::tempdir().unwrap();
+    let current = tempfile::tempdir().unwrap();
+    let guide = "Run the check locally before publishing.";
+    for (dir, watched) in [(previous.path(), true), (current.path(), false)] {
+        let mut plan = registry(json!(["help.txt"]));
+        if watched {
+            plan["claims"]["pin"]["targets"] = json!([{"path":"help.txt","quote":"Run the check"}]);
+        }
+        fs::write(dir.join("cumulus.json"), plan.to_string()).unwrap();
+        fs::write(dir.join("help.txt"), guide).unwrap();
+    }
+    let dir = previous.path().to_str().unwrap();
+    let call = |args: &[&str]| run(current.path(), args);
+    let strict = call(&["coverage", "--against", dir, "--json", "--fail-on-loss"]);
+    assert_eq!(strict.status.code(), Some(1));
+    let data: Value = serde_json::from_slice(&strict.stdout).unwrap();
+    assert_eq!(data["version"], 1);
+    assert!(data.get("base").is_none());
+    assert_eq!(data["gaps"][0]["previous"]["path"], "help.txt");
+    assert_eq!(data["gaps"][0]["words"], 6);
+    assert!(!String::from_utf8(strict.stdout).unwrap().contains(dir));
+    let text = call(&["coverage", "--against", dir]);
+    assert_eq!(text.status.code(), Some(0));
+    let text = String::from_utf8(text.stdout).unwrap();
+    assert!(text.contains("help.txt:1") && text.contains("previous snapshot"));
+    for invalid in [
+        vec!["coverage"],
+        vec!["coverage", "--against", dir, "--since", "HEAD"],
+        vec!["coverage", "--against", "missing"],
+    ] {
+        let result = call(&invalid);
+        assert_eq!(result.status.code(), Some(2));
+        assert!(result.stdout.is_empty());
+    }
+}
+
+#[test]
 fn paragraph_split_is_visible_after_the_anchor_has_moved() {
     let old = "<!-- claim[pin] -->\nCopy the index.\nKeep every PRIVATE word attached to the committed lock.\n";
     let dir = checkout(&registry(json!(["*.md"])), &[("guide.md", old)]);
@@ -434,6 +472,67 @@ mod properties {
         .unwrap()
     }
 
+    #[test]
+    fn literal_and_escaped_separators_keep_a_short_field_whole() {
+        for separator in ['\u{85}', '\u{2028}', '\u{2029}'] {
+            let field = |escaped: bool, watched: bool, extra: &str| {
+                let mut plan = registry(json!(["scene.json"]));
+                if watched {
+                    plan["claims"]["pin"]["targets"] = json!([
+                        {"path":"scene.json","pointer":"/caption","quote":"Do"}
+                    ]);
+                }
+                let text = format!("Do{separator}{extra}not publish.{separator}");
+                let raw = json!({"caption":text}).to_string();
+                let raw = if escaped {
+                    raw.replace(separator, &format!("\\u{:04x}", separator as u32))
+                } else {
+                    raw
+                };
+                memory("scene.json", raw, plan)
+            };
+            for old in [false, true] {
+                let previous = field(old, true, "");
+                for new in [false, true] {
+                    let report = field(new, false, "").coverage_against(&previous).unwrap();
+                    assert_eq!(report.gaps.len(), 1, "{separator:?} {old} {new}");
+                    let gap = &report.gaps[0];
+                    assert_eq!(gap.words, 3);
+                    assert_eq!(
+                        (gap.previous.start_line, gap.previous.end_line),
+                        (1, if old { 1 } else { 2 })
+                    );
+                    assert_eq!(
+                        (gap.current.start_line, gap.current.end_line),
+                        (1, if new { 1 } else { 2 })
+                    );
+                    for control in [field(new, true, ""), field(new, false, " ")] {
+                        assert!(control.coverage_against(&previous).unwrap().gaps.is_empty());
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_trailing_literal_separator_advances_the_next_field_only_once() {
+        let mut plan = registry(json!(["scene.json"]));
+        plan["claims"]["pin"]["targets"] =
+            json!([{"path":"scene.json","pointer":"/next","quote":"Next"}]);
+        let raw = "{\"caption\":\"Do\u{85}not publish.\u{2028}\",\"next\":\"Next\"}";
+        let old = memory("scene.json", raw.to_owned(), plan);
+        let new = memory(
+            "scene.json",
+            raw.replace('\u{2028}', r"\u2028"),
+            registry(json!(["scene.json"])),
+        );
+        let report = new.coverage_against(&old).unwrap();
+        assert_eq!(report.gaps.len(), 1);
+        let gap = &report.gaps[0];
+        assert_eq!((gap.previous.start_line, gap.current.start_line), (3, 2));
+        assert_eq!(gap.current.pointer.as_deref(), Some("/next"));
+    }
+
     fn guide(text: String) -> Project {
         memory("guide.md", text, registry(json!(["guide.md"])))
     }
@@ -456,7 +555,7 @@ mod properties {
             let text = (0..len)
                 .map(|j| format!("PRIVATE_{idx}_{j}"))
                 .collect::<Vec<_>>()
-                .join("\n");
+                .join(["\n", "\u{85}", "\u{2028}", "\u{2029}"][idx % 4]);
             values.push(json!({"a/b~":text}));
             if if before { old } else { new } {
                 targets.push(json!({"path":"scene.json","pointer":format!("/{i}/a~1b~0"),"quote":format!("PRIVATE_{idx}_0")}));
@@ -469,6 +568,9 @@ mod properties {
             serde_json::to_string(&values)
                 .unwrap()
                 .replace("PRIVATE", r"P\u0052IVATE")
+                .replace('\u{85}', r"\u0085")
+                .replace('\u{2028}', r"\u2028")
+                .replace('\u{2029}', r"\u2029")
         };
         memory("scene.json", file, plan)
     }

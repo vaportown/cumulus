@@ -212,6 +212,9 @@ Remove the blank line between the sentences and run the command again. Expect ze
 <!-- watch[cli.coverage] -->
 Use `--json` to inspect the old and new locations without printing the passage. A match asks for review. Someone may have narrowed the claim on purpose. Check the [matching rules and limits](FORMAT.md#find-lost-coverage) before adding `--fail-on-loss` to CI.
 
+<!-- watch[cli.coverage] -->
+For generated pages, keep a copy of the last build’s registry and its registered documents. From the new build, run `cumulus coverage --against ../previous --json`. Give each snapshot explicit paths to compare the two directories without Git.
+
 ## Decide what should block a change
 
 | Question | Command |

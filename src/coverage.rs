@@ -206,6 +206,22 @@ struct Index<'a> {
     windows: Vec<(Phrase, Place)>,
 }
 
+// Charge once per retained spelling. Positions and windows have their own
+// costs, including for a single word repeated throughout both snapshots.
+fn intern(symbols: &mut HashMap<String, u32>, text: String, budget: &mut Budget) -> Result<u32> {
+    use std::collections::hash_map::Entry;
+    // Even an empty key costs 96 bytes, so the budget excludes u32::MAX,
+    // which marks exact short matches.
+    let next = symbols.len() as u32;
+    Ok(match symbols.entry(text) {
+        Entry::Occupied(e) => *e.get(),
+        Entry::Vacant(e) => {
+            budget.charge(96 + e.key().capacity(), "coverage vocabulary")?;
+            *e.insert(next)
+        }
+    })
+}
+
 // A claim may select overlapping ranges. Keep it until its last range
 // closes, regardless of the order of changes at the same line.
 fn apply<'a>(active: &mut BTreeMap<&'a str, usize>, changes: &[(&'a str, bool)]) {
@@ -295,7 +311,8 @@ impl<'a> Index<'a> {
                     });
                     first = false;
                 }
-                self.words(line, i + 1, &mut tail, budget)?;
+                let start = self.words(line, i + 1, &mut tail, budget)?;
+                self.short(line, start, budget)?;
             }
         }
         Ok(())
@@ -307,7 +324,7 @@ impl<'a> Index<'a> {
         number: usize,
         tail: &mut Phrase,
         budget: &mut Budget,
-    ) -> Result<()> {
+    ) -> Result<usize> {
         let segment = self.segments.len() - 1;
         let Segment {
             lines,
@@ -317,12 +334,9 @@ impl<'a> Index<'a> {
         } = &mut self.segments[segment];
         let start = lines.len();
         for word in line.split_whitespace() {
-            // Bound the intern table, sort buffer and line coordinates. This
-            // budget also keeps the number of distinct symbols within u32.
-            budget.charge(144 + word.len() * 4, "coverage words")?;
-            let symbol = self.vocabulary.len() as u32;
+            budget.charge(24, "coverage positions")?;
             let folded = UniCase::new(word).to_folded_case();
-            let id = *self.vocabulary.entry(folded).or_insert(symbol);
+            let id = intern(&mut self.vocabulary, folded, budget)?;
             tail.rotate_left(1);
             tail[WORDS - 1] = id;
             lines.push(number);
@@ -335,6 +349,7 @@ impl<'a> Index<'a> {
             if let Some(word) = lines.len().checked_sub(WORDS)
                 && word < *last_alnum
             {
+                budget.charge(80, "coverage windows")?;
                 self.windows.push((
                     *tail,
                     Place {
@@ -345,20 +360,24 @@ impl<'a> Index<'a> {
                 ));
             }
         }
-        // A command, code guard or caption may consist of one token.
-        // Match only a complete short line, with case and inner spacing
-        // intact. The symbol budget excludes the reserved leading value.
-        let width = lines.len() - start;
-        let text = line.trim();
+        Ok(start)
+    }
+
+    // Match a complete line or decoded field. The symbol budget excludes
+    // the leading sentinel. Preserve case and interior spacing.
+    fn short(&mut self, text: &str, start: usize, budget: &mut Budget) -> Result<()> {
+        let segment = self.segments.len() - 1;
+        let entry = &self.segments[segment];
+        let width = entry.lines.len() - start;
+        let text = text.trim();
         if (1..WORDS).contains(&width)
             && !text.starts_with("```")
             && !text.starts_with("~~~")
-            && start < *last_alnum
+            && start < entry.last_alnum
         {
-            budget.charge(160 + text.len(), "coverage short lines")?;
-            let symbol = self.vocabulary.len() as u32;
+            budget.charge(80, "coverage windows")?;
             let mut exact = [u32::MAX; WORDS];
-            exact[WORDS - 1] = *self.vocabulary.entry(text.to_owned()).or_insert(symbol);
+            exact[WORDS - 1] = intern(&mut self.vocabulary, text.to_owned(), budget)?;
             self.windows.push((
                 exact,
                 Place {
@@ -394,18 +413,17 @@ impl<'a> Index<'a> {
             let mut tail = [0; WORDS];
             // A literal Unicode separator changes the physical line. Its
             // escaped spelling (like \n) only separates decoded words.
+            // Preserve each decoded separator until the short field is
+            // complete. Its JSON spelling must not change the match.
+            let mut joined = String::new();
             let mut first = true;
-            for (i, part) in raw[span.start + 1..span.end - 1]
-                .split(crate::LINE_ENDS)
-                .enumerate()
-            {
-                line += usize::from(i > 0);
+            for part in raw[span.start + 1..span.end - 1].split_inclusive(crate::LINE_ENDS) {
                 while let Some((_, changes)) = edges.next_if(|&(&start, _)| start <= line) {
                     apply(&mut active, changes);
                 }
                 let value: String = serde_json::from_str(&format!("\"{part}\""))?;
                 budget.charge(
-                    32 * (active.len() + field.map_or(0, BTreeSet::len)),
+                    32 * (1 + active.len() + field.map_or(0, BTreeSet::len)),
                     "coverage ownership",
                 )?;
                 let owners: BTreeSet<_> = active
@@ -419,6 +437,10 @@ impl<'a> Index<'a> {
                         .last()
                         .is_none_or(|s| s.claims.iter().ne(owners.iter()))
                 {
+                    if !first {
+                        self.short(&joined, 0, budget)?;
+                        joined.clear();
+                    }
                     budget.charge(160 + path.len() + pointer.len(), "coverage fields")?;
                     self.segments.push(Segment {
                         path,
@@ -432,6 +454,17 @@ impl<'a> Index<'a> {
                     first = false;
                 }
                 self.words(&value, line + 1, &mut tail, budget)?;
+                if self.segments.last().is_some_and(|s| s.lines.len() < WORDS) {
+                    if joined.is_empty() {
+                        joined = value;
+                    } else {
+                        joined.push_str(&value);
+                    }
+                }
+                line += usize::from(part.ends_with(crate::LINE_ENDS));
+            }
+            if !first {
+                self.short(&joined, 0, budget)?;
             }
             Ok(())
         })
@@ -664,6 +697,26 @@ impl<'a> Index<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repeated_words_pay_for_positions_but_share_the_vocabulary() {
+        let index = |text: &str| {
+            let mut index = Index::default();
+            let mut budget = Budget::new(96 * 1024);
+            let raw = serde_json::to_string(text).unwrap();
+            index.fields("captions.json", &raw, &Layout::default(), true, &mut budget)?;
+            Ok::<_, anyhow::Error>(index.windows.len())
+        };
+        let words = "check".to_owned() + &" check".repeat(799);
+        assert_eq!(index(&words).unwrap(), 800 - WORDS + 1);
+        assert!(index(&words.repeat(4)).is_err());
+        let distinct = (0..800)
+            .map(|n| format!("id{n:03}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert_eq!(distinct.len(), words.len());
+        assert!(index(&distinct).is_err());
+    }
 
     #[test]
     fn charge_a_repeated_pointer_prefix_at_every_field() {

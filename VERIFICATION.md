@@ -77,6 +77,9 @@ An edit to the generated word “increments” in a Vapor video escaped the phra
 Run `cargo test --locked --test coverage`. The [fixtures](tests/coverage.rs) split off a qualifier, move an instruction to a new file, and change a video from line quotes to JSON pointers. Moving both selectors should give zero gaps. Dropping only the caption must report its field even when a spoken copy shares its line. The property tests vary reflow, Unicode separators, escaped keys, field positions, and the number of covered and uncovered copies.
 
 <!-- watch[cli.coverage] -->
+The directory test compares two builds without Git or review files. It rejects a missing directory or two baselines. Run `cargo test --lib repeated_words_pay` to compare equal-sized captions against the same budget. Repeated words share a spelling. Additional positions can exhaust the budget on their own.
+
+<!-- watch[cli.coverage] -->
 Kani checks `lost_passages_preserve_multiplicity` and `split_fragments_never_include_the_retained_side` for all machine-sized counts. A paired loss needs both a decrease in covered copies and an increase in uncovered copies. A short split range excludes the retained block and cannot overflow. These proofs concern the counting and range decisions. The tests exercise Git, parsing, and matching. Neither establishes that an editorial decision was correct.
 
 ## Check the review rule

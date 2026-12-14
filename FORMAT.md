@@ -240,25 +240,31 @@ Use `--json` for structured reports. `--summary` on `scan`, `affected`, and `che
 Run `cumulus coverage --since REF` with Cumulus 0.14 or later from the repository root. Choose a local commit with a valid registry. Each side uses its own registry and registered documents. A pattern expands against the committed tree at the base and the Git index for the working tree. The comparison reads the current file bytes, including unstaged changes. It needs neither source bindings nor a review file.
 
 <!-- watch[cli.coverage] -->
+To compare two builds, run `cumulus coverage --against DIR` from the newer one. Supply the earlier directory with its own `cumulus.json` and documents. Use explicit document paths for a snapshot outside Git. A pattern needs a Git index in that directory. Choose exactly one of `--since` and `--against`. Finish writing both snapshots before the comparison.
+
+<!-- watch[cli.coverage] -->
 A passage is covered when any marker, quote, or literal watch selects its context. A different claim can take over. A claim can also be overdue while its passage stays covered. Run `check --require-reviews` separately. This comparison cannot establish the truth of the text.
 
 <!-- watch[cli.coverage] -->
-The matcher compares windows of six whitespace-separated words and joins consecutive matches. Each window must contain a letter or digit. It folds case and keeps punctuation. Each run stays inside one segment with the same owners. Blank lines, markers, and field boundaries end a segment. The matcher skips Markdown table separators and common alignment tags. For shorter text, it matches a complete trimmed line or string containing a letter or digit, preserving case and interior spacing. It skips short fence lines.
+The matcher folds case and keeps punctuation. It joins consecutive matches of six whitespace-separated words. Each window must contain a letter or digit. Each run stays inside one segment with the same owners. Blank lines, markers, and field boundaries end a segment. The matcher skips Markdown table separators and common alignment tags. For shorter text, it matches a complete trimmed line or string containing a letter or digit, preserving case and interior spacing. It skips short fence lines.
 
 <!-- watch[cli.coverage] -->
 Two adjacent blocks can also reconstruct a unique Markdown or text passage. If one block keeps a previous claim, the other can lose a qualification as short as one word with a letter or digit. An intact copy in the same file prevents this inference. A rewrite, an ambiguous move, or a partial match shorter than six words can escape comparison. Inspect the diff for new text and paraphrases.
 
 <!-- watch[cli.coverage] -->
-For `.json` files and documents selected by pointer in either revision, Cumulus compares decoded string values. Keys and non-string values do not form passages. A line selector covers the text on its physical lines. A pointer selects only its string. Use `probe` to test individual fields. Changing the spelling of a JSON escape leaves the decoded words intact.
+For `.json` files and documents selected by pointer in either revision, Cumulus compares decoded string values. Keys and non-string values do not form passages. A line selector covers the text on its physical lines. A pointer selects only its string. Use `probe` to test individual fields. A short caption with a Unicode line separator matches its escaped spelling. The line numbers follow the file you open.
 
 <!-- watch[cli.coverage] -->
 Within a file, a matched sequence must lose a covered copy and gain an uncovered copy. For JSON, compare each field first, then look for remaining losses across fields. Across files, a move requires a unique pair. Review repeated text before deciding which copy to mark. A new uncovered duplicate or a deleted sentence alone does not establish a loss.
 
 <!-- watch[cli.coverage] -->
-With `--json`, version 1 reports the resolved `base` commit, `baseDocuments`, `currentDocuments`, `windowWords`, `unregistered`, and `gaps`. Each gap includes `previous` and `current` locations, former `claims`, `words`, and `ambiguous`. Locations contain a path, inclusive one-based `startLine` and `endLine`, and an optional JSON `pointer`. Repeated matches can give example locations. Paths, keys, and IDs can be sensitive even when passage text stays out of the report.
+With `--json`, version 1 reports `baseDocuments`, `currentDocuments`, `windowWords`, `unregistered`, and `gaps`. Only `--since` adds `base` with the resolved commit. Each gap includes `previous` and `current` locations, former `claims`, `words`, and `ambiguous`. Locations contain a path, inclusive one-based `startLine` and `endLine`, and an optional JSON `pointer`. Repeated matches can give example locations. Paths, keys, and IDs can be sensitive even when passage text stays out of the report.
 
 <!-- watch[cli.coverage] -->
 The default exits 0 with a complete report. Add `--fail-on-loss` to exit 1 when `gaps` is nonempty. The `unregistered` list includes removals and renames and never causes exit 1 on its own. Invalid input, a missing revision, or a scan limit exits 2 without a partial report. Check the result before consuming it.
+
+<!-- watch[cli.coverage] -->
+The two snapshots share a 256 MiB scan budget. Distinct spellings cost space once. Each position, span, and matching window adds to the cost even when many pages repeat a word. Report rows share a separate 32 MiB budget. These limits count work and data structures. They do not measure process memory.
 
 <!-- watch[cli.coverage] -->
 The Rust methods `Project::coverage_since` and `Project::coverage_against` return a `CoverageReport`. The second takes a previous project and omits `base`. For an editor, pass both snapshots through `Project::from_files` with explicit document paths. Supply the registry and the complete registered documents for each revision.
