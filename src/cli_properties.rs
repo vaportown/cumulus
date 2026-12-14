@@ -141,6 +141,9 @@ fn spec_subcommands_enforce_flag_contracts_and_accept_global_json() {
         }
         assert_eq!(parse_cli(args).is_ok(), init ^ tighten);
     }
+    assert!(parse_cli(["cumulus", "spec", "rollup"]).is_err());
+    assert!(parse_cli(["cumulus", "spec", "platforms", "--check", "--table"]).is_err());
+    assert!(parse_cli(["cumulus", "spec", "platforms", "--feature"]).is_err());
     assert!(parse_cli(["cumulus", "spec", "find"]).is_err());
     assert!(parse_cli(["cumulus", "spec", "find", "harness"]).is_ok());
     assert!(parse_cli(["cumulus", "spec", "sync", "index.json"]).is_err());
@@ -153,6 +156,24 @@ fn spec_subcommands_enforce_flag_contracts_and_accept_global_json() {
         &["cumulus", "spec", "terms", "--json"][..],
         &["cumulus", "spec", "uses", "account", "--lines", "--json"][..],
         &["cumulus", "spec", "status", "--proposed", "--json"][..],
+        &[
+            "cumulus",
+            "spec",
+            "rollup",
+            "--critical",
+            "--require-verified",
+            "--json",
+            "web",
+            "mac",
+        ][..],
+        &[
+            "cumulus",
+            "spec",
+            "platforms",
+            "--feature",
+            "mobile",
+            "--json",
+        ][..],
     ] {
         let cli = parse_cli(args.iter().copied()).unwrap();
         assert!(cli.json, "{args:?}");

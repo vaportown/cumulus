@@ -4,6 +4,8 @@ pub mod check;
 pub mod index;
 pub mod parse;
 pub mod pattern;
+pub mod platforms;
+pub mod rollup;
 pub mod scan;
 pub mod words;
 

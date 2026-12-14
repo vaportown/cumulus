@@ -20,7 +20,8 @@
       "statement": "Path lookup distinguishes case and Unicode spelling in each component, including names in local Git history.",
       "sources": [
         {"path": "src/storage.rs", "range": {"start": "fn exact_name(parent: &OwnedFd, fd: &OwnedFd, part: &str, budget: &mut Budget) -> Result<bool> {", "end": "impl Root {"}},
-        {"path": "src/storage.rs", "range": {"start": "pub fn read(&self, name: &str) -> Result<Option<String>> {", "end": "let file = File::from(parent.context(\"empty path\")?);"}},
+        {"path": "src/storage.rs", "line": "let Some(file) = Self::open_relative(dir, name)? else {"},
+        {"path": "src/storage.rs", "range": {"start": "pub(crate) fn open_relative(dir: &OwnedFd, name: &str) -> Result<Option<File>> {", "end": "let file = File::from(parent.context(\"empty path\")?);"}},
         {"path": "src/history.rs", "line": ".args([\"-c\", \"core.precomposeUnicode=false\"])"}
       ],
       "review": "Run the source_names tests and the storage properties. Compare disk, Git, and in-memory lookup. Verify the full check fails for a misnamed file even when the change list is empty."
@@ -468,6 +469,90 @@
       "terms": [
         "cumulus spec",
         ".spec/ledger.json"
+      ]
+    },
+    "cli.rollup": {
+      "statement": "Spec rollup compares tracked markers with one target version and requires verification only in selected components declared by the supplied repositories.",
+      "review": "Run the spec_rollup tests and the coverage proofs. Compare two product pins with a changed rule, a missing component, and a broken evidence pointer. Make sure an untracked marker and a symlink cannot supply verification.",
+      "maxAgeDays": 180,
+      "sources": [
+        {
+          "path": "src/spec/rollup.rs"
+        },
+        {
+          "path": "src/policy/coverage.rs"
+        },
+        {
+          "path": "tests/spec_rollup.rs"
+        },
+        {
+          "path": "src/spec_cli.rs",
+          "range": {
+            "start": "SpecCommand::Rollup {",
+            "end": "SpecCommand::Platforms {"
+          }
+        },
+        {
+          "path": "src/spec/check.rs",
+          "range": {
+            "start": "pub(super) fn load_locked_product(root: &Path) -> SpecResult<(LockData, ProductState)> {",
+            "end": "pub fn check_product("
+          }
+        },
+        {
+          "path": "src/spec/check.rs",
+          "range": {
+            "start": "pub(super) fn committed_index(root: &Path, commit: &str) -> Option<Vec<u8>> {",
+            "end": "pub fn sync("
+          }
+        },
+        {
+          "path": "src/spec/scan.rs",
+          "range": {
+            "start": "pub fn git_files(root: &Path, untracked: bool) -> Option<Vec<String>> {",
+            "end": "pub struct NameRule {"
+          }
+        },
+        {
+          "path": "src/spec/scan.rs",
+          "line": "match read_relative(&dir, path) {"
+        },
+        {
+          "path": "src/storage.rs",
+          "range": {
+            "start": "pub(crate) fn open_relative(dir: &OwnedFd, name: &str) -> Result<Option<File>> {",
+            "end": "let file = File::from(parent.context(\"empty path\")?);"
+          }
+        }
+      ],
+      "terms": [
+        "spec rollup",
+        "--require-verified",
+        "pin_alignment"
+      ]
+    },
+    "cli.inventory": {
+      "statement": "Spec platforms validates the full local inventory, then reports the evidence for selected feature and platform pairs without contacting a provider.",
+      "review": "Run the spec_platforms tests. Compare a Markdown table and JSON cells with the complete inventory. Confirm that filtering cannot hide a malformed receipt and that links alone cannot qualify a release.",
+      "maxAgeDays": 180,
+      "sources": [
+        {
+          "path": "src/spec/platforms.rs"
+        },
+        {
+          "path": "tests/spec_platforms.rs"
+        },
+        {
+          "path": "src/spec_cli.rs",
+          "range": {
+            "start": "SpecCommand::Platforms {",
+            "end": "SpecCommand::Show { what } => cmd_show(cwd, what, machine, out),"
+          }
+        }
+      ],
+      "terms": [
+        "spec platforms",
+        "platforms.json"
       ]
     }
   }

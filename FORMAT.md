@@ -337,6 +337,33 @@ In a product repository, `cumulus spec sync INDEX_JSON --commit SHA` copies the 
 <!-- watch[cli.spec] -->
 Exit status is `0` when all rules, gates, or queries succeed, `1` when a specification rule, `build --check`, or product gate fails, and `2` on invalid command usage, unreadable or malformed input files, or a `.spec/lock.json` digest mismatch in `ledger` and default `status`.
 
+### Check a pin against Git
+
+<!-- watch[cli.spec] -->
+In a product checkout, `cumulus spec check --verify-pin DIR [--diff-base REF]` also compares `.spec/index.json` byte for byte with `index.json` at the locked commit in a trusted local specification clone. Pass the root of that clone. The comparison ignores edits in its working tree and Git replace refs. It never fetches commits. A mismatch exits 1. An unavailable commit, an invalid Git root, or an index other than a regular file up to 8 MiB exits 2.
+
+### Compare evidence across repositories
+
+<!-- claim[cli.rollup] -->
+`cumulus spec rollup [--spec-root DIR] [--critical] [--accepted] [--component NAME] [--require-verified] [--json] REPO...` compares product markers to one index. An explicit specification directory takes precedence over the enclosing specification. Without either, the first product supplies the target pin. A specification directory uses its current entries, including edits.
+
+<!-- watch[cli.rollup] -->
+Rollup reads each local index and lock, checks their digest, and scans tracked files in the working tree. Use a fixed checkout for reproducible evidence. In a source archive without Git metadata, files on disk define the snapshot. If Git cannot list the files of a checkout, the command exits 2. It skips symlinks, binary files, and files over 2 MiB. Run `spec check` in each product for malformed markers and retired names.
+
+<!-- watch[cli.rollup] -->
+Filters intersect. Retired statements are excluded. Select `spec` or `guides` explicitly to include that component. For each component, any supplying repository can show `verified` with a `verify` marker at the target version and valid declared evidence pointers. A matching `impl` marker gives `implemented`. A declared component without either shows `missing`. A component no repository declares shows `unpinned`.
+
+<!-- watch[cli.rollup] -->
+`--require-verified` exits 1 if any selected statement lacks verification in a declared component. A report with no declared components can pass. Inspect `components`, `pin_alignment.aligned`, and `unverified_critical` in the JSON before concluding that every product covers the same revision. Each `statements` entry includes the version, component states, and verification locations.
+
+### Inspect platform evidence
+
+<!-- claim[cli.inventory] -->
+In a specification checkout, `cumulus spec platforms [--check | --table] [--feature ID] [--platform ID] [--json]` validates the entire `platforms.json` before selecting rows. The default output is a Markdown table. `--check` prints the totals. A missing input, an invalid record, or an unknown filter exits 2.
+
+<!-- watch[cli.inventory] -->
+`--json` returns `version` 1, `counts` for all features, platforms, and evidence records, and the selected `cells`. Each cell has `feature`, `platform`, `state`, and an `evidence` list of `kind` and `url` pairs. A vendor link or a source file alone cannot establish `Released`. Check the linked build, device run, or release separately. The offline report makes no provider requests.
+
 ## Input limits
 
 <!-- claim[cli.paths] -->

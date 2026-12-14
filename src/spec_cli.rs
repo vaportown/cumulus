@@ -6,8 +6,8 @@ use clap::{Args, Subcommand};
 use cumulus::spec::{
     Fatal, Problem, RepoKind, SpecResult,
     check::{
-        INDEX_REL, ProductSummary, check_product, ledger_command, load_product, name_rules,
-        renamed_to, require_lock, sync,
+        INDEX_REL, ProductSummary, check_product_with_pin, ledger_command, load_product,
+        name_rules, renamed_to, require_lock, sync,
     },
     exit_code, find_root,
     index::{
@@ -43,6 +43,9 @@ pub(crate) enum SpecCommand {
         /// Compare against a local Git revision and list added lines or ratchet regressions
         #[arg(long, value_name = "REF")]
         diff_base: Option<String>,
+        /// In a product, compare the index with the locked commit in a trusted local spec clone
+        #[arg(long, value_name = "DIR")]
+        verify_pin: Option<PathBuf>,
         /// List every report item instead of folding long groups
         #[arg(long)]
         all: bool,
@@ -65,6 +68,42 @@ pub(crate) enum SpecCommand {
         /// List proposed terms and statements awaiting ruling
         #[arg(long)]
         proposed: bool,
+    },
+    /// Compare implementation and verification markers across product repositories
+    Rollup {
+        /// Read the target specification from this directory
+        #[arg(long, value_name = "DIR")]
+        spec_root: Option<PathBuf>,
+        /// Select critical statements
+        #[arg(long)]
+        critical: bool,
+        /// Select accepted statements
+        #[arg(long)]
+        accepted: bool,
+        /// Limit the comparison to one component
+        #[arg(long, value_name = "NAME")]
+        component: Option<String>,
+        /// Exit 1 for missing verification in any selected, declared component
+        #[arg(long)]
+        require_verified: bool,
+        /// Product repository directories with .spec pins
+        #[arg(required = true, value_name = "REPO", num_args = 1..)]
+        repos: Vec<PathBuf>,
+    },
+    /// Show which platforms have evidence for a feature
+    Platforms {
+        /// Print the Markdown table (default)
+        #[arg(long, conflicts_with = "check")]
+        table: bool,
+        /// Validate the inventory and print counts
+        #[arg(long)]
+        check: bool,
+        /// Select one feature by ID
+        #[arg(long, value_name = "ID")]
+        feature: Option<String>,
+        /// Select one platform by ID
+        #[arg(long, value_name = "ID")]
+        platform: Option<String>,
     },
     /// Show one term or statement, resolving retired names and former IDs
     Show {
@@ -124,15 +163,71 @@ impl SpecArgs {
             SpecCommand::Build { check, editorial } => {
                 cmd_build(cwd, *check, *editorial, machine, out, status)
             }
-            SpecCommand::Check { diff_base, all } => {
-                cmd_check(cwd, diff_base.as_deref(), *all, machine, out, status)
-            }
+            SpecCommand::Check {
+                diff_base,
+                verify_pin,
+                all,
+            } => cmd_check(
+                cwd,
+                diff_base.as_deref(),
+                verify_pin.as_deref(),
+                *all,
+                machine,
+                out,
+                status,
+            ),
             SpecCommand::Terms => cmd_terms(cwd, machine, out),
             SpecCommand::Uses { name, lines } => {
                 cmd_uses(cwd, name.as_deref(), *lines, machine, out)
             }
             SpecCommand::Ledger(args) => cmd_ledger(cwd, args.init, machine, out),
             SpecCommand::Status { proposed } => cmd_status(cwd, *proposed, machine, out),
+            SpecCommand::Rollup {
+                spec_root,
+                critical,
+                accepted,
+                component,
+                require_verified,
+                repos,
+            } => {
+                let filters = cumulus::spec::rollup::Filters {
+                    accepted: *accepted,
+                    critical: *critical,
+                    component: component.clone(),
+                };
+                let report = cumulus::spec::rollup::compute(
+                    cwd,
+                    spec_root.as_deref(),
+                    repos,
+                    filters,
+                    *require_verified,
+                )?;
+                *status = u8::from(!report.ok);
+                if machine {
+                    let data = serde_json::to_value(&report)
+                        .map_err(|err| Fatal::usage(err.to_string(), "check the report data"))?;
+                    write_io(out.write_all(render_sorted_json(&data).as_bytes()))
+                } else {
+                    write_io(write!(out, "{report}"))
+                }
+            }
+            SpecCommand::Platforms {
+                check,
+                feature,
+                platform,
+                ..
+            } => {
+                let (root, _) = need(Some(RepoKind::Spec), cwd)?;
+                let feature = feature.as_deref();
+                let platform = platform.as_deref();
+                if machine {
+                    let report = cumulus::spec::platforms::report(&root, feature, platform)?;
+                    write_io(out.write_all(render_sorted_json(&report).as_bytes()))
+                } else {
+                    let table = cumulus::spec::platforms::render(&root, feature, platform, *check)?;
+                    write_io(write!(out, "{table}"))
+                }
+            }
             SpecCommand::Show { what } => cmd_show(cwd, what, machine, out),
             SpecCommand::Find { words } => cmd_find(cwd, words, machine, out),
             SpecCommand::Sync { index, commit } => cmd_sync(cwd, index, commit, machine, out),
@@ -461,6 +556,7 @@ fn cmd_build(
 fn cmd_check(
     cwd: &Path,
     diff_base: Option<&str>,
+    verify_pin: Option<&Path>,
     all: bool,
     machine: bool,
     out: &mut impl Write,
@@ -469,6 +565,12 @@ fn cmd_check(
     let (root, kind) = need(None, cwd)?;
     match kind {
         RepoKind::Spec => {
+            if verify_pin.is_some() {
+                return Err(Fatal::usage(
+                    "--verify-pin requires a product checkout",
+                    "run cumulus spec check --verify-pin DIR inside a product with .spec/",
+                ));
+            }
             let (index, mut problems, report) = spec_problems(&root, false, diff_base)?;
             let fresh = render_index(&index);
             let path = root.join("index.json");
@@ -503,7 +605,9 @@ fn cmd_check(
             )?;
         }
         RepoKind::Product => {
-            let (problems, report, summary) = check_product(&root, diff_base)?;
+            let source = verify_pin.map(|path| cwd.join(path));
+            let (problems, report, summary) =
+                check_product_with_pin(&root, diff_base, source.as_deref())?;
             write_io(
                 emit(
                     problems,

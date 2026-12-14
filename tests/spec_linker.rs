@@ -745,9 +745,20 @@ fn copy_dir_read_only(src: &Path, dst: &Path) {
 #[test]
 fn vapor_spec_compatibility_on_temp_copy() {
     let tmp = tempfile::tempdir().unwrap();
-    let sibling_vapor_spec = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .map(|p| p.join("vapor-spec"));
+    let sibling_vapor_spec = std::env::var_os("VAPOR_SPEC_DIR")
+        .map(PathBuf::from)
+        .inspect(|path| {
+            assert!(
+                is_spec_repository(path),
+                "VAPOR_SPEC_DIR must point to a specification checkout: {}",
+                path.display()
+            );
+        })
+        .or_else(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .map(|p| p.join("vapor-spec"))
+        });
 
     if let Some(ref real_spec) = sibling_vapor_spec
         && is_spec_repository(real_spec)

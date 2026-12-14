@@ -124,6 +124,32 @@ impl Root {
             Self::Disk { dir, .. } => dir,
             Self::Memory(files) => return Ok(files.get(name).cloned().map(normalize)),
         };
+        let Some(file) = Self::open_relative(dir, name)? else {
+            return Ok(None);
+        };
+        let meta = file.metadata()?;
+        ensure!(
+            meta.is_file() && meta.len() <= MAX_FILE,
+            "{name}: expected a file up to 8 MiB"
+        );
+        let mut body = String::new();
+        file.take(MAX_FILE + 1)
+            .read_to_string(&mut body)
+            .with_context(|| format!("read {name} as UTF-8"))?;
+        ensure!(body.len() as u64 <= MAX_FILE, "{name}: file over 8 MiB");
+        Ok(Some(normalize(body)))
+    }
+
+    // Both claim lookup and the spec scanner use this walk. Git paths can
+    // contain punctuation excluded by the claim syntax, so enforce the path
+    // boundary here separately from the registry's naming rules.
+    pub(crate) fn open_relative(dir: &OwnedFd, name: &str) -> Result<Option<File>> {
+        ensure!(
+            !name
+                .split('/')
+                .any(|part| matches!(part, "" | "." | "..") || part.eq_ignore_ascii_case(".git")),
+            "expected a relative path"
+        );
         // Hold the directory open while resolving the next component. A
         // symlink swap between a path check and a later open cannot redirect us.
         let mut parent = None;
@@ -155,17 +181,7 @@ impl Root {
             parent = Some(fd);
         }
         let file = File::from(parent.context("empty path")?);
-        let meta = file.metadata()?;
-        ensure!(
-            meta.is_file() && meta.len() <= MAX_FILE,
-            "{name}: expected a file up to 8 MiB"
-        );
-        let mut body = String::new();
-        file.take(MAX_FILE + 1)
-            .read_to_string(&mut body)
-            .with_context(|| format!("read {name} as UTF-8"))?;
-        ensure!(body.len() as u64 <= MAX_FILE, "{name}: file over 8 MiB");
-        Ok(Some(normalize(body)))
+        Ok(Some(file))
     }
 
     pub fn documents(&self, patterns: &[String]) -> Result<BTreeSet<String>> {

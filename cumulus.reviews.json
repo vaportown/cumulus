@@ -47,6 +47,12 @@
     "evidence": "The history replay selected the forge support change and ignored the copyright and enum controls. In a bound Git checkout, a checksum change left two projected fields alone. A CPU edit reached the guide. Removing a required OS reported failure. The changes-only view excluded the unrelated deadline.",
     "fingerprint": "91f0dd750e34d9348ea27f8715e9a8dc5a05df37ba7097ecdfe0055250657d9c"
   },
+  "cli.inventory": {
+    "assessment": "supported",
+    "date": "2026-12-14",
+    "evidence": "Compared all 680 Markdown projections and 624 cells with the vapor-spec inventory and its renderer. The validator matched 48 rejection cases. Tests covered filtered views with invalid receipts, job and architecture changes, evidence order, duplicate fields, and symlinks. The command used only local files.",
+    "fingerprint": "7a0c2d3269483e1824e447dbd8daddb74f0162813c3ba459867e7f864f163a5b"
+  },
   "cli.json": {
     "assessment": "supported",
     "date": "2026-12-14",
@@ -67,9 +73,9 @@
   },
   "cli.paths": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "The source_names fixtures exercised both Unicode spellings in Git and a case-only rename in a reviewed project. The storage properties compared disk and in-memory paths 1,728 times. In a Browser checkout, 40 source cases passed with HttpServer.swift. Changing both inputs to HTTPServer.swift failed two claims, rejected source tests, and left the historical change list empty.",
-    "fingerprint": "edf01b9aa5ed1fde5766aa113c02e663a1012e26af8efd5576f9be53ff879544"
+    "date": "2026-12-14",
+    "evidence": "Git path tests and storage properties passed. The scan refused a case-only substitution and a parent link to a directory with a matching marker. Editing text normalization did not affect lookup. Removing the exact component check reopened the claim.",
+    "fingerprint": "3f355bb87476f283998e95fad01924aec832e9856a5e6a0c9acd5f2909fb8813"
   },
   "cli.probe": {
     "assessment": "supported",
@@ -82,6 +88,12 @@
     "date": "2026-12-14",
     "evidence": "The README lookup listed unscanned passages before binding and both guides after binding. The revision fixture matched a second fragment by page, excluded it under exact comparison, and found the upstream claim in the graph. The reference suite covered aliases, distinct queries, missing targets, and output escaping.",
     "fingerprint": "aa3c8b1723c5c4ef81f7207814897af68f21d01f5016189417990bc3fa18d416"
+  },
+  "cli.rollup": {
+    "assessment": "supported",
+    "date": "2026-12-14",
+    "evidence": "Seven rollups over five product checkouts agreed with the reference reports and exit codes. The version test withheld a v1 marker from the v2 rule. A supplied peer could fill its component, an unpinned component stayed visible, and invalid pointers or unavailable Git could not supply proof. Generated matrices and three Kani proofs checked the coverage rules.",
+    "fingerprint": "3e1fb384c55ce65da22285d016c0a62603f5f0949e2d9b7394955a03f079e76d"
   },
   "cli.selectors": {
     "assessment": "supported",
@@ -98,8 +110,8 @@
   "cli.spec": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Ran cargo test --locked --test spec_linker (12 passed, including exit codes 0, 1, and 2, UTF-8 decision and lock inputs, bounded lookaround compilation and deterministic O(|insts| * N) step bound on 50 KB single-line inputs, digit-prefixed synonyms, and byte-for-byte index.json parity) and cargo test --locked --lib spec:: (9 passed).",
-    "fingerprint": "b76b5f02b42d71d8a6f2bac1d20a370b4ea584165f130eb316aedfe841e795c8"
+    "evidence": "The native linker rebuilt the vapor-spec index at 96dcc8c byte for byte. Its product check verified the pinned commits of Vapor, the Mac app, the website, Forum, and Browser with only Git on PATH. The pin test accepted a valid older commit, detected the wrong commit despite a matching local digest, and ignored a Git replace ref. The linker suite covered the entry, ledger, query, and revision commands.",
+    "fingerprint": "b9cf122c092fe27824f1e878fd0abb4215679096ae16eb53f78b4645f036c06a"
   },
   "project.checks": {
     "assessment": "supported",

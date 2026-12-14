@@ -9,7 +9,7 @@ use crate::spec::{
     prefix12, render_sorted_json,
     scan::{
         AddedSet, Glob, NameRule, RetiredOccurrence, ScanResult, Scanner, added_lines, bad_pattern,
-        list_files, select,
+        select, try_list_files,
     },
     sha256_hex,
     words::suggest,
@@ -814,11 +814,15 @@ pub fn check_lock(root: &Path) -> SpecResult<(Vec<Problem>, LockData)> {
         INDEX_REL,
         "run cumulus spec sync INDEX_JSON --commit SHA",
     )?;
-    let actual = sha256_hex(&raw);
+    Ok(lock_problems(lock, &raw))
+}
+
+fn lock_problems(lock: LockData, raw: &[u8]) -> (Vec<Problem>, LockData) {
+    let actual = sha256_hex(raw);
     if actual != lock.sha256 {
         let lock_short = prefix12(&lock.sha256);
         let actual_short = prefix12(&actual);
-        return Ok((
+        return (
             vec![
                 Problem::new(
                     INDEX_REL,
@@ -833,17 +837,17 @@ pub fn check_lock(root: &Path) -> SpecResult<(Vec<Problem>, LockData)> {
                 .with_gate("1"),
             ],
             lock,
-        ));
+        );
     }
-    let canonical = match std::str::from_utf8(&raw)
+    let canonical = match std::str::from_utf8(raw)
         .ok()
         .and_then(|s| serde_json::from_str::<Value>(s).ok())
     {
-        Some(v) => render_sorted_json(&v).as_bytes() == raw.as_slice(),
+        Some(v) => render_sorted_json(&v).as_bytes() == raw,
         None => true,
     };
     if !canonical {
-        return Ok((
+        return (
             vec![
                 Problem::new(
                     INDEX_REL,
@@ -857,9 +861,9 @@ pub fn check_lock(root: &Path) -> SpecResult<(Vec<Problem>, LockData)> {
                 .with_gate("1"),
             ],
             lock,
-        ));
+        );
     }
-    Ok((Vec::new(), lock))
+    (Vec::new(), lock)
 }
 
 pub fn require_lock(root: &Path) -> SpecResult<LockData> {
@@ -870,6 +874,47 @@ pub fn require_lock(root: &Path) -> SpecResult<LockData> {
     Ok(lock)
 }
 
+pub(super) fn valid_commit(commit: &str) -> bool {
+    matches!(commit.len(), 40 | 64)
+        && commit
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
+}
+
+/// Inspect a local commit without checking out files or running code from it.
+/// Resolve the tree entry first so a symlink, tag, or Git replace ref cannot
+/// stand in for the regular file recorded in the named commit.
+pub(super) fn committed_index(root: &Path, commit: &str) -> Option<Vec<u8>> {
+    if !valid_commit(commit) {
+        return None;
+    }
+    let git = |args: &[&str]| {
+        let run = sanitized_git(root).args(args).output().ok()?;
+        run.status.success().then_some(run.stdout)
+    };
+    if git(&["rev-parse", "--show-prefix"])? != b"\n"
+        || git(&["rev-parse", "--verify", &format!("{commit}^{{commit}}")])?.trim_ascii()
+            != commit.as_bytes()
+    {
+        return None;
+    }
+    let tree = git(&["ls-tree", "-z", "--full-tree", commit, "--", "index.json"])?;
+    let entry = std::str::from_utf8(&tree)
+        .ok()?
+        .strip_suffix("\tindex.json\0")?;
+    let (mode, oid) = entry.split_once(" blob ")?;
+    if !matches!(mode, "100644" | "100755") || !valid_commit(oid) {
+        return None;
+    }
+    let size = git(&["cat-file", "-s", oid])?;
+    let bytes: u64 = std::str::from_utf8(&size).ok()?.trim().parse().ok()?;
+    if bytes > crate::storage::MAX_FILE {
+        return None;
+    }
+    let raw = git(&["cat-file", "blob", oid])?;
+    (raw.len() as u64 == bytes).then_some(raw)
+}
+
 pub fn sync(
     root: &Path,
     index_path: &Path,
@@ -877,11 +922,7 @@ pub fn sync(
     today: Option<&str>,
     label: &str,
 ) -> SpecResult<LockData> {
-    let valid_sha = matches!(commit.len(), 40 | 64)
-        && commit
-            .bytes()
-            .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'));
-    if !valid_sha {
+    if !valid_commit(commit) {
         return Err(Fatal::usage(
             format!("commit \"{commit}\" is not a full lowercase commit SHA"),
             "pass the 40- or 64-character SHA, for example from git rev-parse HEAD",
@@ -1039,37 +1080,83 @@ pub fn counts(scan: &ScanResult) -> BTreeMap<String, usize> {
     out
 }
 
+/// Scan the exact index bytes whose canonical form and digest matched the
+/// lock. A later read of index.json could describe a different revision.
+pub(super) fn load_locked_product(root: &Path) -> SpecResult<(LockData, ProductState)> {
+    let lock = read_lock(root)?;
+    if !valid_commit(&lock.commit) || !super::parse::valid_date(&lock.date) {
+        return Err(Fatal::one(Problem::new(
+            LOCK_REL,
+            1,
+            "the pin needs a full commit SHA and a calendar date",
+            "run cumulus spec sync with the intended index and commit",
+        )));
+    }
+    let (raw, index) = load_index_file(&root.join(INDEX_REL), INDEX_REL)?;
+    let (problems, lock) = lock_problems(lock, &raw);
+    if !problems.is_empty() {
+        return Err(Fatal::many(problems));
+    }
+    let (state, mut problems) = scan_product(root, Scan::Rollup, index)?;
+    let (_, _, ledger_problems) = load_ledger(root, &state.index)?;
+    problems.extend(ledger_problems);
+    if !problems.is_empty() {
+        return Err(Fatal::many(problems));
+    }
+    Ok((lock, state))
+}
+
 pub fn load_product(root: &Path, untracked: bool) -> SpecResult<(ProductState, Vec<Problem>)> {
     let (_, index) = load_index_file(&root.join(INDEX_REL), INDEX_REL)?;
+    scan_product(root, Scan::Local { untracked }, index)
+}
+
+enum Scan {
+    Rollup,
+    Local { untracked: bool },
+}
+
+fn scan_product(
+    root: &Path,
+    mode: Scan,
+    index: IndexData,
+) -> SpecResult<(ProductState, Vec<Problem>)> {
     let (cfg, problems) = load_repo(root, &index)?;
-    let scanner = Scanner::new(
-        name_rules(&index)?,
-        synonyms(&index),
-        cfg.exceptions.clone(),
-    );
+    // Validate the pinned ignore patterns in both modes. A rollup needs
+    // the raw markers, not a second audit of every retired name.
+    let rules = name_rules(&index)?;
+    let (scanner, untracked) = match mode {
+        Scan::Rollup => (Scanner::new(vec![], vec![], vec![]), false),
+        Scan::Local { untracked } => (
+            Scanner::new(rules, synonyms(&index), cfg.exceptions.clone()),
+            untracked,
+        ),
+    };
     let paths = select(
-        &list_files(root, untracked),
+        &try_list_files(root, untracked)?,
         cfg.include.as_deref(),
         &cfg.exclude,
     );
-    let scan = scanner.scan(root, &paths);
+    let scan = scanner.try_scan(root, &paths)?;
     let mut impl_locs: BTreeMap<String, Vec<(String, usize)>> = BTreeMap::new();
     let mut verify_locs: BTreeMap<String, Vec<(String, usize)>> = BTreeMap::new();
-    for marker in &scan.markers {
-        if let Ok((ident, version)) = parse_marker_id(&marker.inner)
-            && let Some(stmt) = index.statements.get(ident)
-            && version == stmt.version
-        {
-            match marker.verb.as_str() {
-                "impl" => impl_locs
-                    .entry(ident.to_owned())
-                    .or_default()
-                    .push((marker.path.clone(), marker.line)),
-                "verify" => verify_locs
-                    .entry(ident.to_owned())
-                    .or_default()
-                    .push((marker.path.clone(), marker.line)),
-                _ => {}
+    if matches!(mode, Scan::Local { .. }) {
+        for marker in &scan.markers {
+            if let Ok((ident, version)) = parse_marker_id(&marker.inner)
+                && let Some(stmt) = index.statements.get(ident)
+                && version == stmt.version
+            {
+                match marker.verb.as_str() {
+                    "impl" => impl_locs
+                        .entry(ident.to_owned())
+                        .or_default()
+                        .push((marker.path.clone(), marker.line)),
+                    "verify" => verify_locs
+                        .entry(ident.to_owned())
+                        .or_default()
+                        .push((marker.path.clone(), marker.line)),
+                    _ => {}
+                }
             }
         }
     }
@@ -1168,8 +1255,41 @@ pub fn check_product(
     root: &Path,
     diff_base: Option<&str>,
 ) -> SpecResult<(Vec<Problem>, Vec<Value>, ProductSummary)> {
-    let (mut problems, lock) = check_lock(root)?;
-    let (state, more) = load_product(root, true)?;
+    check_product_with_pin(root, diff_base, None)
+}
+
+/// Optionally compare the product's index with a trusted Git clone as well
+/// as its local digest. Use the same input bytes for the gate and the scan.
+pub fn check_product_with_pin(
+    root: &Path,
+    diff_base: Option<&str>,
+    verify_pin: Option<&Path>,
+) -> SpecResult<(Vec<Problem>, Vec<Value>, ProductSummary)> {
+    let lock = read_lock(root)?;
+    let (raw, index) = load_index_file(&root.join(INDEX_REL), INDEX_REL)?;
+    let (mut problems, lock) = lock_problems(lock, &raw);
+    if let Some(source) = verify_pin {
+        let expected = committed_index(source, &lock.commit).ok_or_else(|| {
+            Fatal::one(Problem::new(
+                LOCK_REL,
+                1,
+                "cannot read the pinned index from the local specification clone",
+                "pass the Git root containing that full commit and a regular index.json up to 8 MiB",
+            ))
+        })?;
+        if expected != raw {
+            problems.push(
+                Problem::new(
+                    INDEX_REL,
+                    1,
+                    format!(".spec/index.json differs from the index at {}", lock.commit),
+                    "compare the pinned index and commit before running cumulus spec sync",
+                )
+                .with_gate("1"),
+            );
+        }
+    }
+    let (state, more) = scan_product(root, Scan::Local { untracked: true }, index)?;
     problems.extend(more);
     let (ledger_text, ledger, more_ledger) = load_ledger(root, &state.index)?;
     problems.extend(more_ledger);

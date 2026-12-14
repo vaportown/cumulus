@@ -1,5 +1,9 @@
 //! Review decisions. This module also compiles on its own under Kani.
 
+// Resolve from either the library or the standalone proof crate.
+#[path = "policy/coverage.rs"]
+pub(crate) mod coverage;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(not(kani), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(not(kani), serde(rename_all = "lowercase"))]
