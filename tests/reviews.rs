@@ -279,7 +279,7 @@ fn the_batch_in_the_readme_starts_from_the_platforms_example() {
         "cumulus prepare > decisions.json",
         "cumulus chunks cli.platforms",
         "cumulus record-batch < decisions.json > review.next.json",
-        "cumulus check --require-reviews && cumulus chunks --jsonl",
+        "cumulus chunks --require-reviews --jsonl",
     ] {
         assert!(guide.lines().any(|line| line == command));
     }
@@ -310,7 +310,7 @@ fn the_batch_in_the_readme_starts_from_the_platforms_example() {
     .unwrap();
     assert_eq!(prepare(root, &[])["decisions"], json!({}));
     assert_eq!(strict(), Some(0));
-    let exported = call(root, &["chunks", "--jsonl"], &[]);
+    let exported = call(root, &["chunks", "--require-reviews", "--jsonl"], &[]);
     assert!(exported.status.success());
     let text = String::from_utf8(exported.stdout).unwrap();
     let locations: Vec<_> = text
@@ -436,4 +436,172 @@ fn json_is_optional_on_each_review_command() {
         assert!(out.stdout.is_empty());
     }
     assert!(!root.join("cumulus.reviews.json").exists());
+}
+
+#[test]
+fn a_previous_check_cannot_authorize_a_different_export() {
+    let dir = temp();
+    let root = dir.path();
+    let reviews = batch(root, &prepare(root, &[]));
+    let file = root.join("cumulus.reviews.json");
+    fs::write(&file, reviews.to_string()).unwrap();
+    let check = call(root, &["check", "--require-reviews"], &[]);
+    assert!(check.status.success(), "{check:?}");
+    let strict = ["chunks", "--require-reviews", "leaf", "--json"];
+    let ordinary = ["chunks", "leaf", "--json"];
+    let approved = call(root, &strict, &[]);
+    assert!(approved.status.success(), "{approved:?}");
+    assert_eq!(approved.stdout, call(root, &ordinary, &[]).stdout);
+
+    fs::write(
+        root.join("guide.md"),
+        "<!-- claim[leaf] -->\nEdited after the check.",
+    )
+    .unwrap();
+    let repair = call(root, &ordinary, &[]);
+    assert!(repair.status.success());
+    let rows: Value = serde_json::from_slice(&repair.stdout).unwrap();
+    assert_eq!(rows[0]["text"], "Edited after the check.");
+    for args in [
+        &strict[..],
+        &["chunks", "--require-reviews", "--jsonl"],
+        &["chunks", "--require-reviews"],
+    ] {
+        let out = call(root, args, &[]);
+        assert_eq!(out.status.code(), Some(1), "{out:?}");
+        assert!(out.stdout.is_empty());
+        let message = String::from_utf8(out.stderr).unwrap();
+        assert!(message.contains("check --require-reviews"));
+        assert!(!message.contains("Edited after"));
+    }
+    for args in [
+        &["chunks", "missing", "--require-reviews"][..],
+        &["chunks", "--require-reviews", "--json", "--jsonl"],
+    ] {
+        let bad = call(root, args, &[]);
+        assert_eq!(bad.status.code(), Some(2));
+        assert!(bad.stdout.is_empty());
+    }
+    fs::write(file, "{").unwrap();
+    let bad = call(root, &strict, &[]);
+    assert_eq!(bad.status.code(), Some(2));
+    assert!(bad.stdout.is_empty());
+}
+
+#[test]
+fn a_claim_without_passages_can_block_a_filtered_export() {
+    let dir = temp();
+    let root = dir.path();
+    let registry = root.join("cumulus.json");
+    let mut config: Value = serde_json::from_str(&fs::read_to_string(&registry).unwrap()).unwrap();
+    config["claims"]["other"] = json!({"statement":"Version","review":"Compare versions",
+        "sources":[{"path":"version","pointer":"/v"}]});
+    config["claims"]["peer"] =
+        json!({"statement":"Download","review":"Run installer","dependsOn":["other"]});
+    fs::write(
+        root.join("guide.md"),
+        "<!-- claim[leaf] -->\nRuns on Linux.\n\n<!-- claim[peer] -->\nDownload the release.",
+    )
+    .unwrap();
+    fs::write(&registry, config.to_string()).unwrap();
+    let write_version = |value: Value| fs::write(root.join("version"), value.to_string()).unwrap();
+    write_version(json!({"v":"1.0"}));
+    let reviews = batch(root, &prepare(root, &[]));
+    let save = |map: &Value| fs::write(root.join("cumulus.reviews.json"), map.to_string()).unwrap();
+    let strict = ["chunks", "leaf", "--jsonl", "--require-reviews"];
+    for fail in [
+        "missing",
+        "old",
+        "changed",
+        "failed",
+        "contradicted",
+        "inconclusive",
+    ] {
+        let mut map = reviews.clone();
+        let mut version = json!({"v":"1.0"});
+        match fail {
+            "changed" => version["v"] = json!("1.0.1"),
+            "failed" => version = json!({}),
+            "missing" => {
+                map.as_object_mut().unwrap().remove("other").unwrap();
+            }
+            "old" => map["other"]["date"] = json!("2000-01-01"),
+            _ => map["other"]["assessment"] = json!(fail),
+        }
+        save(&map);
+        write_version(version);
+        let repair = call(root, &["chunks", "leaf"], &[]);
+        assert!(repair.status.success(), "{repair:?}");
+        let passage: Value = serde_json::from_slice(&repair.stdout).unwrap();
+        assert_eq!(passage["status"], "ok");
+        assert_eq!(passage["assessment"], "supported");
+        let out = call(root, &strict, &[]);
+        assert_eq!(out.status.code(), Some(1), "{fail} {out:?}");
+        assert!(out.stdout.is_empty());
+    }
+    save(&reviews);
+    let out = call(
+        root,
+        &["chunks", "other", "--require-reviews", "--json"],
+        &[],
+    );
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(out.stdout, b"[]\n");
+}
+
+proptest::proptest! {
+    #![proptest_config(proptest::test_runner::Config::with_cases(48))]
+
+    #[test]
+    fn strict_export_matches_check_before_filtering(
+        // Keep supported inputs in the sample alongside combinations of
+        // changed text, failed sources, and missing or stale records.
+        edits in proptest::prop_oneof![1 => proptest::strategy::Just(0u8), 3 => 0u8..64],
+        claim in proptest::sample::select(vec!["leaf", "middle", "root"]),
+        filter in proptest::bool::ANY,
+        array in proptest::bool::ANY,
+        padding in 0usize..12,
+    ) {
+        let dir = temp();
+        let root = dir.path();
+        let mut map = batch(root, &prepare(root, &[]));
+        if edits & 1 != 0 {
+            map.as_object_mut().unwrap().remove(claim).unwrap();
+        } else if edits & 2 != 0 {
+            map[claim]["date"] = json!("2000-01-01");
+        } else if edits & 4 != 0 {
+            map[claim]["assessment"] = json!("inconclusive");
+        }
+        fs::write(root.join("cumulus.reviews.json"), map.to_string()).unwrap();
+        let original = fs::read_to_string(root.join("guide.md")).unwrap();
+        let mut guide = "\n".repeat(padding) + &original;
+        if edits & 8 != 0 {
+            guide.push_str(" Also on ARM.");
+        }
+        if edits & 16 != 0 {
+            guide.push_str("\n\n");
+            guide.push_str(&original);
+        }
+        fs::write(root.join("guide.md"), guide).unwrap();
+        if edits & 32 != 0 {
+            fs::write(root.join("platforms"), "macOS").unwrap();
+        }
+
+        let check = call(root, &["check", "--require-reviews"], &[]);
+        let mut args = vec!["chunks", if array { "--json" } else { "--jsonl" }];
+        if filter {
+            args.push(claim);
+        }
+        let repair = call(root, &args, &[]);
+        assert!(repair.status.success(), "{repair:?}");
+        args.push("--require-reviews");
+        let export = call(root, &args, &[]);
+        assert_eq!(check.status.code(), Some(i32::from(edits != 0)), "{check:?}");
+        assert_eq!(export.status.code(), check.status.code(), "{export:?}");
+        if check.status.success() {
+            assert_eq!(export.stdout, repair.stdout);
+        } else {
+            assert!(export.stdout.is_empty());
+        }
+    }
 }

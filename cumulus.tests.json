@@ -492,10 +492,9 @@
     },
     "evidence.drop-strict-mode": {
       "path": "src/main.rs",
-      "before": "require_reviews: true,",
-      "after": "require_reviews: false,",
-      "expect": ["cli.evidence"],
-      "expectBroken": ["cli.evidence"]
+      "before": "} => *require_reviews,",
+      "after": "} => false,",
+      "expect": ["cli.evidence", "cli.passages"]
     },
     "evidence.skip-deadline": {
       "path": "src/lib.rs",
@@ -658,11 +657,78 @@
       "after": "\"/cues/0/display\"",
       "expect": ["cli.passages"]
     },
+    "passages.require-all": {
+      "path": "src/main.rs",
+      "before": "if require_reviews && analysis.pending().next().is_some() {",
+      "after": "if require_reviews && id.is_none() && analysis.pending().next().is_some() {",
+      "expect": ["cli.passages"],
+      "expectBroken": ["cli.passages"]
+    },
+    "passages.silent-success": {
+      "path": "src/main.rs",
+      "before": "*status = 1;\n                anyhow::bail!(",
+      "after": "*status = 0;\n                anyhow::bail!(",
+      "expect": ["cli.passages"]
+    },
+    "passages.skip-filter-check": {
+      "path": "src/main.rs",
+      "before": "analysis.row(id)?;\n                }\n                *status = 1;",
+      "after": "let _ = id;\n                }\n                *status = 1;",
+      "expect": ["cli.passages"]
+    },
+    "passages.strict-hidden": {
+      "path": "src/main.rs",
+      "before": "| Chunks {\n            require_reviews, ..",
+      "after": "| Check {\n            require_reviews, ..",
+      "expect": ["cli.evidence", "cli.passages"]
+    },
+    "passages.gate-agents": {
+      "kind": "document",
+      "path": "AGENTS.md",
+      "before": "./cumulus chunks --require-reviews --jsonl",
+      "after": "./cumulus chunks --jsonl",
+      "expect": ["cli.evidence", "cli.passages"]
+    },
+    "passages.gate-format": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Exit 1 writes no passages",
+      "after": "Exit 1 writes the current passages",
+      "expect": ["cli.evidence", "cli.passages"]
+    },
+    "passages.gate-output": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "discard any bytes received",
+      "after": "index any bytes received",
+      "expect": ["cli.evidence", "cli.passages"]
+    },
+    "passages.gate-pending": {
+      "path": "src/lib.rs",
+      "before": "self.rows().filter(|row| row.status != Status::Ok)",
+      "after": "self.rows().filter(|row| row.status == Status::Failed)",
+      "expect": ["cli.evidence", "cli.passages"],
+      "expectBroken": ["cli.evidence", "cli.passages"]
+    },
+    "passages.gate-skill": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Any pending claim blocks it.",
+      "after": "Any pending claim outside the filter is ignored.",
+      "expect": ["cli.evidence", "cli.passages"]
+    },
+    "passages.gate-readme": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "the command prints no passages and exits 1",
+      "after": "the command prints only supported passages",
+      "expect": ["cli.evidence", "cli.passages"]
+    },
     "passages.command": {
       "kind": "document",
       "path": "README.md",
-      "before": "--require-reviews && cumulus chunks",
-      "after": "--since main && cumulus chunks",
+      "before": "cumulus chunks --require-reviews --jsonl",
+      "after": "cumulus chunks --jsonl",
       "expect": ["cli.evidence", "cli.passages"]
     },
     "passages.unreviewed": {
@@ -807,10 +873,10 @@
     },
     "evidence.bypass-strict": {
       "path": "src/main.rs",
-      "before": "Project::open(\".\")?.require_reviews(matches!",
-      "after": "Project::open(\".\")?.require_reviews(false && matches!",
-      "expect": ["cli.evidence"],
-      "expectBroken": ["cli.evidence"]
+      "before": "Project::open(\".\")?.require_reviews(require_reviews)",
+      "after": "Project::open(\".\")?.require_reviews(false)",
+      "expect": ["cli.evidence", "cli.passages"],
+      "expectBroken": ["cli.evidence", "cli.passages"]
     },
     "evidence.review-instructions": {
       "kind": "document",

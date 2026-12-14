@@ -109,8 +109,11 @@ enum Command {
     },
     /// Export passages for retrieval, one JSON object per line or an array with --json
     Chunks {
-        /// Limit the export to one claim
+        /// Limit the output to one claim
         id: Option<String>,
+        /// Withhold all passages and exit 1 if any claim lacks current support
+        #[arg(long)]
+        require_reviews: bool,
         /// Emit one object per line (default)
         #[arg(long)]
         jsonl: bool,
@@ -286,14 +289,17 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
     if let Spec(args) = &cli.command {
         return args.run(cli.json, out, status);
     }
-    let mut project = Project::open(".")?.require_reviews(matches!(
-        cli.command,
-        Prepare { .. }
-            | Check {
-                require_reviews: true,
-                ..
-            }
-    ));
+    let require_reviews = match &cli.command {
+        Prepare { .. } => true,
+        Check {
+            require_reviews, ..
+        }
+        | Chunks {
+            require_reviews, ..
+        } => *require_reviews,
+        _ => false,
+    };
+    let mut project = Project::open(".")?.require_reviews(require_reviews);
     if let References(args) = &cli.command {
         return references(&project, args, out, cli.json, status);
     }
@@ -380,6 +386,16 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
     let analysis = project.analyze(OffsetDateTime::now_utc().date(), mode)?;
     match &cli.command {
         Chunks { id, .. } => {
+            // Check the complete analysis before filtering or writing the first byte.
+            if require_reviews && analysis.pending().next().is_some() {
+                if let Some(id) = id {
+                    analysis.row(id)?;
+                }
+                *status = 1;
+                anyhow::bail!(
+                    "passages withheld. Run `cumulus check --require-reviews` to see which claims need review"
+                );
+            }
             let chunks = analysis.chunks(id.as_deref())?;
             if cli.json {
                 json(out, &chunks)?;

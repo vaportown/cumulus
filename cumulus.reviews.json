@@ -38,8 +38,8 @@
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The Git chain test required support at every level. The README workflow rejected missing and changed records and accepted current support. The UTC test changed status on day 30. Disabling strict mode broke the selector. Each check row in the two command tables opened only this review. In an isolated catalog exercise, an independent reader tried edits to the import, redirect, and title with no changes on disk. The example and review text stayed inert. Replacing the warning about commands in annotations or the instruction to check the destination triggered this review. The adjacent headings stayed quiet.",
-    "fingerprint": "7c4ffe75c65e1657b240cb3f7a7b13237e29cbff3248f23a6acb2bf77989721e"
+    "evidence": "Replayed the Git dependency chain, parent-first decisions, expiry, and missing reviews. All 21 bounded Kani proofs passed, including the equivalence between strict admission and a passing claim with a record for fixed upstream decisions. Compared the guide, skill, and CLI. A strict check and export agreed across generated combinations of record changes, sources, and guide edits.",
+    "fingerprint": "1524f902b9daf8c3972732f6ad4a99cfd15ae1baea3b89b86593970a9a368393"
   },
   "cli.impact": {
     "assessment": "supported",
@@ -62,8 +62,8 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The two script probes for speech and display each reached the model claim. The pause control stayed quiet. The Rust tests checked independent passage edits, quote loss, stable chunks after movement, UTC expiry, and an unresolved dependency. A file serving both roles passed at 500,000 values.",
-    "fingerprint": "9d32efb1dcefeb3654946f2d13a8c59ddd132bf07aa2c0bc1eda5dc60a14e13d"
+    "evidence": "Replayed caption and speech selection, repeated locations, moved passages, neighboring edits, a line qualifier, and expiry. Healthy exports preserved bytes across 14 repository snapshots. In Vapor, deleting each of 56 reviews separately blocked a filtered export. Editing the Field limit in prose or code also withheld every byte. A lost quote and unknown ID returned 2. Both JSON formats agreed on 10,876 site occurrences. Changing an unrelated review blocked the export and restoring it reproduced the exact bytes.",
+    "fingerprint": "634ea7b9fdda89eb1393d82b0bddf39ed7ad3fdc153a41807741e9e8672d5fc8"
   },
   "cli.paths": {
     "assessment": "supported",
