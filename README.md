@@ -289,7 +289,7 @@ On success, compare `review.next.json` with `cumulus.reviews.json`, check that t
 
 Commit `cumulus.tests.json` with all four cases alongside the four example files.
 
-Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.14.0. The release tag identifies the source used to build the binaries.
+Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.15.0. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -304,7 +304,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: vaportown/cumulus@e8c89aa43fce460f4b4edba1c39fe33a9004172b
+      - uses: vaportown/cumulus@43c55711116632afcaa6f7d65463e7020d6dd1f5
       - name: Check the passages affected by this pull request
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -554,14 +554,14 @@ The narrower selector skipped both unrelated edits. A refactor can remove the ex
 ## Install a pinned release
 
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.14.0
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.15.0
 ```
 
 On Apple silicon, download the binary in an empty directory. The GitHub CLI verifies the file against the signed release before installation.
 
 ```sh
-gh release download v0.14.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
-  gh release verify-asset v0.14.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
+gh release download v0.15.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
+  gh release verify-asset v0.15.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus" &&
   "$HOME/.local/bin/cumulus" --version
