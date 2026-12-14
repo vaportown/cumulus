@@ -610,9 +610,11 @@
     "coverage.ci-exclusion": {
       "kind": "document",
       "path": "README.md",
-      "before": "The check can pass when a file drops out of the registry.",
+      "before": "A file that drops out of the registry can leave no matching passage.",
       "after": "Dropping any path makes the command fail.",
-      "expect": ["cli.coverage"]
+      "expect": [
+        "cli.coverage"
+      ]
     },
     "coverage.ci-command": {
       "kind": "document",
@@ -3111,10 +3113,11 @@
     },
     "coverage.exit": {
       "path": "src/main.rs",
-      "before": "if *fail_on_loss && !report.gaps.is_empty() {",
-      "after": "if *fail_on_loss || !report.gaps.is_empty() {",
+      "before": "(*fail_on_loss && !report.gaps.is_empty())",
+      "after": "(*fail_on_loss || !report.gaps.is_empty())",
       "expect": [
-        "cli.coverage"
+        "cli.coverage",
+        "cli.exclusions"
       ],
       "expectBroken": []
     },
@@ -3191,10 +3194,13 @@
       "before": "const MAX_TRACKED_BYTES: u64 = 32 << 20;",
       "after": "const MAX_TRACKED_BYTES: u64 = 64 << 20;",
       "expect": [
+        "cli.exclusions",
         "cli.impact",
         "cli.selectors"
       ],
-      "expectBroken": []
+      "expectBroken": [
+        "cli.exclusions"
+      ]
     },
     "coverage.paths": {
       "path": "src/storage.rs",
@@ -3270,10 +3276,12 @@
       "before": "./cumulus coverage --since \"$BASE\"",
       "after": "./cumulus coverage --since HEAD",
       "expect": [
-        "cli.coverage"
+        "cli.coverage",
+        "cli.exclusions"
       ],
       "expectBroken": [
-        "cli.coverage"
+        "cli.coverage",
+        "cli.exclusions"
       ]
     },
     "coverage.workflow-control": {
@@ -3484,6 +3492,242 @@
       "expect": [
         "cli.coverage"
       ],
+      "kind": "document"
+    },
+    "exclusion.index": {
+      "path": "src/history/exclusions.rs",
+      "before": "\"--cached\",",
+      "after": "\"--quiet\",",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.metadata": {
+      "path": "src/history/exclusions.rs",
+      "before": "\"--no-renames\",",
+      "after": "\"--find-renames\",",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.same-path": {
+      "path": "src/history/exclusions.rs",
+      "before": "outside.remove(name);",
+      "after": "outside.clear();",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.inside": {
+      "path": "src/history/exclusions.rs",
+      "before": "if !registered(to) {",
+      "after": "if registered(to) {",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.unique": {
+      "path": "src/policy/move_pair.rs",
+      "before": "_ => Self::Ambiguous,",
+      "after": "_ => Self::Empty,",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.swapped": {
+      "path": "src/policy/move_pair.rs",
+      "before": "Self::Matched(from, file),",
+      "after": "Self::Matched(file, from),",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.base": {
+      "path": "src/history.rs",
+      "before": ".env_remove(\"GIT_INDEX_FILE\")",
+      "after": ".env_remove(\"GIT_INDEX_OTHER\")",
+      "expect": [
+        "cli.impact",
+        "cli.selectors",
+        "cli.exclusions"
+      ],
+      "expectBroken": [
+        "cli.exclusions"
+      ]
+    },
+    "exclusion.byte-cap": {
+      "path": "src/history.rs",
+      "before": ".take(limit + 1)",
+      "after": ".take(limit)",
+      "expect": [
+        "cli.impact",
+        "cli.selectors",
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.option": {
+      "path": "src/main.rs",
+      "before": "fail_on_exclusion: bool,",
+      "after": "block: bool,",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "expectBroken": [
+        "cli.exclusions"
+      ]
+    },
+    "exclusion.gate": {
+      "path": "src/main.rs",
+      "before": "|| (*fail_on_exclusion && !exclusions.is_empty())",
+      "after": "|| (*fail_on_exclusion || !exclusions.is_empty())",
+      "expect": [
+        "cli.coverage",
+        "cli.exclusions"
+      ],
+      "expectBroken": [
+        "cli.exclusions"
+      ]
+    },
+    "exclusion.human": {
+      "path": "src/main.rs",
+      "before": "identical file outside the registry",
+      "after": "skipped file",
+      "expect": [
+        "cli.coverage",
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.new-set": {
+      "path": "src/coverage.rs",
+      "before": "new.documents.contains_key(path)",
+      "after": "old.documents.contains_key(path)",
+      "expect": [
+        "cli.coverage",
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.split-control": {
+      "path": "src/coverage.rs",
+      "before": "let gaps = index.finish()?;",
+      "after": "let gaps = Vec::new();",
+      "expect": [
+        "cli.coverage",
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.screen": {
+      "path": "tests/coverage.rs",
+      "before": "text.matches(\"old name.md\").count()",
+      "after": "text.matches(\"old\").count()",
+      "expect": [
+        "cli.coverage",
+        "cli.exclusions"
+      ],
+      "expectBroken": []
+    },
+    "exclusion.edit": {
+      "path": "README.md",
+      "before": "git mv install.md install.txt",
+      "after": "git mv install.md download.md",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "kind": "document"
+    },
+    "exclusion.flag": {
+      "path": "README.md",
+      "before": "cumulus coverage --since HEAD --fail-on-exclusion",
+      "after": "cumulus coverage --since HEAD --fail-on-loss",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "kind": "document"
+    },
+    "exclusion.repair": {
+      "path": "README.md",
+      "before": "Add `\"install.txt\"` beside",
+      "after": "Remove `\"install.txt\"` beside",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "kind": "document"
+    },
+    "exclusion.lookup": {
+      "path": "README.md",
+      "before": "--fail-on-exclusion` (0.15+)",
+      "after": "--fail-on-exclusion` (0.13+)",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "kind": "document"
+    },
+    "exclusion.skill": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Stage the rename before comparing.",
+      "after": "Compare without staging.",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "kind": "document"
+    },
+    "exclusion.agent": {
+      "path": "AGENTS.md",
+      "before": "on the staged paths.",
+      "after": "on unstaged files.",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "kind": "document"
+    },
+    "exclusion.formal": {
+      "path": "VERIFICATION.md",
+      "before": "A third path makes the pairing ambiguous",
+      "after": "Only a fourth path makes the pairing ambiguous",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "kind": "document"
+    },
+    "exclusion.words": {
+      "path": "FORMAT.md",
+      "before": "one regular file deletion and one regular file addition",
+      "after": "one or more deletions and additions",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "kind": "document"
+    },
+    "exclusion.limit": {
+      "path": "FORMAT.md",
+      "before": "each have a 32 MiB budget",
+      "after": "share an 8 MiB budget",
+      "expect": [
+        "cli.exclusions"
+      ],
+      "kind": "document"
+    },
+    "exclusion.guide-near": {
+      "path": "README.md",
+      "before": "### Check a whole file move",
+      "after": "### Move a guide",
+      "expect": [],
+      "kind": "document"
+    },
+    "exclusion.format-near": {
+      "path": "FORMAT.md",
+      "before": "### Trace outside references",
+      "after": "### Follow outside sources",
+      "expect": [],
       "kind": "document"
     }
   }

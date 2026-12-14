@@ -118,6 +118,9 @@ enum Command {
         /// Exit 1 when a matching passage lost coverage
         #[arg(long)]
         fail_on_loss: bool,
+        /// Exit 1 if a former document stays tracked outside the registry, including an exact move
+        #[arg(long, conflicts_with = "against")]
+        fail_on_exclusion: bool,
     },
     /// List every claim with its occurrences
     Scan {
@@ -321,6 +324,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
         since,
         against,
         fail_on_loss,
+        fail_on_exclusion,
     } = &cli.command
     {
         let report = match (since, against) {
@@ -328,7 +332,10 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             (None, Some(dir)) => project.coverage_against(&Project::open(dir)?)?,
             _ => anyhow::bail!("choose --since REF or --against DIR"),
         };
-        if *fail_on_loss && !report.gaps.is_empty() {
+        let exclusions = report.exclusions.as_deref().unwrap_or_default();
+        if (*fail_on_loss && !report.gaps.is_empty())
+            || (*fail_on_exclusion && !exclusions.is_empty())
+        {
             *status = 1;
         }
         if cli.json {
@@ -360,14 +367,35 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                 }
             )?;
         }
+        let mut known = exclusions.iter().peekable();
         for path in &report.unregistered {
-            writeln!(out, "outside the current registry  {}", safe(path))?;
+            match known.next_if(|item| item.previous == *path) {
+                Some(item) if item.current != *path => writeln!(
+                    out,
+                    "identical file outside the registry  {}  from {}",
+                    safe(&item.current),
+                    safe(path)
+                )?,
+                Some(_) => writeln!(out, "tracked outside the registry  {}", safe(path))?,
+                None => writeln!(out, "outside the current registry  {}", safe(path))?,
+            }
+        }
+        let plural = |n| if n == 1 { "" } else { "s" };
+        if !exclusions.is_empty() {
+            write!(
+                out,
+                "{} excluded document{}, ",
+                exclusions.len(),
+                plural(exclusions.len())
+            )?;
         }
         writeln!(
             out,
-            "{} possible gaps in {} documents since {} ({}-word windows, whole lines, and splits)",
+            "{} possible gap{} in {} document{} since {} ({}-word windows, whole lines, and splits)",
             report.gaps.len(),
+            plural(report.gaps.len()),
             report.current_documents,
+            plural(report.current_documents),
             report.base.as_deref().unwrap_or("the previous snapshot"),
             report.window_words
         )?;

@@ -263,8 +263,17 @@ With `--json`, version 1 reports `baseDocuments`, `currentDocuments`, `windowWor
 <!-- watch[cli.coverage] -->
 The default exits 0 with a complete report. Add `--fail-on-loss` to exit 1 when `gaps` is nonempty. The `unregistered` list includes removals and renames and never causes exit 1 on its own. Invalid input, a missing revision, or a scan limit exits 2 without a partial report. Check the result before consuming it.
 
+<!-- claim[cli.exclusions] -->
+Cumulus 0.15 adds `exclusions` to the JSON report for `--since`. Each entry has two paths, `previous` and `current`. Equal paths mean a document left the registry but remains in the Git index. Different paths mean Git has one regular file deletion and one regular file addition with the same blob ID, and the destination falls outside the new document set. The count includes additions and deletions outside both registries. The check reads names and IDs without opening the destination.
+
+<!-- watch[cli.exclusions] -->
+Stage a rename before comparing. An edit staged with a move can change the blob ID. A duplicate can make the match ambiguous. Inspect `unregistered` for these cases, deletions, and moves to registered paths. An unstaged edit to the new file leaves its staged identity intact. The check uses the working files for registered passages.
+
+<!-- watch[cli.exclusions] -->
+Add `--fail-on-exclusion` to exit 1 for a nonempty `exclusions` list. The two exit flags work independently. The Rust field `CoverageReport::exclusions` contains `Some` for a Git comparison and `None` for `--against`. The latter omits the JSON field and rejects the flag. The Git comparison and its exclusion records each have a 32 MiB budget.
+
 <!-- watch[cli.coverage] -->
-The two snapshots share a 256 MiB scan budget. Distinct spellings cost space once. Each position, span, and matching window adds to the cost even when many pages repeat a word. Report rows share a separate 32 MiB budget. These limits count work and data structures. They do not measure process memory.
+The two snapshots share a 256 MiB scan budget. Distinct spellings cost space once. Each position, span, and matching window adds to the cost even when many pages repeat a word. Gap rows share a separate 32 MiB budget. These limits count work and data structures. They do not measure process memory.
 
 <!-- watch[cli.coverage] -->
 The Rust methods `Project::coverage_since` and `Project::coverage_against` return a `CoverageReport`. The second takes a previous project and omits `base`. For an editor, pass both snapshots through `Project::from_files` with explicit document paths. Supply the registry and the complete registered documents for each revision.

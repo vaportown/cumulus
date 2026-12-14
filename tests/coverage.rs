@@ -806,6 +806,31 @@ fn the_readme_edit_finds_the_old_instruction_even_after_a_new_review() {
     )
     .unwrap();
     assert_eq!(report(root)["gaps"], json!([]));
+
+    let (_, tutorial) = edit.split_once("### Check a whole file move").unwrap();
+    let mut plan = plan;
+    plan["documents"] = json!(["*.md"]);
+    fs::write(root.join("install.md"), block(start, "md", 1)).unwrap();
+    fs::write(root.join("cumulus.json"), plan.to_string()).unwrap();
+    let (mv, comparison) = block(tutorial, "sh", 0)
+        .trim_end()
+        .split_once('\n')
+        .unwrap();
+    assert_eq!(mv, "git mv install.md install.txt");
+    git(root, &["mv", "install.md", "install.txt"]);
+    let command = ["coverage", "--since", "HEAD", "--fail-on-exclusion"];
+    assert_eq!(comparison, format!("cumulus {}", command.join(" ")));
+    let result = run(root, &command);
+    assert_eq!(result.status.code(), Some(1));
+    assert!(
+        result
+            .stdout
+            .starts_with(block(tutorial, "text", 0).as_bytes())
+    );
+    plan["documents"] = json!(["*.md", "install.txt"]);
+    fs::write(root.join("cumulus.json"), plan.to_string()).unwrap();
+    assert!(run(root, &command).status.success());
+    assert_eq!(report(root)["exclusions"], json!([]));
 }
 
 #[test]
@@ -827,4 +852,243 @@ fn symbol_runs_only_count_when_they_contain_a_word_or_number() {
     let gaps = report(dir.path())["gaps"].clone();
     assert_eq!(gaps.as_array().unwrap().len(), 1);
     assert_eq!(gaps[0]["current"]["startLine"], 3);
+}
+
+fn guarded(root: &Path, want: i32) -> Value {
+    let out = run(
+        root,
+        &[
+            "coverage",
+            "--since",
+            "HEAD",
+            "--json",
+            "--fail-on-exclusion",
+        ],
+    );
+    assert_eq!(
+        out.status.code(),
+        Some(want),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let json: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(json, report(root));
+    assert_eq!(json["gaps"], json!([]));
+    json
+}
+
+#[test]
+fn git_exclusions_distinguish_a_move_from_deletion_and_scope_changes() {
+    let plan = registry(json!(["*.md"]));
+    let guide = "<!-- claim[pin] -->\nPRIVATE. Download the Linux build.\n";
+    let dir = checkout(
+        &plan,
+        &[("old name.md", guide), ("keep.md", "The introduction.\n")],
+    );
+    let root = dir.path();
+    assert_eq!(guarded(root, 0)["exclusions"], json!([]));
+    fs::write(
+        root.join("cumulus.json"),
+        registry(json!(["keep.md"])).to_string(),
+    )
+    .unwrap();
+    let outside = guarded(root, 1);
+    assert_eq!(
+        outside["exclusions"],
+        json!([{"previous":"old name.md","current":"old name.md"}])
+    );
+    fs::write(root.join("cumulus.json"), plan.to_string()).unwrap();
+    git(root, &["mv", "old name.md", "covered.md"]);
+    let inside = guarded(root, 0);
+    assert_eq!(inside["unregistered"], json!(["old name.md"]));
+    assert_eq!(inside["exclusions"], json!([]));
+    git(root, &["mv", "covered.md", "new name.txt"]);
+    let outside = guarded(root, 1);
+    assert_eq!(
+        outside["exclusions"],
+        json!([{"previous":"old name.md","current":"new name.txt"}])
+    );
+    // No implicit change to the passage gate or to an advisory report.
+    let advisory = run(root, &["coverage", "--since", "HEAD", "--fail-on-loss"]);
+    assert!(advisory.status.success());
+    let text = String::from_utf8(advisory.stdout).unwrap();
+    assert!(text.contains("old name.md") && text.contains("new name.txt"));
+    assert_eq!(text.matches("old name.md").count(), 1);
+    assert!(text.contains("1 excluded document, 0 possible gaps"));
+    assert!(!text.contains("PRIVATE"));
+    // Never read a destination through the worktree to classify a staged move.
+    fs::write(root.join("new name.txt"), [0xff, 0xfe]).unwrap();
+    assert_eq!(guarded(root, 1), outside);
+    git(root, &["add", "new name.txt"]);
+    assert_eq!(guarded(root, 0)["exclusions"], json!([]));
+    git(root, &["rm", "-q", "--cached", "new name.txt"]);
+    assert_eq!(guarded(root, 0)["exclusions"], json!([]));
+}
+
+#[test]
+fn identical_git_blobs_need_an_unambiguous_pair_across_the_entire_diff() {
+    let dir = checkout(
+        &registry(json!(["*.md"])),
+        &[
+            ("a.md", "Same.\n"),
+            ("b.txt", "Same.\n"),
+            ("keep.md", "Keep.\n"),
+        ],
+    );
+    let root = dir.path();
+    git(root, &["mv", "a.md", "alias.txt"]);
+    assert_eq!(
+        guarded(root, 1)["exclusions"],
+        json!([{"previous":"a.md","current":"alias.txt"}])
+    );
+    fs::write(root.join("copy.md"), "Same.\n").unwrap();
+    git(root, &["add", "copy.md"]);
+    assert_eq!(guarded(root, 0)["exclusions"], json!([]));
+    git(root, &["rm", "-q", "--cached", "copy.md"]);
+    git(root, &["rm", "-q", "--cached", "b.txt"]);
+    assert_eq!(guarded(root, 0)["exclusions"], json!([]));
+}
+
+#[test]
+fn snapshots_cannot_enforce_a_git_index_and_summaries_count_one_document() {
+    let plan = registry(json!(["one.md"]));
+    let dir = checkout(&plan, &[("one.md", "<!-- claim[pin] -->\nDownload.\n")]);
+    let root = dir.path();
+    let args = [
+        "coverage",
+        "--against",
+        ".",
+        "--fail-on-exclusion",
+        "--json",
+    ];
+    let result = run(root, &args);
+    assert_eq!(result.status.code(), Some(2));
+    assert!(result.stdout.is_empty());
+    fs::write(root.join("one.md"), "Download.\n").unwrap();
+    let out = run(
+        root,
+        &["coverage", "--since", "HEAD", "--fail-on-exclusion"],
+    );
+    assert!(out.status.success());
+    assert!(
+        String::from_utf8(out.stdout)
+            .unwrap()
+            .contains("1 possible gap in 1 document since ")
+    );
+    let both = run(
+        root,
+        &[
+            "coverage",
+            "--since",
+            "HEAD",
+            "--fail-on-exclusion",
+            "--fail-on-loss",
+        ],
+    );
+    assert_eq!(both.status.code(), Some(1));
+}
+
+#[cfg(unix)]
+#[test]
+fn unrelated_non_utf8_names_do_not_break_explicit_coverage_or_hide_a_match() {
+    use std::os::unix::ffi::OsStringExt;
+    let dir = checkout(
+        &registry(json!(["keep.md", "source.md"])),
+        &[("keep.md", "Keep."), ("source.md", "Installer.")],
+    );
+    let root = dir.path();
+    fs::write(
+        root.join("cumulus.json"),
+        registry(json!(["keep.md"])).to_string(),
+    )
+    .unwrap();
+    git(root, &["mv", "source.md", "destination.txt"]);
+    // Raw names can occur even on a machine that cannot create such a file.
+    // Write to the disposable index only.
+    let add = |blob: &str, name: &[u8]| {
+        let mut record = format!("100644,{blob},").into_bytes();
+        record.extend_from_slice(name);
+        let status = Command::new("git")
+            .args([
+                "-c",
+                "core.precomposeUnicode=false",
+                "update-index",
+                "--add",
+                "--cacheinfo",
+            ])
+            .arg(std::ffi::OsString::from_vec(record))
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .current_dir(root)
+            .status()
+            .unwrap();
+        assert!(status.success());
+    };
+    let blob = |source: &str| {
+        let result = Command::new("git")
+            .args(["rev-parse", source])
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(result.status.success());
+        String::from_utf8(result.stdout).unwrap().trim().to_owned()
+    };
+    add(&blob("HEAD:keep.md"), b"unrelated-\xff");
+    assert_eq!(
+        guarded(root, 1)["exclusions"][0]["current"],
+        "destination.txt"
+    );
+    // Count even a nonrepresentable path when deciding whether a match is unique.
+    add(&blob("HEAD:source.md"), b"duplicate-\xfe");
+    assert_eq!(guarded(root, 0)["exclusions"], json!([]));
+    git(root, &["rm", "--cached", "-q", "destination.txt"]);
+    let invalid = run(
+        root,
+        &[
+            "coverage",
+            "--since",
+            "HEAD",
+            "--json",
+            "--fail-on-exclusion",
+        ],
+    );
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(invalid.stdout.is_empty());
+}
+
+#[test]
+fn an_index_only_move_keeps_controls_out_of_human_output() {
+    let dir = checkout(
+        &registry(json!(["*.md"])),
+        &[("keep.md", "Keep."), ("source.md", "PRIVATE")],
+    );
+    let root = dir.path();
+    let dst = "hidden\tcolor-\u{1b}[0m\u{202e}\n.txt";
+    git(root, &["mv", "source.md", dst]);
+    let expected = guarded(root, 1);
+    assert_eq!(expected["exclusions"][0]["current"], dst);
+    let out = run(root, &["coverage", "--since", "HEAD"]);
+    let shown = String::from_utf8(out.stdout).unwrap();
+    assert_eq!(shown.lines().count(), 2);
+    assert!(!shown.contains(['\t', '\u{1b}', '\u{202e}']));
+    let hostile = Command::new(env!("CARGO_BIN_EXE_cumulus"))
+        .current_dir(root)
+        .args([
+            "coverage",
+            "--since",
+            "HEAD",
+            "--json",
+            "--fail-on-exclusion",
+        ])
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_DIR", root.join("other"))
+        .env("GIT_INDEX_FILE", root.join("other.index"))
+        .output()
+        .unwrap();
+    assert_eq!(hostile.status.code(), Some(1));
+    assert_eq!(
+        serde_json::from_slice::<Value>(&hostile.stdout).unwrap(),
+        expected
+    );
 }

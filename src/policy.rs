@@ -3,6 +3,8 @@
 // Resolve from either the library or the standalone proof crate.
 #[path = "policy/coverage.rs"]
 pub(crate) mod coverage;
+#[path = "policy/move_pair.rs"]
+pub(crate) mod move_pair;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(not(kani), derive(serde::Serialize, serde::Deserialize))]
