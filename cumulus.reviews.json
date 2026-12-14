@@ -92,8 +92,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Action 4892c11 installs 0.11.0 from bc2434b. The tag, SHA256SUMS, and four asset digests matched the signed release. The installed binary and output values matched the manifest. Both the locked Cargo install and the verified download ran the README project. Actionlint accepted the workflow and the shallow merge checkout passed. Offline installer rejection tests passed.",
-    "fingerprint": "73ba9f96d76f452d8dd1351269f7bc0c54a07f0c07fc03e26bdbdea89eee5e9c"
+    "evidence": "Verified the immutable 0.11.1 release at c6749e2 against the manifest, all four signed binaries, and SHA256SUMS. The installer exported that commit, tag, and version. Its Apple silicon executable matched the signed file, passed 333 cases, and reported the README and install guide in the demo. Offline tests exercised three targets and refused altered downloads.",
+    "fingerprint": "6c3e4be31516ac1b3b4465d115195c054d2d4915280d6bc156845982edade0f1"
   },
   "project.checks": {
     "assessment": "supported",
