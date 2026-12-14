@@ -707,7 +707,7 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         .into_iter()
         .filter(|block| block.starts_with("cumulus probe "))
         .collect();
-    assert_eq!(probes.len(), 2);
+    assert_eq!(probes.len(), 3);
     for (block, code, expected) in [
         (probes[0], 0, "document  cli.platforms"),
         (probes[1], 1, "No claim would reopen for this edit."),
@@ -725,6 +725,33 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         assert_eq!(
             fs::read_to_string(root.join("install.md")).unwrap(),
             markdown[1]
+        );
+    }
+    let fields: Vec<_> = probes[2].lines().collect();
+    assert_eq!(fields.len(), 2);
+    for (line, code, expected) in [
+        (fields[0], 0, "source  cli.platforms"),
+        (fields[1], 1, "No claim would reopen for this edit."),
+    ] {
+        let (pointer, value) = line
+            .strip_prefix("cumulus probe platforms.json --pointer ")
+            .unwrap()
+            .strip_suffix('\'')
+            .unwrap()
+            .split_once(" --value '")
+            .unwrap();
+        let args = [
+            "probe",
+            "platforms.json",
+            "--pointer",
+            pointer,
+            "--value",
+            value,
+        ];
+        assert_eq!(cli(root, &args, code).trim(), expected);
+        assert_eq!(
+            fs::read_to_string(root.join("platforms.json")).unwrap(),
+            examples[0]
         );
     }
     fs::write(root.join("cumulus.tests.json"), examples[2]).unwrap();

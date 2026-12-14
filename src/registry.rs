@@ -58,6 +58,8 @@ struct SourceFields {
     #[serde(default, deserialize_with = "present")]
     pointer: Option<String>,
     #[serde(default, deserialize_with = "present")]
+    each: Option<String>,
+    #[serde(default, deserialize_with = "present")]
     equals: Option<Value>,
 }
 
@@ -80,6 +82,7 @@ pub(crate) enum Selector {
     Range(LineRange),
     Pointer {
         path: String,
+        each: Option<String>,
         expected: Option<String>,
     },
 }
@@ -109,6 +112,12 @@ impl Source {
         match &self.selector {
             Selector::Pointer {
                 path,
+                each: Some(each),
+                ..
+            } => format!("{}#{} (each {:?})", self.path, path.escape_debug(), each),
+            Selector::Pointer {
+                path,
+                each: None,
                 expected: Some(_),
             } => format!("{}#{}", self.path, path.escape_debug()),
             _ => self.path.clone(),
@@ -145,6 +154,14 @@ impl TryFrom<Value> for Source {
             fields.equals.is_none() || fields.pointer.is_some(),
             "equals requires a JSON pointer"
         );
+        if let Some(each) = &fields.each {
+            ensure!(fields.pointer.is_some(), "each requires a JSON pointer");
+            ensure!(valid_pointer(each.as_bytes()), "invalid item pointer");
+            ensure!(
+                fields.equals.as_ref().is_none_or(Value::is_array),
+                "each expects an array for equals"
+            );
+        }
         let selector = match (fields.contains, fields.pointer, fields.line, fields.range) {
             (None, None, None, None) => Selector::File,
             (None, None, None, Some(range)) => {
@@ -171,6 +188,7 @@ impl TryFrom<Value> for Source {
                 ensure!(valid_pointer(p.as_bytes()), "invalid JSON pointer");
                 Selector::Pointer {
                     path: p,
+                    each: fields.each,
                     expected: fields.equals.as_ref().map(json::digest),
                 }
             }

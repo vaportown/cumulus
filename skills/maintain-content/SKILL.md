@@ -48,6 +48,9 @@ Use `equals` for a specific JSON value, `line` for a complete literal line, `ran
 
 When an ordered JSON list grows, a pointer to each current index misses the appended entry. Cumulus 0.7 and later accept a root JSON pointer (`"pointer":""`). Test an append and a change in formatting. Keep an identity check for any position whose meaning matters.
 
+<!-- watch[cli.each] -->
+With Cumulus 0.11 or later, follow a field across a list with `"pointer":"/words","each":"/text"`. Try a changed word, an appended word, a missing field, and a timing adjustment. Use `equals` with the ordered array when the words are required. Use a single index when the claim concerns only that slot.
+
 ## Test the selector
 
 <!-- watch[cli.probe] -->
@@ -55,6 +58,9 @@ With Cumulus 0.10 or later, run `cumulus probe PATH --before TEXT --after TEXT -
 
 <!-- watch[cli.probe] -->
 Use `cumulus probe` to change the text of each command, including inline examples and the destination of a redirect. In a command block, edit one line at a time. A watch on the first line alone can miss a change to the next command. Put a `watch` marker before the fence if the steps belong together. In a file that serves as both a source and a document, save a separate case for each role. For private passages, pass the edit on standard input with `--stdin`. Keep credentials out of the edit.
+
+<!-- watch[cli.probe] -->
+With Cumulus 0.11 or later, try `cumulus probe PATH --pointer /cues/0/speak --value '"Use the Linux build."' --json` when a script repeats the same line. Check the caption separately. For a release in another repository, bind its checkout and try the upstream field, a failed assertion, and a neighboring field. Keep direct tests of the behavior you describe. Save each field edit with `pointer` and `value` in place of `before` and `after` once CI runs a compatible release.
 
 <!-- watch[cli.evidence] -->
 A probe tells you which claims an edit would affect. To check what a command does, read the parser for the release you’re documenting. A command can ignore a trailing `--help` and perform the action. For an import, use a disposable home, sample data, and a test endpoint. Confirm where the request went before reporting the result.

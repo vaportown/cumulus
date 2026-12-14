@@ -285,26 +285,19 @@
       "path": "src/policy.rs",
       "before": "if !bytes.is_empty() && bytes[0] != b'/' {",
       "after": "if bytes.is_empty() || bytes[0] != b'/' {",
-      "expect": [
-        "cli.json",
-        "cli.passages"
-      ]
+      "expect": ["cli.each", "cli.json", "cli.passages"]
     },
     "json.offset": {
       "path": "src/json.rs",
       "before": "pointer.split('/').skip(1)",
       "after": "pointer[1..].split('/')",
-      "expect": [
-        "cli.json"
-      ]
+      "expect": ["cli.cases", "cli.each", "cli.json", "cli.probe"]
     },
     "json.member-order": {
       "path": "src/json.rs",
       "before": "entries.sort_unstable_by_key(|(k, _)| *k);",
       "after": "entries.reverse();",
-      "expect": [
-        "cli.json"
-      ]
+      "expect": ["cli.each", "cli.json"]
     },
     "json.separate-budget": {
       "path": "src/json.rs",
@@ -1883,11 +1876,9 @@
     },
     "probe.stdin-parser": {
       "path": "src/probe_cli.rs",
-      "before": "#[serde(deny_unknown_fields)]",
-      "after": "",
-      "expect": [
-        "cli.probe"
-      ],
+      "before": "#[serde(deny_unknown_fields)]\nstruct Literal {",
+      "after": "struct Literal {",
+      "expect": ["cli.probe"],
       "expectBroken": []
     },
     "probe.stdin-cap": {
@@ -2085,6 +2076,405 @@
       "before": "## Record the decision",
       "after": "## Record a decision",
       "expect": [],
+      "kind": "document"
+    },
+    "control.budget": {
+      "path": "src/policy.rs",
+      "before": "Translate a borrowed JSON token's absolute address",
+      "after": "Translate a JSON token's address",
+      "expect": [],
+      "expectBroken": []
+    },
+    "control.each": {
+      "path": "README.md",
+      "before": "## Cover scripts and retrieval",
+      "after": "## Read a script",
+      "expect": [],
+      "kind": "document"
+    },
+    "control.edit-fixtures": {
+      "path": "src/exercise/change.rs",
+      "before": "ProptestConfig::with_cases(224)",
+      "after": "ProptestConfig::with_cases(223)",
+      "expect": [],
+      "expectBroken": []
+    },
+    "control.fields": {
+      "path": "README.md",
+      "before": "## Test one JSON field",
+      "after": "## Edit a JSON file",
+      "expect": [],
+      "kind": "document"
+    },
+    "control.grammar": {
+      "path": "src/registry.rs",
+      "before": "empty source URL",
+      "after": "a URL is required",
+      "expect": [],
+      "expectBroken": []
+    },
+    "control.references": {
+      "path": "FORMAT.md",
+      "before": "### Trace outside references",
+      "after": "### Trace a reference",
+      "expect": [],
+      "kind": "document"
+    },
+    "control.select": {
+      "path": "FORMAT.md",
+      "before": "## Select source values",
+      "after": "## Watch inputs",
+      "expect": [],
+      "kind": "document"
+    },
+    "each.absent": {
+      "path": "src/source.rs",
+      "before": "then_some(\"item pointer missing\")",
+      "after": "then_some(\"unexpected JSON value\")",
+      "expect": ["cli.cases", "cli.each", "cli.impact", "cli.probe", "cli.selectors"],
+      "expectBroken": []
+    },
+    "each.agents": {
+      "path": "AGENTS.md",
+      "before": "across a whole list, try `each`",
+      "after": "across a whole list, try one position",
+      "expect": ["cli.each"],
+      "kind": "document"
+    },
+    "each.append": {
+      "path": "README.md",
+      "before": "If someone adds “only”",
+      "after": "If someone changes timing",
+      "expect": ["cli.each"],
+      "kind": "document"
+    },
+    "each.charge": {
+      "path": "src/source.rs",
+      "before": ".checked_mul(items.len())",
+      "after": ".checked_mul(1)",
+      "expect": ["cli.cases", "cli.each", "cli.impact", "cli.probe", "cli.selectors"],
+      "expectBroken": []
+    },
+    "each.expected": {
+      "path": "src/registry.rs",
+      "before": "fields.equals.as_ref().is_none_or(Value::is_array)",
+      "after": "true",
+      "expect": ["cli.each"],
+      "expectBroken": []
+    },
+    "each.field": {
+      "path": "FORMAT.md",
+      "before": "A non-array input or a missing item field fails the source.",
+      "after": "Missing items are skipped.",
+      "expect": ["cli.each"],
+      "kind": "document"
+    },
+    "each.format": {
+      "path": "FORMAT.md",
+      "before": "One name per array entry, in the order of the entries",
+      "after": "One name from the first entry",
+      "expect": ["cli.each"],
+      "kind": "document"
+    },
+    "each.grammar": {
+      "path": "src/registry.rs",
+      "before": "valid_pointer(each.as_bytes())",
+      "after": "true",
+      "expect": ["cli.each"],
+      "expectBroken": []
+    },
+    "each.limit": {
+      "path": "VERIFICATION.md",
+      "before": "one byte below the charge",
+      "after": "one byte above the charge",
+      "expect": ["cli.each"],
+      "kind": "document"
+    },
+    "each.missing": {
+      "path": "src/json.rs",
+      "before": "self.raw(\"\\0cumulus/v1/missing-item\");",
+      "after": "self.raw(\"null\");",
+      "expect": ["cli.each", "cli.json"],
+      "expectBroken": []
+    },
+    "each.ordered": {
+      "path": "src/json.rs",
+      "before": "for (index, item) in values.iter().enumerate()",
+      "after": "for (index, item) in values.iter().rev().enumerate()",
+      "expect": ["cli.each", "cli.json"],
+      "expectBroken": []
+    },
+    "each.read": {
+      "path": "src/source.rs",
+      "before": "hash.array(items, Some(pointer))",
+      "after": "hash.array(items, None)",
+      "expect": ["cli.cases", "cli.each", "cli.impact", "cli.probe", "cli.selectors"],
+      "expectBroken": []
+    },
+    "each.readme": {
+      "path": "README.md",
+      "before": "\"each\":\"/text\",\"equals\":[\"Download\"",
+      "after": "\"each\":\"/startSec\",\"equals\":[\"Download\"",
+      "expect": ["cli.each"],
+      "kind": "document"
+    },
+    "each.role": {
+      "path": "src/registry.rs",
+      "before": "each: fields.each,",
+      "after": "each: None,",
+      "expect": ["cli.each"],
+      "expectBroken": ["cli.each"]
+    },
+    "each.root": {
+      "path": "FORMAT.md",
+      "before": "Use `\"each\":\"\"` for the complete entries.",
+      "after": "Use `\"each\":\"/\"` for the complete entries.",
+      "expect": ["cli.each"],
+      "kind": "document"
+    },
+    "each.skill": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "\"pointer\":\"/words\",\"each\":\"/text\"",
+      "after": "\"pointer\":\"/words/1/text\"",
+      "expect": ["cli.each"],
+      "kind": "document"
+    },
+    "each.source": {
+      "path": "src/source.rs",
+      "before": "problem = project_items(&mut hash, v, pointer, work)?;",
+      "after": "hash.value(v);",
+      "expect": ["cli.cases", "cli.each", "cli.impact", "cli.probe", "cli.selectors"],
+      "expectBroken": ["cli.each"]
+    },
+    "each.table": {
+      "path": "VERIFICATION.md",
+      "before": "Index checks missed the extra word.",
+      "after": "Index checks found the extra word.",
+      "expect": ["cli.each"],
+      "kind": "document"
+    },
+    "each.timing": {
+      "path": "tests/each.rs",
+      "before": "/words/1/start",
+      "after": "/words/1/text",
+      "expect": ["cli.each"],
+      "expectBroken": []
+    },
+    "fields.agent": {
+      "path": "AGENTS.md",
+      "before": "--pointer POINTER --value JSON --json",
+      "after": "--pointer POINTER --after TEXT --json",
+      "expect": ["cli.probe"],
+      "kind": "document"
+    },
+    "fields.baseline": {
+      "path": "src/exercise.rs",
+      "before": "case.change.is_field()",
+      "after": "false",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "fields.bounds": {
+      "path": "VERIFICATION.md",
+      "before": "Adding one value fails.",
+      "after": "Adding one value works.",
+      "expect": ["cli.cases", "cli.probe"],
+      "kind": "document"
+    },
+    "fields.bytes": {
+      "path": "src/json.rs",
+      "before": "text.get(span.clone()) == Some(token)",
+      "after": "true",
+      "expect": ["cli.cases", "cli.each", "cli.json", "cli.probe"],
+      "expectBroken": []
+    },
+    "fields.cache": {
+      "path": "src/exercise/change.rs",
+      "before": "prior != self",
+      "after": "false",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "fields.color": {
+      "path": "README.md",
+      "before": "--pointer /color --value '\"green\"'",
+      "after": "--pointer /color --value 'green'",
+      "expect": ["cli.probe"],
+      "kind": "document"
+    },
+    "fields.either": {
+      "path": "src/exercise.rs",
+      "before": "(None, None, Some(pointer), Some(value))",
+      "after": "(_, _, Some(pointer), Some(value))",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "fields.example": {
+      "path": "README.md",
+      "before": "--pointer /os --value '[\"macOS\"]'",
+      "after": "--pointer /os --value '[]'",
+      "expect": ["cli.probe"],
+      "kind": "document"
+    },
+    "fields.extract": {
+      "path": "src/exercise/change.rs",
+      "before": "root\n                    .pointer(pointer)",
+      "after": "root\n                    .pointer(\"\")",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "fields.flags": {
+      "path": "src/probe_cli.rs",
+      "before": "project.probe_pointer(&self.path, pointer, value, repo)?",
+      "after": "project.probe_pointer(&self.path, pointer, value, None)?",
+      "expect": ["cli.probe"],
+      "expectBroken": []
+    },
+    "fields.format": {
+      "path": "FORMAT.md",
+      "before": "| `value` | Replacement JSON value",
+      "after": "| `value` | A replacement string",
+      "expect": ["cli.cases", "cli.probe"],
+      "kind": "document"
+    },
+    "fields.help": {
+      "path": "src/main.rs",
+      "before": "Try a literal or JSON edit in memory.",
+      "after": "Edit a file in place.",
+      "expect": ["cli.probe"],
+      "expectBroken": ["cli.probe"]
+    },
+    "fields.input": {
+      "path": "src/probe_cli.rs",
+      "before": "value: Box<serde_json::value::RawValue>",
+      "after": "value: String",
+      "expect": ["cli.probe"],
+      "expectBroken": []
+    },
+    "fields.library": {
+      "path": "README.md",
+      "before": "`Project::probe_pointer`,",
+      "after": "`Project::mutate`,",
+      "expect": ["cli.cases", "cli.passages", "cli.probe"],
+      "kind": "document"
+    },
+    "fields.lookup": {
+      "path": "src/exercise/change.rs",
+      "before": "let span = json::token_span(text, pointer, &mut limits.work)?;",
+      "after": "let span = 0..text.len();",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "fields.no-change": {
+      "path": "src/exercise/change.rs",
+      "before": "json::digest(prior) != *digest",
+      "after": "true",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "fields.note": {
+      "path": "FORMAT.md",
+      "before": "The pointer must resolve in the original file.",
+      "after": "The pointer may create a field.",
+      "expect": ["cli.probe"],
+      "kind": "document"
+    },
+    "fields.null": {
+      "path": "FORMAT.md",
+      "before": "A JSON null is a replacement value.",
+      "after": "A JSON null removes the selected key.",
+      "expect": ["cli.cases", "cli.probe"],
+      "kind": "document"
+    },
+    "fields.proof": {
+      "path": "VERIFICATION.md",
+      "before": "Parsing the token and matching its bytes are outside the proof.",
+      "after": "The proof covers parsing and matching.",
+      "expect": ["cli.cases", "cli.probe"],
+      "kind": "document"
+    },
+    "fields.receipt": {
+      "path": "tests/pointer_edits.rs",
+      "before": "/score.duration/assessment",
+      "after": "/audio.buses/assessment",
+      "expect": ["cli.probe"],
+      "expectBroken": []
+    },
+    "fields.result": {
+      "path": "src/exercise/change.rs",
+      "before": "json::bounded(&edit.apply(), &mut limits.values)",
+      "after": "json::bounded(\"null\", &mut limits.values)",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "fields.saved": {
+      "path": "FORMAT.md",
+      "before": "\"pointer\":\"/os\",\"value\":[\"macOS\"]",
+      "after": "\"pointer\":\"/os/0\",\"value\":[\"macOS\"]",
+      "expect": ["cli.cases", "cli.probe"],
+      "kind": "document"
+    },
+    "fields.skill": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "--pointer /cues/0/speak",
+      "after": "--pointer /cues/0/display",
+      "expect": ["cli.probe"],
+      "kind": "document"
+    },
+    "fields.span": {
+      "path": "src/policy.rs",
+      "before": "size > 0 && token >= base && stop <= end",
+      "after": "size > 0 && token >= base",
+      "expect": ["cli.cases", "cli.each", "cli.json", "cli.probe"],
+      "expectBroken": []
+    },
+    "fields.stdin": {
+      "path": "src/probe_cli.rs",
+      "before": "&edit.pointer, edit.value.get()",
+      "after": "\"\", edit.value.get()",
+      "expect": ["cli.probe"],
+      "expectBroken": []
+    },
+    "fields.stdin-object": {
+      "path": "FORMAT.md",
+      "before": "{\"pointer\":\"/cues/0/speak\",\"value\":\"Use the Linux build.\"}",
+      "after": "{\"pointer\":\"/cues/0/speak\",\"after\":\"Use the Linux build.\"}",
+      "expect": ["cli.probe"],
+      "kind": "document"
+    },
+    "fields.unknown": {
+      "path": "src/probe_cli.rs",
+      "before": "#[serde(deny_unknown_fields)]\nstruct Field {",
+      "after": "struct Field {",
+      "expect": ["cli.probe"],
+      "expectBroken": []
+    },
+    "fields.version": {
+      "path": "README.md",
+      "before": "With Cumulus 0.11 or later, drop Linux",
+      "after": "With Cumulus 0.10 or later, drop Linux",
+      "expect": ["cli.probe"],
+      "kind": "document"
+    },
+    "fields.voice": {
+      "path": "README.md",
+      "before": "to edit the voice track alone.",
+      "after": "to edit both tracks.",
+      "expect": ["cli.probe"],
+      "kind": "document"
+    },
+    "references.offline": {
+      "path": "README.md",
+      "before": "Cumulus never fetches a revision or visits a URL.",
+      "after": "Cumulus visits a URL.",
+      "expect": ["cli.references"],
+      "kind": "document"
+    },
+    "references.pinned": {
+      "path": "README.md",
+      "before": "cumulus references --in cli --registry-only",
+      "after": "cumulus references --registry-only",
+      "expect": ["cli.references"],
       "kind": "document"
     }
   }

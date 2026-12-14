@@ -69,7 +69,7 @@ struct ReportView {
 enum Command {
     /// Replay the removal of a Linux build in memory
     Demo,
-    /// Try one literal edit in memory. Exit 1 if it would reopen no claims.
+    /// Try a literal or JSON edit in memory. Exit 1 if it would reopen no claims.
     Probe(probe_cli::ProbeArgs),
     /// Replay source and document edits from cumulus.tests.json and check the exact affected claims
     Test,

@@ -6,6 +6,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use serde_json::Value;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, hash_map::Entry};
 
 #[derive(Clone)]
@@ -79,10 +80,31 @@ impl<'a> LinePlan<'a> {
     }
 }
 
+/// Project a list without cloning the selected JSON values.
+fn project_items(
+    hash: &mut Canonical,
+    value: &Value,
+    pointer: &str,
+    work: &mut Budget,
+) -> Result<Option<&'static str>> {
+    let Some(items) = value.as_array() else {
+        hash.raw("\0cumulus/v1/expected-array");
+        return Ok(Some("expected a JSON array"));
+    };
+    // Even small items can repeat a long lookup. Reserve the whole cost
+    // before processing any item, including a fixed allowance per row.
+    let cost = (pointer.len() + 32)
+        .checked_mul(items.len())
+        .context("item pointer work overflow")?;
+    work.charge(cost, "item pointer lookups")?;
+    let complete = hash.array(items, Some(pointer));
+    Ok((!complete).then_some("item pointer missing"))
+}
+
 pub(crate) struct File<'a> {
     plan: &'a LinePlan<'a>,
     body: Option<String>,
-    parsed: Option<Value>,
+    parsed: Option<Cow<'a, Value>>,
     hits: Option<Vec<LineHits>>,
     ranges: RangeWork,
 }
@@ -96,6 +118,11 @@ impl<'a> File<'a> {
             hits: None,
             ranges: RangeWork::default(),
         }
+    }
+
+    pub(crate) fn using_json(mut self, parsed: Option<&'a Value>) -> Self {
+        self.parsed = parsed.map(Cow::Borrowed);
+        self
     }
 
     pub(crate) fn select(
@@ -148,15 +175,24 @@ impl<'a> File<'a> {
                         }
                     }
                 }
-                Selector::Pointer { path: pointer, .. } => {
+                Selector::Pointer {
+                    path: pointer,
+                    each,
+                    ..
+                } => {
                     if self.parsed.is_none() {
-                        self.parsed = Some(
+                        self.parsed = Some(Cow::Owned(
                             json::bounded(text, values)
                                 .with_context(|| format!("parse {}", s.path))?,
-                        );
+                        ));
                     }
                     match self.parsed.as_ref().unwrap().pointer(pointer) {
-                        Some(v) => hash.value(v),
+                        Some(v) => match each {
+                            None => hash.value(v),
+                            Some(pointer) => {
+                                problem = project_items(&mut hash, v, pointer, work)?;
+                            }
+                        },
                         None => {
                             // No serialized JSON value starts with a NUL byte.
                             // Keep a missing selector distinct from a present null.
@@ -315,10 +351,19 @@ mod tests {
         let mut file = File::new(Some(text.to_owned()), &plan);
         let mut work = Budget::new(limit);
         for source in &sources {
-            let value = file.select(source, &mut work, &mut 0)?;
+            let value = file.select(source, &mut work, &mut 500_000)?;
             assert_eq!(value.problem, None);
         }
         Ok(limit - work.remaining())
+    }
+
+    #[test]
+    fn item_pointer_work_counts_every_row_before_traversal() {
+        let text = r#"[{"text":"a"},{"text":"b"}]"#;
+        let source = json!({"path":"file","pointer":"","each":"/text"});
+        let cost = text.len() + 1 + 2 * ("/text".len() + 32);
+        assert!(check_cost(text, vec![source.clone()], cost - 1).is_err());
+        assert_eq!(check_cost(text, vec![source], cost).unwrap(), cost);
     }
 
     #[test]
