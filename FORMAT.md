@@ -351,6 +351,9 @@ In a product checkout, `cumulus spec check --verify-pin DIR [--diff-base REF]` a
 Rollup reads each local index and lock, checks their digest, and scans tracked files in the working tree. Use a fixed checkout for reproducible evidence. In a source archive without Git metadata, files on disk define the snapshot. If Git cannot list the files of a checkout, the command exits 2. It skips symlinks, binary files, and files over 2 MiB. Run `spec check` in each product for malformed markers and retired names.
 
 <!-- watch[cli.rollup] -->
+An explicit evidence pointer can name a file outside the marker scan globs. In a Git checkout, rollup requires the evidence file to be tracked. Local `spec check` also sees untracked files. A symlink, a file over 2 MiB, or a missing JSON key cannot satisfy a pointer. Duplicate JSON keys invalidate evidence even if the later value would pass.
+
+<!-- watch[cli.rollup] -->
 Filters intersect. Retired statements are excluded. Select `spec` or `guides` explicitly to include that component. For each component, any supplying repository can show `verified` with a `verify` marker at the target version and valid declared evidence pointers. A matching `impl` marker gives `implemented`. A declared component without either shows `missing`. A component no repository declares shows `unpinned`.
 
 <!-- watch[cli.rollup] -->
@@ -362,7 +365,7 @@ Filters intersect. Retired statements are excluded. Select `spec` or `guides` ex
 In a specification checkout, `cumulus spec platforms [--check | --table] [--feature ID] [--platform ID] [--json]` validates the entire `platforms.json` before selecting rows. The default output is a Markdown table. `--check` prints the totals. A missing input, an invalid record, or an unknown filter exits 2.
 
 <!-- watch[cli.inventory] -->
-`--json` returns `version` 1, `counts` for all features, platforms, and evidence records, and the selected `cells`. Each cell has `feature`, `platform`, `state`, and an `evidence` list of `kind` and `url` pairs. A vendor link or a source file alone cannot establish `Released`. Check the linked build, device run, or release separately. The offline report makes no provider requests.
+`--json` returns `version` 1, `counts` for all features, platforms, and evidence records, and the selected `cells`. Each cell has `feature`, `platform`, `state`, and an `evidence` list of `kind` and `url` pairs. A vendor link or a source file alone cannot establish `Released`. Check the linked build, device run, or release separately. The offline report makes no provider requests. Source paths use URL encoding, so a literal `#` in a file name stays part of the path.
 
 ## Input limits
 

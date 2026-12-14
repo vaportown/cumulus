@@ -50,8 +50,8 @@
   "cli.inventory": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Compared all 680 Markdown projections and 624 cells with the vapor-spec inventory and its renderer. The validator matched 48 rejection cases. Tests covered filtered views with invalid receipts, job and architecture changes, evidence order, duplicate fields, and symlinks. The command used only local files.",
-    "fingerprint": "7a0c2d3269483e1824e447dbd8daddb74f0162813c3ba459867e7f864f163a5b"
+    "evidence": "The 680 Markdown and JSON views matched the inventory at 96dcc8c. Validation rejected 48 invalid receipts. Ten rendered URL cases produced one link each, including an apparent second link in a vendor URL. All 512 generated source paths preserved the original file name. A hosted job could not qualify a different architecture.",
+    "fingerprint": "35a89772fae64f0307101aabc15c64d04790ad881982296a4437f1ccdd3b8ab0"
   },
   "cli.json": {
     "assessment": "supported",
@@ -92,8 +92,8 @@
   "cli.rollup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Seven rollups over five product checkouts agreed with the reference reports and exit codes. The version test withheld a v1 marker from the v2 rule. A supplied peer could fill its component, an unpinned component stayed visible, and invalid pointers or unavailable Git could not supply proof. Generated matrices and three Kani proofs checked the coverage rules.",
-    "fingerprint": "3e1fb384c55ce65da22285d016c0a62603f5f0949e2d9b7394955a03f079e76d"
+    "evidence": "Seven reports over five product checkouts matched the reference. A rule version change, failed Git listing, untracked proof, linked path, or ambiguous JSON prevented verification. Tracking a regular budget outside the marker globs restored it. A Gitless source archive passed. Generated matrices and three Kani proofs covered the component aggregation rules.",
+    "fingerprint": "a13242e005ea7c40f076dc676bd773f3dfd77dbe14fed7babd13f43dd55de845"
   },
   "cli.selectors": {
     "assessment": "supported",
@@ -110,8 +110,8 @@
   "cli.spec": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The native linker rebuilt the vapor-spec index at 96dcc8c byte for byte. Its product check verified the pinned commits of Vapor, the Mac app, the website, Forum, and Browser with only Git on PATH. The pin test accepted a valid older commit, detected the wrong commit despite a matching local digest, and ignored a Git replace ref. The linker suite covered the entry, ledger, query, and revision commands.",
-    "fingerprint": "b9cf122c092fe27824f1e878fd0abb4215679096ae16eb53f78b4645f036c06a"
+    "evidence": "The linker rebuilt vapor-spec at 96dcc8c byte for byte. All five product pins matched their named commits using only Git. An incorrect commit failed even with a matching digest. Bad dates, repeated keys, a linked index, and a named pipe returned input errors. Linker tests covered ledger changes, queries, markers, and comparison with a base revision.",
+    "fingerprint": "131f50319acdea4739e132eb80b985c8f4a6a4b4d6e11ae9768412c3bfdd3480"
   },
   "project.checks": {
     "assessment": "supported",

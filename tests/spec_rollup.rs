@@ -606,3 +606,187 @@ fn pin_checks_bind_to_the_actual_commit_even_when_the_two_local_files_agree() {
     cli(&spec, &["check", "--verify-pin", "."], 2);
     cli(&site, &check, 0);
 }
+
+// The marker scan excludes budgets.json. An explicit pointer can still name it.
+fn budget_fixture() -> TempDir {
+    let tmp = fixture();
+    let config = json!({
+        "components": ["web"],
+        "scan": {"include":["test.rs"]},
+        "evidence": {"app.revision.signed":[{"kind":"budget","file":"budgets.json","key":"sign_ms"}]}
+    });
+    product(tmp.path(), "site", config, VERIFY);
+    fs::write(tmp.path().join("site/budgets.json"), r#"{"sign_ms":1}"#).unwrap();
+    tmp
+}
+
+fn budget_rollup(root: &Path, code: i32) {
+    let data = report(root, &["--critical", "--require-verified", "site"], code);
+    let rule = statement(&data, "app.revision.signed");
+    if code == 0 {
+        assert_eq!(rule["verify"], json!(["site:test.rs:1"]));
+        assert_eq!(rule["state"], "verified");
+    } else {
+        assert_eq!(rule["verify"], json!([]));
+        assert_eq!(rule["state"], "missing");
+    }
+}
+
+#[test]
+fn rollup_requires_tracked_evidence_even_outside_the_marker_scan() {
+    let tmp = budget_fixture();
+    let root = tmp.path();
+    let site = root.join("site");
+    cli(&site, &["check"], 0);
+    let local: Value = serde_json::from_str(&cli(&site, &["status", "--json"], 0)).unwrap();
+    assert_eq!(
+        statement(&local, "app.revision.signed")["components"]["web"],
+        "verified"
+    );
+    budget_rollup(root, 1);
+    git(&site, &["add", "budgets.json"]);
+    budget_rollup(root, 0);
+}
+
+#[test]
+fn rollup_accepts_a_regular_evidence_file_in_a_gitless_archive() {
+    let tmp = budget_fixture();
+    let root = tmp.path();
+    fs::rename(root.join("site/.git"), root.join("metadata")).unwrap();
+    budget_rollup(root, 0);
+}
+
+#[test]
+fn rollup_rejects_a_tracked_evidence_path_replaced_with_an_internal_symlink() {
+    let tmp = budget_fixture();
+    let root = tmp.path();
+    let site = root.join("site");
+    git(&site, &["add", "budgets.json"]);
+    budget_rollup(root, 0);
+    let file = site.join("budgets.json");
+    fs::rename(&file, site.join("other.json")).unwrap();
+    std::os::unix::fs::symlink("other.json", &file).unwrap();
+    budget_rollup(root, 1);
+}
+
+#[test]
+fn rollup_bounds_evidence_reads_at_two_mibibytes() {
+    let tmp = budget_fixture();
+    let root = tmp.path();
+    let site = root.join("site");
+    let file = site.join("budgets.json");
+    let mut bytes = fs::read(&file).unwrap();
+    bytes.resize(2 * 1024 * 1024, b' ');
+    fs::write(&file, &bytes).unwrap();
+    git(&site, &["add", "budgets.json"]);
+    budget_rollup(root, 0);
+    bytes.push(b' ');
+    fs::write(&file, &bytes).unwrap();
+    budget_rollup(root, 1);
+}
+
+#[test]
+fn rollup_rejects_duplicate_keys_inside_json_evidence_in_either_order() {
+    let tmp = budget_fixture();
+    let root = tmp.path();
+    let site = root.join("site");
+    git(&site, &["add", "budgets.json"]);
+    for input in [
+        r#"{"metrics":{},"metrics":{"sign_ms":1}}"#,
+        r#"{"metrics":{"sign_ms":1},"metrics":{}}"#,
+    ] {
+        fs::write(site.join("budgets.json"), input).unwrap();
+        budget_rollup(root, 1);
+    }
+    fs::write(site.join("budgets.json"), r#"{"metrics":{"sign_ms":1}}"#).unwrap();
+    budget_rollup(root, 0);
+}
+
+#[test]
+fn rollup_rejects_duplicate_config_keys_that_hide_a_broken_pointer() {
+    let tmp = budget_fixture();
+    let root = tmp.path();
+    fs::write(root.join("site/.spec/repo.json"),r#"{
+        "components":["web"],
+        "evidence":{"app.revision.signed":[{"kind":"budget","file":"missing.json","key":"sign_ms"}]},
+        "evidence":{}
+    }"#).unwrap();
+    let error = report(root, &["--critical", "--require-verified", "site"], 2);
+    assert_eq!(error["mode"], "error");
+    assert_eq!(error["errors"][0]["file"], "site/.spec/repo.json");
+    assert!(error.get("statements").is_none());
+}
+
+#[test]
+fn verify_pin_rejects_malformed_dates_even_with_the_correct_commit_and_index() {
+    let tmp = fixture();
+    let root = tmp.path();
+    product(root, "site", json!({"components":["web"]}), VERIFY);
+    let site = root.join("site");
+    let check = ["check", "--verify-pin", "../spec", "--json"];
+    cli(&site, &check, 0);
+    let file = site.join(".spec/lock.json");
+    let mut lock: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    for date in ["bad", "2026-02-29"] {
+        lock["date"] = json!(date);
+        fs::write(&file, lock.to_string()).unwrap();
+        let error: Value = serde_json::from_str(&cli(&site, &check, 2)).unwrap();
+        assert_eq!(error["mode"], "error");
+        assert_eq!(error["errors"][0]["file"], ".spec/lock.json");
+    }
+}
+
+#[test]
+fn verify_pin_requires_regular_files_under_the_product_directory() {
+    let tmp = fixture();
+    let root = tmp.path();
+    product(root, "site", json!({"components":["web"]}), VERIFY);
+    let site = root.join("site");
+    let check = ["check", "--verify-pin", "../spec", "--json"];
+    for file in [
+        ".spec/index.json",
+        ".spec/lock.json",
+        ".spec/repo.json",
+        ".spec/ledger.json",
+        ".spec",
+    ] {
+        let link = site.join(file);
+        let saved = root.join("saved");
+        fs::rename(&link, &saved).unwrap();
+        std::os::unix::fs::symlink(&saved, &link).unwrap();
+        let failure: Value = serde_json::from_str(&cli(&site, &check, 2)).unwrap();
+        assert_eq!(failure["mode"], "error");
+        fs::remove_file(&link).unwrap();
+        fs::rename(&saved, &link).unwrap();
+    }
+    let lock = site.join(".spec/lock.json");
+    let bytes = fs::read(&lock).unwrap();
+    let mut oversized = bytes.clone();
+    oversized.resize(8 * 1024 * 1024 + 1, b' ');
+    fs::write(&lock, oversized).unwrap();
+    cli(&site, &check, 2);
+    fs::write(lock, bytes).unwrap();
+    cli(&site, &check, 0);
+}
+
+#[test]
+fn a_pointer_cannot_rely_on_ambiguous_or_non_utf8_data() {
+    let tmp = budget_fixture();
+    let root = tmp.path();
+    let site = root.join("site");
+    git(&site, &["add", "budgets.json"]);
+    for bad in [
+        br#"{"metrics":{"sign_ms":1,"sign_\u006ds":2}}"#.as_slice(),
+        b"{\"sign_ms\":\"\xff\"}",
+    ] {
+        fs::write(site.join("budgets.json"), bad).unwrap();
+        budget_rollup(root, 1);
+        cli(&site, &["check"], 1);
+    }
+    fs::write(
+        site.join("budgets.json"),
+        br#"{"metrics":{"sign_\u006ds":2}}"#,
+    )
+    .unwrap();
+    budget_rollup(root, 0);
+}

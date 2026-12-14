@@ -1137,3 +1137,19 @@ proptest! {
         prop_assert_eq!(fast_syn, ref_syn, "text={:?}", text);
     }
 }
+
+#[test]
+fn a_hash_cannot_make_an_ambiguous_index_canonical() {
+    use cumulus::spec::{check::require_lock, sha256_hex};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    for raw in [br#"{"id":1,"\u0069d":2}"#.as_slice(), b"\xff", b"{"] {
+        write_file(root, ".spec/index.json", raw);
+        write_file(
+            root,
+            ".spec/lock.json",
+            json!({"commit":COMMIT_A, "date":"2026-12-07", "sha256":sha256_hex(raw)}).to_string(),
+        );
+        assert!(require_lock(root).is_err());
+    }
+}

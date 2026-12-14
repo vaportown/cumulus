@@ -457,6 +457,10 @@
         },
         {
           "path": "tests/spec_linker.rs"
+        },
+        {
+          "path": "src/json.rs",
+          "line": "ensure!(!map.contains_key(&k), \"duplicate JSON key {k:?}\");"
         }
       ],
       "targets": [
@@ -523,6 +527,28 @@
             "start": "pub(crate) fn open_relative(dir: &OwnedFd, name: &str) -> Result<Option<File>> {",
             "end": "let file = File::from(parent.context(\"empty path\")?);"
           }
+        },
+        {
+          "path": "src/spec/check.rs",
+          "range": {
+            "start": "fn has_key(data: &Value, key: &str) -> bool {",
+            "end": "pub struct ProductState {"
+          }
+        },
+        {
+          "path": "src/spec/check.rs",
+          "range": {
+            "start": "pub fn read_lock(root: &Path) -> SpecResult<LockData> {",
+            "end": "pub fn require_lock(root: &Path) -> SpecResult<LockData> {"
+          }
+        },
+        {
+          "path": "src/spec/mod.rs",
+          "line": "crate::json::registry(text).map_err(|error| {"
+        },
+        {
+          "path": "src/json.rs",
+          "line": "ensure!(!map.contains_key(&k), \"duplicate JSON key {k:?}\");"
         }
       ],
       "terms": [
@@ -548,6 +574,10 @@
             "start": "SpecCommand::Platforms {",
             "end": "SpecCommand::Show { what } => cmd_show(cwd, what, machine, out),"
           }
+        },
+        {
+          "path": "src/json.rs",
+          "line": "ensure!(!map.contains_key(&k), \"duplicate JSON key {k:?}\");"
         }
       ],
       "terms": [

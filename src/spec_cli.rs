@@ -11,7 +11,7 @@ use cumulus::spec::{
     },
     exit_code, find_root,
     index::{
-        IndexData, StatementEntry, TermEntry, is_spec_repository, load_index_file, load_spec,
+        IndexData, StatementEntry, TermEntry, is_spec_repository, load_relative_index, load_spec,
         render_index, spec_problems,
     },
     prefix12, render_sorted_json,
@@ -285,7 +285,7 @@ fn current_index(root: &Path, kind: RepoKind) -> SpecResult<IndexData> {
             Ok(index)
         }
         RepoKind::Product => {
-            let (_, index) = load_index_file(&root.join(INDEX_REL), INDEX_REL)?;
+            let (_, index) = load_relative_index(root, INDEX_REL, INDEX_REL)?;
             Ok(index)
         }
     }

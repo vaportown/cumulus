@@ -2922,6 +2922,106 @@
       "after": "### Review tests for changed rules",
       "expect": [],
       "kind": "document"
+    },
+    "rollup.file-key": {
+      "path": "src/spec/check.rs",
+      "before": "if has_key(val, key) {",
+      "after": "if true {",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.file-list": {
+      "path": "src/spec/check.rs",
+      "before": "files.binary_search(&p.file).is_err()",
+      "after": "false",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.pin-date": {
+      "path": "src/spec/check.rs",
+      "before": "!super::parse::valid_date(&lock.date)",
+      "after": "false",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.raw-index": {
+      "path": "src/spec/check.rs",
+      "before": "render_sorted_json(&value).as_bytes() == raw",
+      "after": "true",
+      "expect": [
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "rollup.duplicate-keys": {
+      "path": "src/json.rs",
+      "before": "ensure!(!map.contains_key(&k), \"duplicate JSON key {k:?}\");",
+      "after": "// allow duplicates",
+      "expect": [
+        "cli.inventory",
+        "cli.rollup",
+        "cli.spec"
+      ],
+      "expectBroken": [
+        "cli.inventory",
+        "cli.rollup",
+        "cli.spec"
+      ]
+    },
+    "inventory.vendor-url": {
+      "path": "src/spec/platforms.rs",
+      "before": "format!(\"<{escaped}>\")",
+      "after": "escaped.into_owned()",
+      "expect": [
+        "cli.inventory"
+      ],
+      "expectBroken": []
+    },
+    "inventory.source-url": {
+      "path": "src/spec/platforms.rs",
+      "before": "write!(url, \"%{byte:02X}\")?;",
+      "after": "url.push(char::from(byte));",
+      "expect": [
+        "cli.inventory"
+      ],
+      "expectBroken": []
+    },
+    "rollup.key-control": {
+      "path": "FORMAT.md",
+      "before": "rollup requires the evidence file to be tracked",
+      "after": "rollup admits any local evidence file",
+      "expect": [
+        "cli.rollup"
+      ],
+      "kind": "document"
+    },
+    "inventory.fragment": {
+      "path": "FORMAT.md",
+      "before": "a literal `#` in a file name stays part of the path",
+      "after": "a literal `#` starts a fragment",
+      "expect": [
+        "cli.inventory"
+      ],
+      "kind": "document"
+    },
+    "rollup.example": {
+      "path": "VERIFICATION.md",
+      "before": "passes after staging that file",
+      "after": "passes after renaming the proof",
+      "expect": [
+        "cli.rollup"
+      ],
+      "kind": "document"
     }
   }
 }

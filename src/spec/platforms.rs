@@ -6,7 +6,7 @@ use crate::storage::{Budget, Root};
 use anyhow::{Context, Result, bail, ensure};
 use indexmap::IndexMap;
 use serde_json::{Value, json};
-use std::{collections::HashSet, fmt::Write, path::Path};
+use std::{borrow::Cow, collections::HashSet, fmt::Write, path::Path};
 
 const FILE: &str = "platforms.json";
 
@@ -31,8 +31,8 @@ fn text<'a>(value: &'a Value, field: &str) -> &'a str {
     value[field].as_str().unwrap_or_default()
 }
 
-// Markdown is emitted verbatim. An inventory field must not introduce a new
-// status column, line, or terminal control sequence.
+// An inventory field must not introduce a new status column, line, or
+// terminal control sequence.
 fn inline(value: &str) -> bool {
     !value.trim().is_empty() && !value.chars().any(|c| c.is_control() || matches!(
         c, '\u{061c}' | '\u{200e}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
@@ -327,13 +327,56 @@ fn link(
             !text(proof, "symbol").trim().is_empty(),
             "missing source symbol in {name}"
         );
-        return Ok(format!("{base}/blob/{sha}/{path}"));
+        // This is a repository path, not a URL. A literal '%' belongs to
+        // the file name even when followed by two hexadecimal digits.
+        let mut url = format!("{base}/blob/{sha}/");
+        for byte in path.bytes() {
+            if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
+                url.push(char::from(byte));
+            } else {
+                write!(url, "%{byte:02X}")?;
+            }
+        }
+        return Ok(url);
     }
     qualify(proof, name, kind, features, targets)?;
     Ok(format!(
         "{base}/actions/runs/{}/job/{}",
         proof["run"], proof["job"]
     ))
+}
+
+// A vendor URL may already contain escapes or literal parentheses. Quote
+// those destinations in Markdown without changing the URL in the JSON view.
+fn destination(url: &str) -> Cow<'_, str> {
+    let escaped = if url.contains('&') {
+        Cow::Owned(url.replace('&', "&amp;"))
+    } else {
+        Cow::Borrowed(url)
+    };
+    if url.contains(['(', ')']) {
+        Cow::Owned(format!("<{escaped}>"))
+    } else {
+        escaped
+    }
+}
+
+// Link labels and HTML from the inventory are text, including bare URLs
+// that a Markdown renderer could turn into extra evidence links.
+fn push_text(out: &mut String, value: &str, in_cell: bool) {
+    for (i, c) in value.char_indices() {
+        if matches!(c, '\\' | '[' | ']' | '<' | '>' | '&' | '@' | '*' | '~')
+            || in_cell && matches!(c, '`' | '_')
+            || c == ':' && value[i..].starts_with("://")
+            || c == '.'
+                && value.as_bytes()[..i]
+                    .last_chunk::<3>()
+                    .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"www"))
+        {
+            out.push('\\');
+        }
+        out.push(c);
+    }
 }
 
 // Max takes the best tier. Vendor and source links explain scope but cannot
@@ -532,6 +575,7 @@ impl<'a> Inventory<'a> {
             }
         }
         for receipt in &self.evidence {
+            let link_len = receipt.url.len() + 4 * receipt.url.matches('&').count();
             let columns: Vec<_> = receipt
                 .targets
                 .iter()
@@ -545,10 +589,7 @@ impl<'a> Inventory<'a> {
                     continue;
                 };
                 for &column in &columns {
-                    budget.charge(
-                        256 + receipt.url.len() + receipt.id.len(),
-                        "platform evidence",
-                    )?;
+                    budget.charge(256 + link_len + receipt.id.len(), "platform evidence")?;
                     let cell = &mut cells[row * self.platforms.len() + column];
                     cell.tier = cell.tier.max(receipt.tier);
                     cell.evidence.push(receipt);
@@ -561,7 +602,9 @@ impl<'a> Inventory<'a> {
     fn markdown(&self) -> Result<String> {
         let mut table = String::from("| Feature |");
         for name in self.platforms.values() {
-            write!(table, " {name} |")?;
+            table.push(' ');
+            push_text(&mut table, name, true);
+            table.push_str(" |");
         }
         table.push_str("\n| --- |");
         for _ in self.platforms.keys() {
@@ -575,13 +618,15 @@ impl<'a> Inventory<'a> {
             .values()
             .zip(cells.chunks_exact(self.platforms.len()))
         {
-            write!(table, "| {} |", feature.name)?;
+            table.push_str("| ");
+            push_text(&mut table, feature.name, true);
+            table.push_str(" |");
             for cell in row {
                 write!(table, " {}", cell.tier.label())?;
                 for (i, receipt) in cell.evidence.iter().enumerate() {
                     used.insert(receipt.id, *receipt);
                     table.push_str(if i == 0 { " (" } else { ", " });
-                    write!(table, "[{}]({})", receipt.label, receipt.url)?;
+                    write!(table, "[{}]({})", receipt.label, destination(&receipt.url))?;
                 }
                 if !cell.evidence.is_empty() {
                     table.push(')');
@@ -593,7 +638,9 @@ impl<'a> Inventory<'a> {
         if !used.is_empty() {
             table.push_str("\nEvidence scope\n\n");
             for (id, receipt) in used {
-                writeln!(table, "- [{id}]({}) {}", receipt.url, receipt.detail)?;
+                write!(table, "- [{id}]({}) ", destination(&receipt.url))?;
+                push_text(&mut table, receipt.detail, false);
+                table.push('\n');
             }
         }
         Ok(table)

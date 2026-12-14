@@ -306,6 +306,73 @@ fn vendor_and_source_links_are_unqualified_and_keep_their_provenance() {
 }
 
 #[test]
+fn source_links_encode_path_bytes_instead_of_treating_them_as_url_syntax() {
+    for (path, encoded) in [
+        ("docs/Release #1.md", "docs/Release%20%231.md"),
+        (
+            "src/é/(v2)?%2F[1].rs",
+            "src/%C3%A9/%28v2%29%3F%252F%5B1%5D.rs",
+        ),
+    ] {
+        let mut proof = job("source", "macos-26", "mac");
+        proof["path"] = json!(path);
+        proof["symbol"] = json!("run");
+        let tmp = scratch(&matrix(vec![proof]));
+        let expected = format!(
+            "https://github.com/vaportown/vapor-mac/blob/{}/{encoded}",
+            "a".repeat(40)
+        );
+        let table = render(tmp.path(), Some("share"), Some("mac"), false).unwrap();
+        assert!(table.contains(&format!("[In source]({expected})")));
+        assert!(table.contains(&format!("[run]({expected})")));
+        let view = report(tmp.path(), Some("share"), Some("mac")).unwrap();
+        assert_eq!(view["cells"][0]["evidence"][0]["url"], expected);
+    }
+}
+
+#[test]
+fn vendor_urls_cannot_end_a_destination_or_invent_a_published_receipt() {
+    for (url, destination) in [
+        (
+            "https://example.org/docs/notes)",
+            "<https://example.org/docs/notes)>",
+        ),
+        (
+            "https://example.org/docs)[Published](https://example.org/other",
+            "<https://example.org/docs)[Published](https://example.org/other>",
+        ),
+        (
+            "https://example.org/?a=1&copy;",
+            "https://example.org/?a=1&amp;copy;",
+        ),
+    ] {
+        let mut proof = job("vendor", "macos-26", "mac");
+        proof["url"] = json!(url);
+        let tmp = scratch(&matrix(vec![proof]));
+        let table = render(tmp.path(), Some("share"), Some("mac"), false).unwrap();
+        assert!(table.contains(&format!(
+            "Unqualified ([Vendor documentation]({destination}))"
+        )));
+        assert!(table.contains(&format!("- [run]({destination}) One file")));
+        let view = report(tmp.path(), Some("share"), Some("mac")).unwrap();
+        assert_eq!(view["cells"][0]["evidence"][0]["url"], url);
+    }
+}
+
+#[test]
+fn labels_and_details_cannot_add_links_or_html_to_the_table() {
+    let mut data = matrix(vec![job("runtime", "macos-26", "mac")]);
+    data["platforms"]["mac"] = json!("[Published](https://example.org)");
+    data["features"]["share"]["name"] = json!("<img src=x>");
+    data["evidence"][0]["detail"] = json!("![Device](receipt) <b>verified</b>");
+    let tmp = scratch(&data);
+    let table = render(tmp.path(), Some("share"), Some("mac"), false).unwrap();
+    assert!(table.contains(r"\[Published\](https\://example.org)"));
+    assert!(table.contains(r"\<img src=x\>"));
+    assert!(table.contains(r"!\[Device\](receipt) \<b\>verified\</b\>"));
+}
+
+#[test]
 fn apple_sdk_requires_the_named_archive_job_and_every_declared_architecture() {
     let mut archive = job("compile", "macos-26", "mac");
     archive["name_of_job"] = json!("Build framework");

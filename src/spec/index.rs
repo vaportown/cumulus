@@ -129,12 +129,12 @@ pub fn term_key(name: &str) -> String {
 }
 
 fn read_source_utf8(root: &Path, rel: &str) -> SpecResult<String> {
-    let data = std::fs::read(root.join(rel)).map_err(|err| {
+    let data = super::scan::read_bytes(root, rel, crate::storage::MAX_FILE).map_err(|why| {
         Fatal::one(Problem::new(
             rel,
             1,
-            format!("cannot read {rel}: {err}"),
-            format!("make {rel} a readable file"),
+            format!("cannot read {rel}: {why}"),
+            "use a regular source file up to 8 MiB",
         ))
     })?;
     match std::str::from_utf8(&data) {
@@ -974,22 +974,36 @@ pub fn validate_index(data: &Value, path: &str) -> SpecResult<IndexData> {
 }
 
 pub fn load_index_file(path: &Path, label: &str) -> SpecResult<(Vec<u8>, IndexData)> {
-    let raw = std::fs::read(path).map_err(|err| {
-        if err.kind() == std::io::ErrorKind::NotFound {
-            Fatal::one(Problem::new(
-                label,
-                1,
-                format!("{label} is missing"),
-                "check the path, or run cumulus spec sync INDEX_JSON --commit SHA",
-            ))
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return Err(Fatal::usage(
+            "missing index file name",
+            "use a UTF-8 path to index.json",
+        ));
+    };
+    let root = path
+        .parent()
+        .filter(|dir| !dir.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    load_relative_index(root, name, label)
+}
+
+pub fn load_relative_index(
+    root: &Path,
+    rel: &str,
+    label: &str,
+) -> SpecResult<(Vec<u8>, IndexData)> {
+    let raw = super::scan::read_bytes(root, rel, crate::storage::MAX_FILE).map_err(|why| {
+        let message = if why == "missing" {
+            format!("{label} is missing")
         } else {
-            Fatal::one(Problem::new(
-                label,
-                1,
-                format!("cannot read {label}: {err}"),
-                "check the path",
-            ))
-        }
+            format!("cannot read {label}: {why}")
+        };
+        Fatal::one(Problem::new(
+            label,
+            1,
+            message,
+            "use a regular index file up to 8 MiB",
+        ))
     })?;
     let text = std::str::from_utf8(&raw).map_err(|err| {
         let pos = err.valid_up_to();
@@ -1001,24 +1015,7 @@ pub fn load_index_file(path: &Path, label: &str) -> SpecResult<(Vec<u8>, IndexDa
             "rebuild it with cumulus spec build",
         ))
     })?;
-    let value: Value = serde_json::from_str(text).map_err(|err| {
-        let msg = err.to_string();
-        if msg.contains("recursion limit exceeded") {
-            Fatal::one(Problem::new(
-                label,
-                1,
-                "nests too deeply to read",
-                "rebuild it with cumulus spec build",
-            ))
-        } else {
-            Fatal::one(Problem::new(
-                label,
-                err.line().max(1),
-                format!("not valid JSON: {err}"),
-                "rebuild it with cumulus spec build",
-            ))
-        }
-    })?;
+    let value = super::parse_json(text, label, "rebuild it with cumulus spec build")?;
     let index = validate_index(&value, label)?;
     Ok((raw, index))
 }
@@ -1091,7 +1088,7 @@ fn git_baseline(root: &Path, reference: &str) -> SpecResult<Option<IndexData>> {
             "pass a commit whose index.json was built",
         )
     })?;
-    let val: Value = serde_json::from_str(text).map_err(|err| {
+    let val = crate::json::registry(text).map_err(|err| {
         Fatal::usage(
             format!("index.json at \"{reference}\" is not valid JSON: {err}"),
             "pass a commit whose index.json was built",

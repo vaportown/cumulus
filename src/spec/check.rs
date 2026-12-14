@@ -39,17 +39,13 @@ pub fn is_product_repository(root: &Path) -> bool {
 }
 
 fn read_bytes_checked(root: &Path, rel: &str, fix: &str) -> SpecResult<Vec<u8>> {
-    std::fs::read(root.join(rel)).map_err(|err| {
-        if err.kind() == std::io::ErrorKind::NotFound {
-            Fatal::one(Problem::new(rel, 1, format!("{rel} is missing"), fix))
-        } else {
-            Fatal::one(Problem::new(
-                rel,
-                1,
-                format!("cannot read {rel}: {err}"),
-                format!("make {rel} a readable file"),
-            ))
-        }
+    super::scan::read_bytes(root, rel, crate::storage::MAX_FILE).map_err(|why| {
+        let message = match why {
+            "missing" => format!("{rel} is missing"),
+            "link" => format!("{rel} is a symbolic link or has a linked parent"),
+            _ => format!("{rel} must be a regular file up to 8 MiB"),
+        };
+        Fatal::one(Problem::new(rel, 1, message, fix))
     })
 }
 
@@ -68,24 +64,7 @@ fn parse_json_bytes(rel: &str, raw: &[u8]) -> SpecResult<(String, Value)> {
             )));
         }
     };
-    let val: Value = serde_json::from_str(&text).map_err(|err| {
-        let msg = err.to_string();
-        if msg.contains("recursion limit exceeded") {
-            Fatal::one(Problem::new(
-                rel,
-                1,
-                "nests too deeply to read",
-                "fix the JSON structure",
-            ))
-        } else {
-            Fatal::one(Problem::new(
-                rel,
-                err.line().max(1),
-                format!("not valid JSON: {err}"),
-                "fix the JSON syntax",
-            ))
-        }
-    })?;
+    let val = super::parse_json(&text, rel, "fix the JSON syntax")?;
     Ok((text, val))
 }
 
@@ -800,11 +779,24 @@ pub fn read_lock(root: &Path) -> SpecResult<LockData> {
             "run cumulus spec sync again",
         )));
     }
-    Ok(LockData {
+    let lock = LockData {
         commit: obj["commit"].as_str().unwrap().to_owned(),
         date: obj["date"].as_str().unwrap().to_owned(),
         sha256: obj["sha256"].as_str().unwrap().to_owned(),
-    })
+    };
+    Ok(lock)
+}
+
+fn validate_pin(lock: &LockData) -> SpecResult<()> {
+    if !valid_commit(&lock.commit) || !super::parse::valid_date(&lock.date) {
+        return Err(Fatal::one(Problem::new(
+            LOCK_REL,
+            1,
+            "the pin needs a full commit SHA and a calendar date",
+            "run cumulus spec sync with the intended index and commit",
+        )));
+    }
+    Ok(())
 }
 
 pub fn check_lock(root: &Path) -> SpecResult<(Vec<Problem>, LockData)> {
@@ -839,13 +831,10 @@ fn lock_problems(lock: LockData, raw: &[u8]) -> (Vec<Problem>, LockData) {
             lock,
         );
     }
-    let canonical = match std::str::from_utf8(raw)
+    let canonical = std::str::from_utf8(raw)
         .ok()
-        .and_then(|s| serde_json::from_str::<Value>(s).ok())
-    {
-        Some(v) => render_sorted_json(&v).as_bytes() == raw,
-        None => true,
-    };
+        .and_then(|s| crate::json::registry(s).ok())
+        .is_some_and(|value| render_sorted_json(&value).as_bytes() == raw);
     if !canonical {
         return (
             vec![
@@ -863,7 +852,12 @@ fn lock_problems(lock: LockData, raw: &[u8]) -> (Vec<Problem>, LockData) {
             lock,
         );
     }
-    (Vec::new(), lock)
+    // A digest mismatch is gate 1 even if the same edit damaged the SHA.
+    // Preserve that diagnostic and the historical local check exit code.
+    match validate_pin(&lock) {
+        Ok(()) => (Vec::new(), lock),
+        Err(err) => (err.problems, lock),
+    }
 }
 
 pub fn require_lock(root: &Path) -> SpecResult<LockData> {
@@ -996,36 +990,31 @@ pub fn resolve_pointer(
     pointer: &Pointer,
     cache: &mut BTreeMap<String, CachedJson>,
 ) -> Option<String> {
-    let full = root.join(&pointer.file);
-    if std::fs::symlink_metadata(&full).is_err() {
-        return Some(format!("file {} does not exist", pointer.file));
-    }
-    let Ok(real_root) = std::fs::canonicalize(root) else {
-        return Some(format!("file {} does not exist", pointer.file));
-    };
-    let Ok(real) = std::fs::canonicalize(&full) else {
-        return Some(format!("{} is not a file", pointer.file));
-    };
-    if real != real_root && !real.starts_with(&real_root) {
-        return Some(format!("{} leads outside the repository", pointer.file));
-    }
-    if !std::fs::metadata(&full).is_ok_and(|m| m.is_file()) {
-        return Some(format!("{} is not a file", pointer.file));
-    }
-    let key = pointer.key.as_ref()?;
-    if key.is_empty() {
-        return None;
-    }
-    let entry = cache.entry(pointer.file.clone()).or_insert_with(|| {
-        let Ok(raw) = std::fs::read_to_string(&full) else {
-            return CachedJson::Unreadable;
+    let key = pointer.key.as_deref().filter(|key| !key.is_empty());
+    if !cache.contains_key(&pointer.file) {
+        let raw = match super::scan::read_bytes(root, &pointer.file, super::scan::MAX_BYTES) {
+            Ok(raw) => raw,
+            Err("link") => {
+                return Some(format!(
+                    "{} is a symbolic link or has a linked parent",
+                    pointer.file
+                ));
+            }
+            Err("large") => return Some(format!("{} exceeds 2 MiB", pointer.file)),
+            Err(_) => return Some(format!("file {} does not exist", pointer.file)),
         };
-        match serde_json::from_str::<Value>(&raw) {
-            Ok(v) => CachedJson::Parsed(v),
-            Err(err) if err.to_string().contains("recursion limit exceeded") => CachedJson::TooDeep,
-            Err(_) => CachedJson::Unreadable,
-        }
-    });
+        key?;
+        let entry = match std::str::from_utf8(&raw).ok().map(crate::json::parse) {
+            Some(Ok(v)) => CachedJson::Parsed(v),
+            Some(Err(err)) if err.to_string().contains("JSON nesting exceeds") => {
+                CachedJson::TooDeep
+            }
+            _ => CachedJson::Unreadable,
+        };
+        cache.insert(pointer.file.clone(), entry);
+    }
+    let key = key?;
+    let entry = &cache[&pointer.file];
     match entry {
         CachedJson::TooDeep => Some(format!("{} nests too deeply to read", pointer.file)),
         CachedJson::Unreadable => Some(format!("{} is not valid JSON", pointer.file)),
@@ -1084,15 +1073,8 @@ pub fn counts(scan: &ScanResult) -> BTreeMap<String, usize> {
 /// lock. A later read of index.json could describe a different revision.
 pub(super) fn load_locked_product(root: &Path) -> SpecResult<(LockData, ProductState)> {
     let lock = read_lock(root)?;
-    if !valid_commit(&lock.commit) || !super::parse::valid_date(&lock.date) {
-        return Err(Fatal::one(Problem::new(
-            LOCK_REL,
-            1,
-            "the pin needs a full commit SHA and a calendar date",
-            "run cumulus spec sync with the intended index and commit",
-        )));
-    }
-    let (raw, index) = load_index_file(&root.join(INDEX_REL), INDEX_REL)?;
+    validate_pin(&lock)?;
+    let (raw, index) = super::index::load_relative_index(root, INDEX_REL, INDEX_REL)?;
     let (problems, lock) = lock_problems(lock, &raw);
     if !problems.is_empty() {
         return Err(Fatal::many(problems));
@@ -1107,7 +1089,7 @@ pub(super) fn load_locked_product(root: &Path) -> SpecResult<(LockData, ProductS
 }
 
 pub fn load_product(root: &Path, untracked: bool) -> SpecResult<(ProductState, Vec<Problem>)> {
-    let (_, index) = load_index_file(&root.join(INDEX_REL), INDEX_REL)?;
+    let (_, index) = super::index::load_relative_index(root, INDEX_REL, INDEX_REL)?;
     scan_product(root, Scan::Local { untracked }, index)
 }
 
@@ -1132,11 +1114,10 @@ fn scan_product(
             untracked,
         ),
     };
-    let paths = select(
-        &try_list_files(root, untracked)?,
-        cfg.include.as_deref(),
-        &cfg.exclude,
-    );
+    // A budget or other explicit proof can live outside the marker globs.
+    // Resolve it against the full sorted listing before applying filters.
+    let files = try_list_files(root, untracked)?;
+    let paths = select(&files, cfg.include.as_deref(), &cfg.exclude);
     let scan = scanner.try_scan(root, &paths)?;
     let mut impl_locs: BTreeMap<String, Vec<(String, usize)>> = BTreeMap::new();
     let mut verify_locs: BTreeMap<String, Vec<(String, usize)>> = BTreeMap::new();
@@ -1164,7 +1145,12 @@ fn scan_product(
     let mut cache = BTreeMap::new();
     for (sid, pointers) in &cfg.evidence {
         for p in pointers {
-            if let Some(why) = resolve_pointer(root, p, &mut cache) {
+            let failure = if matches!(mode, Scan::Rollup) && files.binary_search(&p.file).is_err() {
+                Some(format!("file {} is missing from the snapshot", p.file))
+            } else {
+                resolve_pointer(root, p, &mut cache)
+            };
+            if let Some(why) = failure {
                 pointer_failures.entry(sid.clone()).or_default().push(why);
             }
         }
@@ -1266,9 +1252,10 @@ pub fn check_product_with_pin(
     verify_pin: Option<&Path>,
 ) -> SpecResult<(Vec<Problem>, Vec<Value>, ProductSummary)> {
     let lock = read_lock(root)?;
-    let (raw, index) = load_index_file(&root.join(INDEX_REL), INDEX_REL)?;
+    let (raw, index) = super::index::load_relative_index(root, INDEX_REL, INDEX_REL)?;
     let (mut problems, lock) = lock_problems(lock, &raw);
     if let Some(source) = verify_pin {
+        validate_pin(&lock)?;
         let expected = committed_index(source, &lock.commit).ok_or_else(|| {
             Fatal::one(Problem::new(
                 LOCK_REL,
@@ -1516,23 +1503,19 @@ pub fn check_product_with_pin(
         }
     }
 
-    // Gate 5: evidence pointers.
-    let mut sorted_evidence: Vec<(&String, &Vec<Pointer>)> = state.cfg.evidence.iter().collect();
-    sorted_evidence.sort_by_key(|(a, _)| *a);
-    let mut cache = BTreeMap::new();
-    for (sid, pointers) in sorted_evidence {
-        for p in pointers {
-            if let Some(why) = resolve_pointer(root, p, &mut cache) {
-                problems.push(
-                    Problem::new(
-                        REPO_REL,
-                        p.line,
-                        format!("evidence pointer for {sid} does not resolve: {why}"),
-                        "restore the evidence, or correct the pointer in .spec/repo.json",
-                    )
-                    .with_gate("5"),
-                );
-            }
+    // Gate 5 uses the very same pointer checks as the verification state.
+    for (sid, failures) in &state.pointer_failures {
+        let line = state.cfg.evidence[sid][0].line;
+        for why in failures {
+            problems.push(
+                Problem::new(
+                    REPO_REL,
+                    line,
+                    format!("evidence pointer for {sid} does not resolve: {why}"),
+                    "restore the evidence, or correct the pointer in .spec/repo.json",
+                )
+                .with_gate("5"),
+            );
         }
     }
 
@@ -1746,7 +1729,7 @@ fn git_show(root: &Path, reference: &str, rel: &str) -> Option<Vec<u8>> {
 fn json_at(root: &Path, reference: &str, rel: &str) -> Option<Value> {
     let raw = git_show(root, reference, rel)?;
     let text = std::str::from_utf8(&raw).ok()?;
-    serde_json::from_str(text).ok()
+    crate::json::registry(text).ok()
 }
 
 fn ref_exists(root: &Path, reference: &str) -> bool {

@@ -3,10 +3,7 @@
 
 use super::{
     Fatal, Problem, RepoKind, SpecResult,
-    check::{
-        INDEX_REL, LEDGER_REL, LOCK_REL, LockData, ProductState, REPO_REL, committed_index,
-        is_product_repository, load_locked_product,
-    },
+    check::{LockData, committed_index, is_product_repository, load_locked_product},
     find_root,
     index::{
         IndexData, build_index, is_spec_repository, load_index_file, load_spec, render_index,
@@ -261,34 +258,10 @@ fn inputs(cwd: &Path, paths: &[PathBuf]) -> SpecResult<Vec<Input>> {
     Ok(result)
 }
 
-fn read_product(root: &Path) -> SpecResult<(LockData, ProductState)> {
-    if root.join(".spec").is_symlink() {
-        return Err(Fatal::one(Problem::new(
-            ".spec",
-            1,
-            "the spec directory is a symlink",
-            "use a local copy of the pinned specification",
-        )));
-    }
-    for rel in [LOCK_REL, INDEX_REL, REPO_REL, LEDGER_REL] {
-        if let Ok(meta) = root.join(rel).symlink_metadata()
-            && (!meta.is_file() || meta.len() > crate::storage::MAX_FILE)
-        {
-            return Err(Fatal::one(Problem::new(
-                rel,
-                1,
-                "expected a regular file up to 8 MiB",
-                "check the pinned specification inputs",
-            )));
-        }
-    }
-    load_locked_product(root)
-}
-
 /// A product's local status is relative to its own pin. Re-evaluate each
 /// marker against the target before merging evidence from peer repositories.
 fn product(input: Input, target: &mut Option<Target>) -> SpecResult<Product> {
-    let (lock, state) = read_product(&input.root).map_err(|mut error| {
+    let (lock, state) = load_locked_product(&input.root).map_err(|mut error| {
         for problem in &mut error.problems {
             if !problem.file.starts_with('<') {
                 problem.file = format!("{}/{}", input.display, problem.file);

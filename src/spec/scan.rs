@@ -225,6 +225,23 @@ pub fn read_text(root: &Path, path: &str) -> Result<String, &'static str> {
 }
 
 fn read_relative(dir: &OwnedFd, path: &str) -> Result<String, &'static str> {
+    let data = read_bounded(dir, path, MAX_BYTES)?;
+    if data[..data.len().min(SNIFF_BYTES)].contains(&0) {
+        return Err("binary");
+    }
+    Ok(String::from_utf8_lossy(&data).into_owned())
+}
+
+// Keep the original bytes for pin comparisons. Opening each directory without
+// following links also prevents a moved parent from redirecting a proof.
+pub(super) fn read_bytes(root: &Path, path: &str, limit: u64) -> Result<Vec<u8>, &'static str> {
+    let Ok(Root::Disk { dir, .. }) = Root::open(root) else {
+        return Err("missing");
+    };
+    read_bounded(&dir, path, limit)
+}
+
+fn read_bounded(dir: &OwnedFd, path: &str, limit: u64) -> Result<Vec<u8>, &'static str> {
     let file = match Root::open_relative(dir, path) {
         Ok(Some(file)) => file,
         Err(err)
@@ -241,20 +258,17 @@ fn read_relative(dir: &OwnedFd, path: &str) -> Result<String, &'static str> {
     if !meta.is_file() {
         return Err("missing");
     }
-    if meta.len() > MAX_BYTES {
+    if meta.len() > limit {
         return Err("large");
     }
     let mut data = Vec::new();
-    file.take(MAX_BYTES + 1)
+    file.take(limit + 1)
         .read_to_end(&mut data)
         .map_err(|_| "missing")?;
-    if data.len() as u64 > MAX_BYTES {
+    if data.len() as u64 > limit {
         return Err("large");
     }
-    if data[..data.len().min(SNIFF_BYTES)].contains(&0) {
-        return Err("binary");
-    }
-    Ok(String::from_utf8_lossy(&data).into_owned())
+    Ok(data)
 }
 
 #[derive(Clone, Debug)]

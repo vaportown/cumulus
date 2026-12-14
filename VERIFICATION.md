@@ -106,6 +106,9 @@ The [coverage proofs](src/policy/coverage.rs) vary both 64-bit versions, the mar
 
 These checks cover the named functions. They do not prove Git, the JSON decoder, SHA-256, the filesystem, or the accuracy of a claim.
 
+<!-- watch[cli.rollup] -->
+The [cross-repository tests](tests/spec_rollup.rs) put the proof file outside the marker globs. The verification fails with an untracked file and passes after staging that file. Substituting a link or a duplicate JSON key removes verification. The archive control works without Git metadata.
+
 ## Generate inputs
 
 [Property tests](src/properties.rs) compare cycle detection with a transitive closure algorithm and changed-claim propagation with an independent reachability calculation. The batch property compares submitted decisions with a separate reachability calculation on graphs of up to eight claims, reverses submission order, and reopens the emitted reviews. Random lists and Unicode separators test that moving a line target preserves its key and review fingerprint while changing text on either side of the quote changes both. Generated strings exercise selector syntax, escaped JSON fields, duplicates, arbitrary UTF-8, paths, globs, markers, and passage export.
@@ -122,7 +125,7 @@ Version 1 hashes the claim definition, source and dependency hashes, and ordered
 Set `VAPOR_SPEC_DIR` to test a local specification in a temporary copy. The [linker test](tests/spec_linker.rs) rebuilds the index and compares every byte. The [pin test](tests/spec_rollup.rs) advances the specification, changes the clone's working copy, points a matching index and digest at the wrong commit, and installs a Git replace ref in a disposable repository. Only the commit named in the lock can supply the index.
 
 <!-- watch[cli.inventory] -->
-The [inventory tests](tests/spec_platforms.rs) vary the order of evidence and the placement of hosted builds. A Linux job cannot qualify another architecture. Filtering the table cannot hide an invalid receipt in a different row.
+The [inventory tests](tests/spec_platforms.rs) vary the order of evidence and the placement of hosted builds. A Linux job cannot qualify another architecture. URL tests cover punctuation in vendor links, escaped labels, and a file name with a hash sign. Filtering the table cannot hide an invalid receipt in a different row.
 
 ## Compare performance locally
 
