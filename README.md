@@ -101,9 +101,23 @@ The second command exits 1 because it reaches no claim. If you see that result f
 <!-- watch[cli.probe] -->
 For a transcript or a private passage, send the two strings through [standard input](FORMAT.md#probe-a-proposed-edit) with `cumulus probe PATH --stdin --json`.
 
+## Test one JSON field
+
+<!-- watch[cli.probe] -->
+Restore the original `platforms.json` with both operating systems and the color blue. With Cumulus 0.11 or later, drop Linux from the release and try a color change without touching the file.
+
+<!-- watch[cli.probe] -->
+```sh
+cumulus probe platforms.json --pointer /os --value '["macOS"]'
+cumulus probe platforms.json --pointer /color --value '"green"'
+```
+
+<!-- watch[cli.probe] -->
+The first command prints `source  cli.platforms`. The second exits 1. The quotes around `"green"` make it a JSON string. If a caption and a voice track contain the same words, use a pointer such as `/cues/0/speak` to edit the voice track alone.
+
 ## Test what the selector catches
 
-Restore the original `platforms.json` with both operating systems and the color blue. Save these two edits as `cumulus.tests.json`. Removing Linux should reach both guides. Changing the color should leave both alone.
+Save these two edits as `cumulus.tests.json`. Removing Linux should reach both guides. Changing the color should leave both alone.
 
 <!-- watch[cli.cases] -->
 ```json
@@ -248,6 +262,7 @@ After recording evidence for every claim, add `--require-reviews` to `cumulus ch
 
 A website can watch a separate CLI checkout. Add `"repository":"cli"` to the source for `platforms.json`. With Cumulus 0.9 or later, list the claims that use this repository before you download a release.
 
+<!-- watch[cli.references] -->
 ```sh
 cumulus references --in cli --registry-only
 ```
@@ -277,6 +292,7 @@ A removed flag shows up even if the watch fails. A review due on an unrelated pa
 <!-- watch[cli.bindings] -->
 Bind each repository name once. With Cumulus 0.9 or later, `--repo` options on either side of the command belong to one list. A repeated name stops the command, even if both paths agree.
 
+<!-- watch[cli.references] -->
 The revision and working files come from `../cli`. Cumulus never fetches a revision or visits a URL. For a service or outside reference, save a permitted snapshot and document how to refresh it, or set a review interval.
 
 ### Start with a release notice
@@ -367,6 +383,17 @@ Caption and narration tracks can repeat the same sentence. Give each quote a JSO
 {"path":"episode.json","scene":"install","pointer":"/cues/0/speak","quote":"Download the Linux build."}
 ```
 
+<!-- claim[cli.each] -->
+A player can draw captions one word at a time. With Cumulus 0.11 or later, add this source to the claim to check what the viewer sees.
+
+<!-- watch[cli.each] -->
+```json
+{"path":"episode.json","pointer":"/cues/0/words","each":"/text","equals":["Download","the","Linux","build."]}
+```
+
+<!-- watch[cli.each] -->
+If someone adds “only” or a word loses its `text` field, the check fails. Adjusting `startSec` leaves the claim alone. Omit `equals` to follow changes to the ordered list without fixing the wording in advance.
+
 To index reviewed passages, run both commands on the same fixed, trusted checkout with all its sources.
 
 ```sh
@@ -413,7 +440,8 @@ gh release download v0.10.1 --repo vaportown/cumulus --pattern cumulus-aarch64-a
 
 ## Verification & architecture
 
-The library exposes `Project::open`, `Project::from_files`, `Project::analyze`, `Project::test_cases`, and `Analysis::chunks`. The CLI uses the same code as the historical replay. See [the registry for this README](cumulus.json), [the tests and proof boundaries](VERIFICATION.md), and [the compatibility suite](parity/README.md).
+<!-- watch[cli.probe] -->
+The library exposes `Project::open`, `Project::from_files`, `Project::analyze`, `Project::probe_pointer`, `Project::test_cases`, and `Analysis::chunks`. The CLI uses the same code as the historical replay. See [the registry for this README](cumulus.json), [the tests and proof boundaries](VERIFICATION.md), and [the compatibility suite](parity/README.md).
 
 Cumulus checks declared evidence, deadlines, and selected text. It can miss a paraphrase or a change in behavior that preserves a selector. A reviewer decides whether the assertion holds.
 

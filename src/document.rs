@@ -359,7 +359,7 @@ impl<'a> Passages<'a> {
     fn parse(
         &self,
         path: &str,
-        text: &str,
+        (text, parsed): (&str, Option<&serde_json::Value>),
         targets: &mut Targets,
         budget: &mut Budget,
         work: &mut Budget,
@@ -368,18 +368,21 @@ impl<'a> Passages<'a> {
         budget.charge(text.len() + path.len() + 128, "documents")?;
         let mut doc = Document::parse(path, text, targets, budget)?;
         if let Some(requested) = self.pointers.get(path) {
-            let mut left = 500_000.min(*values);
-            let prior = left;
-            let value =
-                json::bounded(text, &mut left).with_context(|| format!("parse target {path}"))?;
-            *values -= prior - left;
+            let owned;
+            let value = if let Some(v) = parsed {
+                v
+            } else {
+                owned =
+                    json::bounded(text, values).with_context(|| format!("parse target {path}"))?;
+                &owned
+            };
             for &pointer in requested {
                 let selected = value
                     .pointer(pointer)
                     .and_then(serde_json::Value::as_str)
                     .with_context(|| format!("{path}: expected a string at {pointer:?}"))?;
                 work.charge(text.len() + pointer.len(), "target pointer lookup")?;
-                let offset = json::string_offset(text, pointer, work)?;
+                let offset = json::token_span(text, pointer, work)?.start;
                 let line = 1 + text[..offset]
                     .chars()
                     .filter(|c| crate::LINE_ENDS.contains(c))
@@ -433,6 +436,7 @@ impl<'a> Passages<'a> {
         &mut self,
         path: &str,
         input: &str,
+        parsed: Option<&serde_json::Value>,
         work: &mut Budget,
         values: &mut usize,
     ) -> Result<PassageProjection> {
@@ -440,7 +444,14 @@ impl<'a> Passages<'a> {
         work.charge(self.cost, "case document claims")?;
         let mut budget = Budget::new(LIMIT);
         let mut targets = targets_for(self.registry);
-        let doc = self.parse(path, input, &mut targets, &mut budget, work, values)?;
+        let doc = self.parse(
+            path,
+            (input, parsed),
+            &mut targets,
+            &mut budget,
+            work,
+            values,
+        )?;
         let markers = self
             .registry
             .order
@@ -532,7 +543,14 @@ pub(crate) fn collect(
         let text = root
             .read(&name)?
             .with_context(|| format!("{name}: document missing"))?;
-        let doc = selectors.parse(&name, &text, &mut targets, budget, &mut work, &mut 500_000)?;
+        let doc = selectors.parse(
+            &name,
+            (&text, None),
+            &mut targets,
+            budget,
+            &mut work,
+            &mut 500_000,
+        )?;
         docs.insert(name, doc);
     }
     // Preserve registry order across documents for the v1 fingerprint.

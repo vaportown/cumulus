@@ -10,20 +10,28 @@ pub(crate) struct ProbeArgs {
     #[arg(
         long,
         value_name = "TEXT",
-        required_unless_present = "stdin",
-        conflicts_with = "stdin"
+        requires = "after",
+        conflicts_with = "pointer"
     )]
     pub(crate) before: Option<String>,
     /// Replacement text. Pass an empty string to delete the match.
+    #[arg(long, value_name = "TEXT", requires = "before")]
+    pub(crate) after: Option<String>,
+    /// JSON pointer to one value. An empty pointer selects the root.
+    #[arg(long, requires = "value")]
+    pub(crate) pointer: Option<String>,
+    /// Replacement JSON including quotes for a string
     #[arg(
         long,
-        value_name = "TEXT",
-        required_unless_present = "stdin",
-        conflicts_with = "stdin"
+        value_name = "JSON",
+        requires = "pointer",
+        // JSON permits signed exponents that clap's number grammar rejects.
+        allow_hyphen_values = true
     )]
-    pub(crate) after: Option<String>,
-    /// Read one JSON object with before and after strings from standard input
-    #[arg(long)]
+    pub(crate) value: Option<String>,
+    /// Read one object with before and after or pointer and value from stdin
+    #[arg(long, required_unless_present_any = ["before", "pointer"],
+        conflicts_with_all = ["before", "after", "pointer", "value"])]
     pub(crate) stdin: bool,
     /// Select a source in a bound repository
     #[arg(long = "in", value_name = "NAME")]
@@ -32,9 +40,21 @@ pub(crate) struct ProbeArgs {
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Edit {
+struct Literal {
     before: String,
     after: String,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Field {
+    pointer: String,
+    value: Box<serde_json::value::RawValue>,
+}
+
+enum Edit {
+    Text(Literal),
+    Json(Field),
 }
 
 impl Edit {
@@ -49,9 +69,13 @@ impl Edit {
         );
         // Struct deserializers also accept positional arrays. The named
         // form prevents swapping a deletion and its anchor by accident.
-        let message = "probe stdin needs one JSON object with before and after strings";
+        let message =
+            "probe stdin needs one object with before and after strings or pointer and value";
         ensure!(bytes.trim_ascii_start().starts_with(b"{"), message);
-        serde_json::from_slice(&bytes).map_err(|_| anyhow::anyhow!(message))
+        serde_json::from_slice(&bytes)
+            .map(Self::Text)
+            .or_else(|_| serde_json::from_slice(&bytes).map(Self::Json))
+            .map_err(|_| anyhow::anyhow!(message))
     }
 }
 
@@ -63,16 +87,28 @@ impl ProbeArgs {
         out: &mut impl Write,
         status: &mut u8,
     ) -> Result<()> {
-        let edit;
-        let (before, after) = match (&self.before, &self.after, self.stdin) {
-            (Some(before), Some(after), false) => (before, after),
-            (None, None, true) => {
-                edit = Edit::read(io::stdin().lock())?;
-                (&edit.before, &edit.after)
+        let repo = self.repository.as_deref();
+        let result = match (
+            &self.before,
+            &self.after,
+            &self.pointer,
+            &self.value,
+            self.stdin,
+        ) {
+            (Some(before), Some(after), None, None, false) => {
+                project.probe(&self.path, before, after, repo)?
             }
-            _ => anyhow::bail!("choose --stdin or both --before and --after"),
+            (None, None, Some(pointer), Some(value), false) => {
+                project.probe_pointer(&self.path, pointer, value, repo)?
+            }
+            (None, None, None, None, true) => match Edit::read(io::stdin().lock())? {
+                Edit::Text(edit) => project.probe(&self.path, &edit.before, &edit.after, repo)?,
+                Edit::Json(edit) => {
+                    project.probe_pointer(&self.path, &edit.pointer, edit.value.get(), repo)?
+                }
+            },
+            _ => anyhow::bail!("choose --stdin, --before and --after, or --pointer and --value"),
         };
-        let result = project.probe(&self.path, before, after, self.repository.as_deref())?;
         if machine {
             super::json(out, &result)?;
         } else {
@@ -110,7 +146,10 @@ mod tests {
     fn read_exactly_the_stdin_budget_and_stop_after_one_excess_byte() {
         let mut json = br#"{"before":"--repo","after":""}"#.to_vec();
         json.resize(Edit::LIMIT as usize, b' ');
-        assert_eq!(Edit::read(json.as_slice()).unwrap().before, "--repo");
+        let Edit::Text(edit) = Edit::read(json.as_slice()).unwrap() else {
+            panic!()
+        };
+        assert_eq!(edit.before, "--repo");
         json.extend_from_slice(b"   ");
         let mut stream = json.as_slice();
         assert!(Edit::read(&mut stream).is_err());
@@ -128,7 +167,7 @@ mod tests {
             let a = serde_json::to_string(&before).unwrap();
             let b = serde_json::to_string(&after).unwrap();
             let text = format!(r#"{{"after":{b},"before":{a}}}"#);
-            let edit = Edit::read(text.as_bytes()).unwrap();
+            let Edit::Text(edit) = Edit::read(text.as_bytes()).unwrap() else { panic!() };
             prop_assert_eq!(edit.before, before);
             prop_assert_eq!(edit.after, after);
             let duplicate = format!(r#"{{"before":{a},"after":{b},"b\u0065fore":{b}}}"#);

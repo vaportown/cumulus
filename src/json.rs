@@ -211,14 +211,7 @@ impl Canonical {
                 }
             }
             Value::Array(values) => {
-                self.raw("[");
-                for (i, item) in values.iter().enumerate() {
-                    if i > 0 {
-                        self.raw(", ");
-                    }
-                    self.value(item);
-                }
-                self.raw("]");
+                self.array(values, None);
             }
             Value::Object(map) => {
                 self.raw("{");
@@ -237,6 +230,27 @@ impl Canonical {
         }
     }
 
+    /// Stream the selected items in their original order without cloning a
+    /// second array. A missing item is distinct from every JSON value.
+    pub(crate) fn array(&mut self, values: &[Value], each: Option<&str>) -> bool {
+        let mut complete = true;
+        self.raw("[");
+        for (index, item) in values.iter().enumerate() {
+            if index > 0 {
+                self.raw(", ");
+            }
+            match each.map_or(Some(item), |p| item.pointer(p)) {
+                Some(selected) => self.value(selected),
+                None => {
+                    self.raw("\0cumulus/v1/missing-item");
+                    complete = false;
+                }
+            }
+        }
+        self.raw("]");
+        complete
+    }
+
     pub(crate) fn finish(self) -> String {
         format!("{:x}", self.0.finalize())
     }
@@ -248,14 +262,13 @@ pub(crate) fn digest(v: &Value) -> String {
     hash.finish()
 }
 
-/// Locate a string token in a document already decoded by `parse`. Rely on
-/// the validated pointer for array syntax and duplicate-key rejection. Raw
-/// slices retain the line of the opening quote even for escaped strings.
-pub(crate) fn string_offset(
+/// Locate one raw token after the caller has validated the JSON and
+/// resolved the pointer. Preserve the spelling of every surrounding byte.
+pub(crate) fn token_span(
     text: &str,
     pointer: &str,
     work: &mut crate::storage::Budget,
-) -> Result<usize> {
+) -> Result<std::ops::Range<usize>> {
     use anyhow::Context;
     let mut value = serde_json::from_str::<&RawValue>(text)?;
     // Skip the leading empty part. "" has no tokens and "/" has one empty key.
@@ -276,10 +289,17 @@ pub(crate) fn string_offset(
                 .context("missing array index")?
         };
     }
-    value
-        .get()
-        .as_ptr()
-        .addr()
-        .checked_sub(text.as_ptr().addr())
-        .context("invalid target offset")
+    let token = value.get();
+    let span = crate::policy::token_offsets(
+        text.as_ptr().addr(),
+        text.len(),
+        token.as_ptr().addr(),
+        token.len(),
+    )
+    .context("invalid JSON token offset")?;
+    ensure!(
+        text.get(span.clone()) == Some(token),
+        "invalid JSON token span"
+    );
+    Ok(span)
 }

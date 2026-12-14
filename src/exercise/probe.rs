@@ -1,4 +1,4 @@
-use super::{Case, CaseKind, EditProblem, Graph, Groups};
+use super::{Case, CaseKind, Change, EditProblem, Graph, Groups};
 use crate::{
     Project,
     document::QuoteProblem,
@@ -8,7 +8,7 @@ use anyhow::{Result, ensure};
 use serde::Serialize;
 use std::collections::BTreeSet;
 
-/// Claims reached by a single literal edit. Each list contains sorted, unique IDs.
+/// Claims reached by a single edit. Each list contains sorted, unique IDs.
 #[derive(Debug, Serialize)]
 pub struct Probe {
     pub path: String,
@@ -39,6 +39,34 @@ impl Project {
             before.len() as u64 <= MAX_FILE && after.len() as u64 <= MAX_FILE,
             "each probe string must fit in 8 MiB"
         );
+        self.probe_change(
+            path,
+            Change::literal(before.to_owned(), after.to_owned())?,
+            repository,
+        )
+    }
+
+    /// Replace one JSON value in memory. `pointer` is an RFC 6901 pointer,
+    /// including the empty string for the root. Supply `value` as JSON text.
+    /// The target must exist. An unchanged value is an error. Bytes outside
+    /// the selected token are preserved in the normalized file.
+    pub fn probe_pointer(
+        &self,
+        path: &str,
+        pointer: &str,
+        value: &str,
+        repository: Option<&str>,
+    ) -> Result<Probe> {
+        ensure!(
+            pointer.len() as u64 <= MAX_FILE && value.len() as u64 <= MAX_FILE,
+            "each probe argument must fit in 8 MiB"
+        );
+        let value = crate::json::registry(value)
+            .map_err(|_| anyhow::anyhow!("expected a valid JSON replacement"))?;
+        self.probe_change(path, Change::field(pointer.to_owned(), value)?, repository)
+    }
+
+    fn probe_change(&self, path: &str, change: Change, repository: Option<&str>) -> Result<Probe> {
         let registry = self.registry()?;
         ensure!(
             path.len() <= 4096 && storage::validate_path(path).is_ok(),
@@ -64,12 +92,10 @@ impl Project {
                     kind,
                     repository: repository.map(str::to_owned),
                     path: path.to_owned(),
-                    before: before.to_owned(),
-                    after: after.to_owned(),
+                    change: change.clone(),
                     expect: Vec::new(),
                     expect_broken: kind.is_source().then(Vec::new),
-                }
-                .normalize()?;
+                };
                 cases.push(("probe".to_owned(), case));
             }
         }

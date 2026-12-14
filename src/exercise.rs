@@ -1,17 +1,19 @@
 //! Replay independent edits against registered sources and passages.
 //! An ordering tie between watches can require other registered documents.
 
+mod change;
 mod probe;
+use change::Change;
 pub use probe::Probe;
 
 use crate::{
     Project,
     document::{self, PassageProjection, Passages},
     json,
-    policy::{EditImpact, edit_span, passage_hits, propagate_edits, valid_id},
+    policy::{EditImpact, passage_hits, propagate_edits, valid_id},
     registry::{Registry, Source, present},
     source::{File, LinePlan},
-    storage::{self, Budget, MAX_FILE},
+    storage::Budget,
 };
 use anyhow::{Context, Result, ensure};
 use indexmap::IndexMap;
@@ -64,20 +66,35 @@ struct Suite {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Case {
+struct CaseFields {
     #[serde(default)]
     kind: CaseKind,
     #[serde(default, deserialize_with = "present")]
     repository: Option<String>,
     path: String,
-    before: String,
-    after: String,
+    #[serde(default, deserialize_with = "present")]
+    before: Option<String>,
+    #[serde(default, deserialize_with = "present")]
+    after: Option<String>,
+    #[serde(default, deserialize_with = "present")]
+    pointer: Option<String>,
+    #[serde(default, deserialize_with = "present")]
+    value: Option<Value>,
     expect: Vec<String>,
     #[serde(default, rename = "expectBroken", deserialize_with = "present")]
     expect_broken: Option<Vec<String>>,
 }
 
-// Literal matching errors can be shown in a probe without revealing either string.
+struct Case {
+    kind: CaseKind,
+    repository: Option<String>,
+    path: String,
+    change: Change,
+    expect: Vec<String>,
+    expect_broken: Option<Vec<String>>,
+}
+
+// Only static edit errors can be shown in a probe without exposing inputs.
 #[derive(Debug)]
 struct EditProblem(&'static str);
 
@@ -88,21 +105,26 @@ impl std::fmt::Display for EditProblem {
 }
 
 impl Case {
-    fn normalize(mut self) -> Result<Self> {
-        self.before = storage::normalize(self.before);
-        self.after = storage::normalize(self.after);
-        ensure!(!self.before.is_empty(), "before must be nonempty");
-        ensure!(self.before != self.after, "replacement has no effect");
-        Ok(self)
-    }
-
     fn parse(raw: Value, registry: &Registry) -> Result<Self> {
         ensure!(raw.is_object(), "expected a case object");
         ensure!(
             raw.get("kind").is_none_or(Value::is_string),
             "expected a case kind string"
         );
-        let mut case = serde_json::from_value::<Case>(raw)?.normalize()?;
+        let fields: CaseFields = serde_json::from_value(raw)?;
+        let change = match (fields.before, fields.after, fields.pointer, fields.value) {
+            (Some(before), Some(after), None, None) => Change::literal(before, after)?,
+            (None, None, Some(pointer), Some(value)) => Change::field(pointer, value)?,
+            _ => anyhow::bail!("choose before and after or pointer and value"),
+        };
+        let mut case = Self {
+            kind: fields.kind,
+            repository: fields.repository,
+            path: fields.path,
+            change,
+            expect: fields.expect,
+            expect_broken: fields.expect_broken,
+        };
         case.expect.sort_unstable();
         for (index, id) in case.expect.iter().enumerate() {
             ensure!(registry.claims.contains_key(id), "unknown claim {id:?}");
@@ -126,32 +148,6 @@ impl Case {
             }
         }
         Ok(case)
-    }
-
-    fn edit<'a>(&'a self, text: &'a str) -> Result<Edit<'a>> {
-        let first = text
-            .find(&self.before)
-            .context(EditProblem("before is absent"))?;
-        let last = text.rfind(&self.before);
-        ensure!(
-            last == Some(first),
-            EditProblem("before matches more than once")
-        );
-        let span = edit_span(
-            text.len(),
-            Some(first),
-            last,
-            self.before.len(),
-            self.after.len(),
-            MAX_FILE as usize,
-        )
-        .context(EditProblem("edited file over 8 MiB"))?;
-        Ok(Edit {
-            prefix: &text[..span.start],
-            before: &self.before,
-            after: &self.after,
-            suffix: &text[span.end..],
-        })
     }
 }
 
@@ -246,6 +242,7 @@ impl<'a> Graph<'a> {
         registry: &Registry,
         target: Target<'b>,
         text: &str,
+        parsed: Option<&Value>,
         work: &mut Budget,
         values: &mut usize,
     ) -> Result<Checks<'b>> {
@@ -259,7 +256,7 @@ impl<'a> Graph<'a> {
             cost: 0,
             values: vec![],
         };
-        let mut file = File::new(Some(text.to_owned()), &checks.lines);
+        let mut file = File::new(Some(text.to_owned()), &checks.lines).using_json(parsed);
         for watch in watches.values() {
             // A shared selector is one projection, even if the same
             // release setting supports hundreds of distinct passages.
@@ -364,26 +361,27 @@ impl DocumentCases<'_> {
         path: &str,
         before: &PassageProjection,
         edit: &Edit<'_>,
+        parsed: Option<&Value>,
         changed: &mut [EditImpact],
         limits: &mut Limits,
     ) -> Result<()> {
         // With only literal watches, the unchanged ordered
         // prefix and suffix cancel. Quotes can match at a
         // distance and a marker can span blank lines.
-        let mut project = |input: &str| {
+        let mut project = |input: &str, value: Option<&Value>| {
             self.plan
-                .projection(path, input, &mut limits.work, &mut limits.values)
+                .projection(path, input, value, &mut limits.work, &mut limits.values)
         };
         let prior;
         let (old, after) = if before.mentions_only
             && let Some((left, right)) = edit.paragraphs()
         {
-            prior = project(&left)?;
-            let next = project(&right)?;
+            prior = project(&left, None)?;
+            let next = project(&right, None)?;
             before.check_replacement(&prior, &next)?;
             (&prior, next)
         } else {
-            (before, project(&edit.apply())?)
+            (before, project(&edit.apply(), parsed)?)
         };
         ensure!(
             passage_hits(changed, &old.digests, &after.digests),
@@ -548,12 +546,28 @@ impl Project {
             // document. Cache the two baselines separately on first use.
             let mut sources = None;
             let mut document = None;
+            let original =
+                if let Some((id, _)) = cases.iter().find(|(_, case)| case.change.is_field()) {
+                    Some(json::bounded(text, &mut limits.values).with_context(|| {
+                        format!("{id}: {path}: invalid or oversized JSON baseline")
+                    })?)
+                } else {
+                    None
+                };
+            let mut last = None;
             for (id, case) in cases {
                 limits.work.charge(
-                    graph.cost + text.len() + case.after.len(),
+                    graph.cost + text.len() + case.change.replacement_len(),
                     "case evaluation",
                 )?;
-                let edit = case.edit(text).with_context(|| format!("{id}: {path}"))?;
+                let edit = case
+                    .change
+                    .edit(text, original.as_ref(), &mut limits)
+                    .with_context(|| format!("{id}: {path}"))?;
+                let parsed = case
+                    .change
+                    .checked_result(&edit, &mut last, &mut limits)
+                    .with_context(|| format!("{id}: {path}"))?;
                 let mut changed = vec![EditImpact::Quiet; graph.parents.len()];
                 match case.kind {
                     CaseKind::Source => {
@@ -562,12 +576,14 @@ impl Project {
                                 registry,
                                 (repo, path),
                                 text,
+                                original.as_ref(),
                                 &mut limits.work,
                                 &mut limits.values,
                             )?),
                             Some(checks) => checks,
                         };
-                        let mut edit = File::new(Some(edit.apply()), &checks.lines);
+                        let mut edit =
+                            File::new(Some(edit.apply()), &checks.lines).using_json(parsed);
                         limits.work.charge(checks.cost, "case selectors")?;
                         for (watch, hash) in &checks.values {
                             let value = edit
@@ -591,13 +607,19 @@ impl Project {
                             None => document.insert(
                                 runner
                                     .plan
-                                    .projection(path, text, &mut limits.work, &mut limits.values)
+                                    .projection(
+                                        path,
+                                        text,
+                                        original.as_ref(),
+                                        &mut limits.work,
+                                        &mut limits.values,
+                                    )
                                     .with_context(|| format!("{id}: baseline document"))?,
                             ),
                             Some(before) => before,
                         };
                         runner
-                            .compare(path, before, &edit, &mut changed, &mut limits)
+                            .compare(path, before, &edit, parsed, &mut changed, &mut limits)
                             .with_context(|| format!("{id}: edited document"))?;
                     }
                 }

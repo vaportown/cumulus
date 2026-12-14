@@ -112,29 +112,33 @@
     },
     "cli.cases": {
       "maxAgeDays": 365,
-      "statement": "The test command applies independent source and document edits in memory and checks the exact set of affected claims, including dependents. A source case can require direct selector failures. Line and range checks on the same source share one pass per file version.",
+      "statement": "The test command applies independent literal and JSON field edits to sources and documents in memory and checks the exact set of affected claims, including dependents. A source case can require direct selector failures. Line and range checks on the same source share one pass per file version.",
       "sources": [
         {"path":"src/exercise.rs"},
+        {"path":"src/exercise/change.rs","range":{"start":"enum Anchor {","end":"#[cfg(test)]"}},
+        {"path":"src/json.rs","range":{"start":"pub(crate) fn token_span(","end":"Ok(span)"}},
         {"path":"src/document.rs"},
         {"path": "src/literal.rs", "range": {"start": "use crate::{", "end": "#[cfg(test)]"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn search_key(word: &[u8], key_bytes: usize) -> &[u8] {", "end": "line.get(end.checked_sub(length)?..end)"}},
         {"path":"src/source.rs","range":{"start":"pub(crate) struct LinePlan<'a> {","end":"pub(crate) struct Base<'a> {"}},
         {"path":"src/policy.rs","range":{"start":"pub(crate) enum LineHits {","end":"#[cfg(kani)]"}},
-        {"path":"src/policy.rs","range":{"start":"pub(crate) struct WatchOrder {","end":"pub(crate) fn valid_id(id: &[u8]) -> bool {"}},
+        {"path":"src/policy.rs","range":{"start":"pub(crate) struct WatchOrder {","end":"changed[index].observe(inherited, false);"}},
+        {"path":"src/policy.rs","range":{"start":"pub(crate) fn token_offsets(","end":"pub(crate) fn valid_id(id: &[u8]) -> bool {"}},
         {"path":"src/main.rs","range":{"start":"if matches!(cli.command, Test) {","end":"if matches!(cli.command, RecordBatch) {"}}
       ],
-      "mentions": ["cumulus.tests.json", "The color case reports", "Project::test_sources", "Every selector on the addressed source", "scan the requested lines", "The 8 MiB file limit also applies", "Document cases compare", "A file can serve both roles", "\"kind\":\"document\"", "restrict-download", "The two source cases", "The source cases can pass", "expectBroken", "The affected or broken set", "cumulus test --", "The test applies the four edits", "Case definitions do not enter", "Project::test_cases"],
+      "mentions": ["| `value` | Replacement JSON value", "| `pointer` | JSON pointer to the value to replace", "cumulus.tests.json", "The color case reports", "Project::test_sources", "Every selector on the addressed source", "scan the requested lines", "The 8 MiB file limit also applies", "Document cases compare", "A file can serve both roles", "\"kind\":\"document\"", "restrict-download", "The two source cases", "The source cases can pass", "expectBroken", "The affected or broken set", "cumulus test --", "The test applies the four edits", "Case definitions do not enter", "Project::test_cases"],
       "targets": [
         {"path": "VERIFICATION.md", "quote": "| Replay 64 edits to a 512 KiB file", "context": "line"},
         {"path": "VERIFICATION.md", "quote": "| Select most of a file with one range", "context": "line"},
         {"path": "VERIFICATION.md", "quote": "| Delete Linux from both sides of the demo", "context": "line"},
+        {"path": "VERIFICATION.md", "quote": "- `token_offsets_bound_the_prefix_and_suffix`", "context": "line"},
         {"path": "VERIFICATION.md", "quote": "- `line_hits_preserve_presence_and_unique_order`", "context": "line"},
         {"path": "VERIFICATION.md", "quote": "- `extra_range_work_charges_all_but_one_maximum`", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus test` |", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `test` |", "context": "line"},
         {"path": "README.md", "quote": "run: cumulus test", "context": "line"}
       ],
-      "review": "Replay the README changes and deliberately switch to a neighboring field. Check a false alert, a missed claim, and an invalid edit. Compare generated results with independent file snapshots and check that a bound checkout stays unchanged. Remove the install marker, then check a qualifier and an unrelated heading. Compare edits in a combined manual with full scans. Remove an equality test while keeping the surrounding array watch. Check both affected and broken sets. Duplicate a boundary after the selected span. Compare the grouped result with independent scans and reverse the order of overlapping ranges at the budget limit."
+      "review": "Replay the README changes and deliberately switch to a neighboring field. Check a false alert, a missed claim, and an invalid edit. Try a changed field, a missing field, null, mixed edit types, and the size limit in both roles. Compare generated results with independent file snapshots and check that a bound checkout stays unchanged. Remove the install marker, then check a qualifier and an unrelated heading. Compare edits in a combined manual with full scans. Remove an equality test while keeping the surrounding array watch. Check both affected and broken sets. Duplicate a boundary after the selected span. Compare the grouped result with independent scans and reverse the order of overlapping ranges at the budget limit."
     },
     "cli.json": {
       "maxAgeDays": 365,
@@ -142,14 +146,33 @@
       "sources": [
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn valid_pointer(bytes: &[u8]) -> bool {", "end": "!escaped"}},
         {"path": "src/json.rs", "range": {"start": "pub(crate) fn value(&mut self, value: &Value) {", "end": "pub(crate) fn finish(self) -> String {"}},
-        {"path": "src/json.rs", "range": {"start": "pub(crate) fn string_offset(", "end": ".context(\"invalid target offset\")"}},
+        {"path": "src/policy.rs", "range": {"start": "pub(crate) fn token_offsets(", "end": "pub(crate) fn edit_span("}},
+        {"path": "src/json.rs", "range": {"start": "pub(crate) fn token_span(", "end": "Ok(span)"}},
         {"path": "src/registry.rs", "line": "ensure!(valid_pointer(p.as_bytes()), \"invalid JSON pointer\");"},
         {"path": "src/registry.rs", "line": ".is_none_or(|s| valid_pointer(s.as_bytes())),"},
         {"path": "src/source.rs", "line": "match self.parsed.as_ref().unwrap().pointer(pointer) {"},
-        {"path": "src/document.rs", "range": {"start": "if let Some(requested) = self.pointers.get(path) {", "end": "let offset = json::string_offset(text, pointer, work)?;"}}
+        {"path": "src/document.rs", "range": {"start": "if let Some(requested) = self.pointers.get(path) {", "end": "let offset = json::token_span(text, pointer, work)?.start;"}}
       ],
       "mentions": ["root JSON pointer", "Pointers use [RFC", "An extra entry or a different array order", "slots.json"],
       "review": "Run cargo test --locked --test root_pointer. Append and reorder array entries. Reorder object fields. Compare an empty pointer with slash. Check the reported location of an escaped root string."
+    },
+    "cli.each": {
+      "maxAgeDays": 365,
+      "statement": "An each selector follows one JSON pointer through all array entries in order. Missing fields fail. An array expectation tests the selected values.",
+      "review": "Compare ordered caption words with the player input. Change one word, append a word, and retime one word. Check missing and null values separately. Compare an array of images with an added step.",
+      "dependsOn": ["cli.json"],
+      "sources": [
+        {"path":"src/registry.rs","range":{"start":"if let Some(each) = &fields.each {","end":"let selector = match (fields.contains, fields.pointer, fields.line, fields.range) {"}},
+        {"path":"src/registry.rs","line":"each: fields.each,"},
+        {"path":"src/source.rs","range":{"start":"fn project_items(","end":"pub(crate) struct File<'a> {"}},
+        {"path":"src/source.rs","line":"problem = project_items(&mut hash, v, pointer, work)?;"},
+        {"path":"tests/each.rs"}
+      ],
+      "targets": [
+        {"path":"FORMAT.md","quote":"| `\"pointer\": \"/assets\", \"each\": \"/name\"`","context":"line"},
+        {"path":"VERIFICATION.md","quote":"| Append a word to a caption","context":"line"}
+      ],
+      "terms": ["item pointer", "each selector"]
     },
     "cli.evidence": {
       "maxAgeDays": 365,
@@ -299,8 +322,8 @@
       "review": "Compare decoded caption and speech chunks. Move a paragraph, edit its neighbor, then qualify the selected line. Check the status and assessment before review, after support, and at expiry. Test the full check with a missing dependency review."
     },
     "cli.probe": {
-      "statement": "A probe applies one literal edit in memory to every registered role of a path. It reports affected claims, dependents, and direct source failures. It accepts a JSON edit on standard input. A quiet edit exits 1. An invalid edit exits 2.",
-      "review": "Run both install.md examples and inspect their exit codes. Compare the two roles of a single file with independent scans. Check a bound source, overlapping matches, deletion, an unregistered path, and an unrelated heading. Compare flags with standard input. Try a duplicate key, a lost quote, and a malformed edit. Keep the proposed text out of diagnostics. Confirm no file changes.",
+      "statement": "A probe applies one literal or JSON field edit in memory to every registered role of a path. It reports affected claims, dependents, and direct source failures. It accepts a JSON edit on standard input. A quiet edit exits 1. An invalid edit exits 2.",
+      "review": "Run both install.md examples and inspect their exit codes. Compare the two roles of a single file with independent scans. Check a bound source, overlapping matches, deletion, an unregistered path, and an unrelated heading. Compare flags with standard input. Edit repeated caption and speech values separately. Check a field, a retraction, and a date in an upstream receipt. Try a duplicate key, a lost quote, and a malformed edit. Keep the proposed text out of diagnostics. Confirm no file changes.",
       "maxAgeDays": 180,
       "dependsOn": [
         "cli.cases"
@@ -311,6 +334,10 @@
         },
         {
           "path": "src/probe_cli.rs"
+        },
+        {
+          "path": "src/main.rs",
+          "line": "/// Try a literal or JSON edit in memory. Exit 1 if it would reopen no claims."
         },
         {
           "path": "src/main.rs",
@@ -325,6 +352,9 @@
         },
         {
           "path": "tests/probe_cli.rs"
+        },
+        {
+          "path": "tests/pointer_edits.rs"
         }
       ],
       "targets": [
@@ -336,6 +366,11 @@
         {
           "path": "README.md",
           "quote": "| Would this sentence change",
+          "context": "line"
+        },
+        {
+          "path": "VERIFICATION.md",
+          "quote": "| Change one of two identical lines in a script",
           "context": "line"
         },
         {

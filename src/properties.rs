@@ -32,7 +32,7 @@ proptest! {
         let source = format!("{}{}", "\n".repeat(spaces), nested);
         let decoded = json::parse(&source).unwrap();
         prop_assert_eq!(decoded.pointer(&pointer).unwrap(), &Value::String(value.clone()));
-        let pos = json::string_offset(&source, &pointer, &mut Budget::new(1 << 20)).unwrap();
+        let pos = json::token_span(&source, &pointer, &mut Budget::new(1 << 20)).unwrap().start;
         let encoded = serde_json::to_string(&value).unwrap();
         prop_assert!(source[pos..].starts_with(&encoded));
     }

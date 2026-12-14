@@ -267,6 +267,19 @@ pub(crate) fn propagate_edits<P: AsRef<[usize]>>(parents: &[P], changed: &mut [E
     }
 }
 
+/// Translate a borrowed JSON token's absolute address to a byte range.
+/// Both half-open intervals must fit without arithmetic wraparound.
+pub(crate) fn token_offsets(
+    base: usize,
+    len: usize,
+    token: usize,
+    size: usize,
+) -> Option<std::ops::Range<usize>> {
+    let end = base.checked_add(len)?;
+    let stop = token.checked_add(size)?;
+    (size > 0 && token >= base && stop <= end).then(|| token - base..stop - base)
+}
+
 /// Validate a literal replacement before allocating. Opposite search
 /// directions also detect overlapping matches (such as "aa" in "aaa").
 pub(crate) fn edit_span(
@@ -653,6 +666,37 @@ mod proofs {
                 source[i] == EditImpact::Broken,
                 joint[i] == EditImpact::Broken
             );
+        }
+    }
+
+    #[kani::proof]
+    fn token_offsets_bound_the_prefix_and_suffix() {
+        let base: usize = kani::any();
+        let len: usize = kani::any();
+        let token: usize = kani::any();
+        let size: usize = kani::any();
+        let replacement: usize = kani::any();
+        let limit: usize = kani::any();
+        let span = token_offsets(base, len, token, size);
+        // Compute the mathematical endpoints in a wider type. No assumption
+        // about the supplied addresses, lengths, or available space.
+        let end = base as u128 + len as u128;
+        let stop = token as u128 + size as u128;
+        let contained = base <= token && size > 0 && stop <= end && end <= usize::MAX as u128;
+        assert_eq!(span.is_some(), contained);
+        if let Some(r) = span {
+            assert!(r.start < r.end && r.end <= len);
+            assert_eq!(base + r.start, token);
+            assert_eq!(base + r.end, token + size);
+            let prefix = r.start;
+            let suffix = len - r.end;
+            let edit = edit_span(len, Some(prefix), Some(prefix), r.len(), replacement, limit);
+            let result = len as u128 - size as u128 + replacement as u128;
+            assert_eq!(edit.is_some(), result <= limit as u128);
+            if let Some(selected) = edit {
+                assert_eq!(selected, r);
+                assert_eq!((prefix + replacement + suffix) as u128, result);
+            }
         }
     }
 

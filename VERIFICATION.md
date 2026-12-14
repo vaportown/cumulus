@@ -13,6 +13,8 @@ CUMULUS_BIN=target/debug/cumulus python3 parity/check.py --seed 20261212 --cases
 
 | Change to replay | A check that missed it or overreacted | Regression |
 | --- | --- | --- |
+| Append a word to a caption | Index checks missed the extra word. Watching the entire array flagged timing edits | [Select the text in every row](tests/each.rs). Check missing fields, order, duplicates, nulls, and the adjacent timing control |
+| Change one of two identical lines in a script | A literal edit matched both the voice and caption | [Select each role by JSON pointer](tests/pointer_edits.rs) and compare the affected and broken IDs. Vary the date, fingerprint, and assessment in a second checkout |
 | Edit the second command in a fenced example | A line selector on the first command missed the change | [Probe both file roles](tests/probe_cli.rs) and compare with [independent rescans](tests/probe.rs) |
 | Replay 64 edits to a 512 KiB file with 64 distinct selectors | Counting a file pass per selector exhausted the work budget | [Source cases](tests/source_cases.rs) compare the exact affected and broken sets for duplicate boundaries and changes inside a range. |
 | Select most of a file with one range | Charging separately for finding the range and hashing it reduced the number of edits a suite could run | [Budget tests](src/source.rs) exercise both selector orders at the exact limit and one byte below. |
@@ -60,6 +62,12 @@ The [CLI properties](src/cli_properties.rs) also vary argument order. Supplying 
 
 The [repository lookup tests](tests/references.rs) generate sources with and without URLs, local files, and similar aliases. An upstream release can affect a guide through a second claim. The tests compare each immediate parent, the original source indices, and the scanned and unscanned reports.
 
+<!-- watch[cli.cases] -->
+The [field edit tests](tests/pointer_edits.rs) put a file with 500,000 values in both roles. Counting the parsed input twice rejected a source at 250,001 values. Each role borrows the same decoded input and result. Adding one value fails. The [property test](src/exercise/change.rs) compares escaped keys, Unicode, and repeated tokens with a separate `pointer_mut` edit, then compares the prefix and suffix byte for byte.
+
+<!-- watch[cli.each] -->
+An edit to the generated word “increments” in a Vapor video escaped the phrase check. The player reads `words`, and the phrase has its own `text`. The [array tests](tests/each.rs) build the expected list separately. They compare fingerprints after changing the timings, replacing a word, or appending one. The [cost test](src/source.rs) sets the budget one byte below the charge for the repeated lookups.
+
 ## Check the review rule
 
 Run Kani 0.68.0 on the same [decision functions](src/policy.rs) that the CLI uses.
@@ -70,6 +78,7 @@ kani src/policy.rs --output-format terse
 
 - `line_hits_preserve_presence_and_unique_order` checks every six-row sequence of starts, ends, and other lines. At each prefix, the state must agree with independent counts and return the first and last byte offsets of a unique ordered pair.
 - `extra_range_work_charges_all_but_one_maximum` checks four arbitrary machine-sized lengths. After each step, the charges plus the longest span must equal the total length.
+- `token_offsets_bound_the_prefix_and_suffix` compares the offset calculation with a wider integer model for every machine address, token size, input length, replacement length, and limit. It checks containment and the resulting length. Parsing the token and matching its bytes are outside the proof.
 - `accepted_edits_have_one_bounded_span` checks all machine-sized source and edit lengths, both optional search results, and the byte limit. It proves that accepted offsets agree, empty selections fail, the span fits, and the edited length stays within the limit. The search algorithm and Unicode slicing are outside this proof.
 - `identical_watches_cross_exactly_the_intervening_files` compares the position of an explicit watch and a literal match among other documents. It varies the edited file and the counts of both kinds of entry from zero to 255 in each of four files. Quotes have their own position between the two groups. The [integration test](tests/document_cases.rs) includes a quote from a second file.
 - `passage_edits_cover_added_removed_and_replaced_contexts` checks complete and truncated projections up to four claims with arbitrary optional eight-bit digests. It checks presence, disappearance, and changed values, including that a rejected projection leaves the result untouched.

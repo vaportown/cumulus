@@ -13,9 +13,9 @@
   },
   "cli.cases": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "Both v0.10.1 installation paths passed all four edits. Removing the download marker produced a single missed cli.platforms in restrict-download. Restoring it brought the total back to four. The README project test caught a neighboring pointer and a missing assertion. The independent source and document comparisons passed, including the combined manual. All 244 project edits passed.",
-    "fingerprint": "ca122a7e2743300ca347e2384465d093136dff49bc5fa42b2db3b39ba9c7a291"
+    "date": "2026-12-14",
+    "evidence": "Both the candidate and the pinned release passed all 321 registry cases, including 37 controls. The native field cases rejected mixed edits, missing pointers, unchanged values, and a result one value above the file limit. All 230 projected list edits agreed with independent scans of the edited files.",
+    "fingerprint": "b8cbbd6aafa1951f6a18d59a558d072b01caa1bcdaa82eb319312a0a79cf0553"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -29,6 +29,12 @@
     "evidence": "The old and new binaries returned the same five candidates and three uncovered rows. The site candidate report also matched byte for byte. The neighboring caption and paragraph properties passed. Checked that matches on the same line remain eligible when their JSON string lies outside the selected passage.",
     "fingerprint": "e259765f9435bdee1130baf703e6d880a933cda7516f251467d12f73fcf9e264"
   },
+  "cli.each": {
+    "assessment": "supported",
+    "date": "2026-12-14",
+    "evidence": "All 230 simulated edits agreed with on-disk scans of video captions, Mac checkpoints, and vlint, including 90 controls. Appending a word or checkpoint changed the list. Retiming stayed quiet. The combined README example caught the changed word as a source failure and the voice change as a passage edit.",
+    "fingerprint": "46d8a8f20c62eb0f889a08fb5bce5acfeb2721657bb56eda6c62380bddddd4f2"
+  },
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-14",
@@ -37,15 +43,15 @@
   },
   "cli.impact": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "Replaying Vapor history found the forge change. Copyright and enum order edits stayed quiet. Compared the selector and changes-only reports in three checkouts with the same paths. The two release comparisons reached 5 and 2 reviews. A change to an agent command appeared in the passage scan even when source selections were unchanged.",
-    "fingerprint": "2b8543051ecda3ec9c0ef88b3df7834b24329e322a47fe89573ebdba2f47fb17"
+    "date": "2026-12-14",
+    "evidence": "The history replay selected the forge support change and ignored the copyright and enum controls. In a bound Git checkout, a checksum change left two projected fields alone. A CPU edit reached the guide. Removing a required OS reported failure. The changes-only view excluded the unrelated deadline.",
+    "fingerprint": "91f0dd750e34d9348ea27f8715e9a8dc5a05df37ba7097ecdfe0055250657d9c"
   },
   "cli.json": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "The root selector caught the appended ninth slot and array reordering. Indentation, object key order, and Unicode escapes stayed quiet. All 82 UI fixture cases passed. The Rust tests distinguish the empty member name from the root and check escaped root strings and generated arrays.",
-    "fingerprint": "fb70e1dfafa644cefd2f1522b8441df8831359504061b3f60b2fdf3b3500e034"
+    "date": "2026-12-14",
+    "evidence": "The root and pointer tests passed for empty keys, Unicode escapes, ordered arrays, and reordered objects. The generated splice test matched independent pointer_mut edits and preserved the surrounding bytes. Kani verified token containment and edit lengths against the wider integer model.",
+    "fingerprint": "aa1f204e3eed7698aa2d4faa0a27e8b486293e437902af593f4609bbf590ee1e"
   },
   "cli.literals": {
     "assessment": "supported",
@@ -55,9 +61,9 @@
   },
   "cli.passages": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "Compared 3,113 source chunks, 9,719 rendered site chunks, and 45 video chunks byte for byte with signed 0.10.0. Decoded 15 display, speech, and narration pointers against the original strings. Replayed paragraph boundaries, line targets, edits, expiry, and missing dependency reviews in the Rust tests.",
-    "fingerprint": "2d192f16fd942f60277952e1ef7237ebe74f07950b5d5c7eb2ce539cb9774450"
+    "date": "2026-12-14",
+    "evidence": "The two script probes for speech and display each reached the model claim. The pause control stayed quiet. The Rust tests checked independent passage edits, quote loss, stable chunks after movement, UTC expiry, and an unresolved dependency. A file serving both roles passed at 500,000 values.",
+    "fingerprint": "9d32efb1dcefeb3654946f2d13a8c59ddd132bf07aa2c0bc1eda5dc60a14e13d"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -68,20 +74,20 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "At 3c78e85, both the downloaded binary and Cargo install reported cli.platforms for the restriction with flags and stdin. The heading returned 1. The file bytes stayed unchanged. Probe tests cover both roles, dependencies, bound sources, broken selectors, ambiguous edits, invalid JSON, and private input. The Rust CLI test sent commands with three distinct output paths through a document, a proposed edit, and a review note. No output files appeared and the document bytes stayed intact. On 0.10.1, three command edits reopened the import claim and the title did not. The same edits on disk agreed with each preview after the first review.",
-    "fingerprint": "5d72c1b39449055f498949f892992224ca08d63188f43c5905f2ba1c11f91651"
+    "evidence": "The four README probes and both versions of the voice example preserved the inputs and selected the correct role. Keeping the quote and adding a restriction reopened the passage. Removing the quote failed. Flags and standard input agreed on -1.5e-100 and -1E-3. Twelve edits to four upstream reviews separated changed claims, withdrawn assessments, and date controls.",
+    "fingerprint": "c7513fb39fd2252bd232bb63aea704e0624b555f132476d8698a53f19af56b55"
   },
   "cli.references": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "Compared 19 repository queries with an independent graph walk across 16 registries. All 1,316 direct citations matched, including 1,290 without URLs and two inherited rows. The full and summary reports agreed with the previous binary. The tests cover fragments, alias collisions, absent files, escaped controls, and the distinction between an omitted search and zero locations.",
-    "fingerprint": "5260179d170289046a5e14b6771c327762230cf2a939bfed3ed7eebaa14c77dd"
+    "date": "2026-12-14",
+    "evidence": "The README lookup listed unscanned passages before binding and both guides after binding. The revision fixture matched a second fragment by page, excluded it under exact comparison, and found the upstream claim in the graph. The reference suite covered aliases, distinct queries, missing targets, and output escaping.",
+    "fingerprint": "aa3c8b1723c5c4ef81f7207814897af68f21d01f5016189417990bc3fa18d416"
   },
   "cli.selectors": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "Checked 23,040 selector decisions across local, cli, and cli-public files using an independent comparison. The signed 0.9.1 reports matched. The selector report tests exercised repeated paths, ordering, and broken current selections.",
-    "fingerprint": "6819f1368f70f89ea6fafc44791ebb079dac92e22ea80568e471916125248a76"
+    "date": "2026-12-14",
+    "evidence": "In one release file the CPU edit reported index 1. Removing the OS also reported index 0 with a missing item field. Only changed selectors reached the guide. The selector report tests compared the standard and expanded output, including repeated paths and a pre-existing failure.",
+    "fingerprint": "462d2acbfb36520a263795e797c6cc4059886e38651869e77b579cb9f89e8564"
   },
   "cli.setup": {
     "assessment": "supported",

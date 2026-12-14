@@ -77,6 +77,7 @@ Each source has a `path`. To bind a different checkout, add a `repository` ID an
 | `"range": {"start": "BEGIN", "end": "END"}` | Text between two unique, ordered boundary lines, including those lines |
 | `"pointer": "/assets/0/name"` | The JSON value at that path |
 | `"pointer": "/channel", "equals": "stable"` | The selected JSON value and an assertion about its expected value |
+| `"pointer": "/assets", "each": "/name"` | One name per array entry, in the order of the entries |
 
 Choose one of `contains`, `line`, `range`, or `pointer`. Write line selectors and range boundaries without surrounding whitespace or line breaks. The range matches trimmed lines, then compares the selected text including indentation. A missing, reversed, or repeated boundary fails. Source absence, a missing selected value, or a failed expectation produces `failed`. A literal can survive in a comment or unused branch. Choose a test of observable behavior for assertions that need one.
 
@@ -84,16 +85,28 @@ Pointers use [RFC 6901 JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901.html
 
 Cumulus 0.7 and later accept `"pointer":""`, the [root JSON pointer](https://www.rfc-editor.org/rfc/rfc6901#section-5). For a source this selects the complete JSON value, including the length and order of an array. For a quote the root must be a string. The pointer `"/"` selects an object member whose name is empty. Omit the selector to compare file text. Earlier versions reject the empty pointer.
 
+<!-- watch[cli.each] -->
+With Cumulus 0.11 or later, add `each` to a source pointer that selects an array. Cumulus evaluates the second JSON pointer from each entry and compares the resulting list. It preserves order, duplicates, nested arrays, and nulls. An empty input yields `[]`. A non-array input or a missing item field fails the source. If you specify `equals`, supply an array. See the [caption example](README.md#cover-scripts-and-retrieval).
+
+<!-- watch[cli.each] -->
+Use `"each":""` for the complete entries. Use `"each":"/"` for the empty key in each object. For one position, omit `each` and use a pointer such as `/assets/0/name`. Document targets and edits take a single pointer. To try a rename, probe `/assets/0/name`. To append an entry, replace `/assets` with the longer array.
+
 ## Probe a proposed edit
 
 <!-- claim[cli.probe] -->
-In Cumulus 0.10 or later, run `cumulus probe PATH --before TEXT --after TEXT` from the repository root. Supply a registered path and one literal edit. For a source in another checkout, add `--in NAME --repo NAME=PATH`.
+In Cumulus 0.10 or later, run `cumulus probe PATH --before TEXT --after TEXT` from the repository root. Supply a registered path and one edit. For a source in another checkout, add `--in NAME --repo NAME=PATH`.
 
 <!-- watch[cli.probe] -->
-For a multiline edit or text that should stay out of process arguments, run `cumulus probe PATH --stdin --json`. Send one JSON object on standard input, for example `{"before":"Run the tool.\nSave the report.","after":"Save the report."}`. Both fields must be strings. The object, including whitespace, must fit in 8 MiB. Unknown fields, duplicate keys, trailing values, or combining `--stdin` with either text flag cause an error. The path and claim IDs can appear in output. Keep private text out of shell history and logs.
+For a multiline literal edit or text that should stay out of process arguments, run `cumulus probe PATH --stdin --json`. Send one JSON object on standard input, for example `{"before":"Run the tool.\nSave the report.","after":"Save the report."}`. Both fields must be strings. The object, including whitespace, must fit in 8 MiB. Unknown fields, duplicate keys, trailing values, or combining `--stdin` with edit flags cause an error. The path and claim IDs can appear in output. Keep private text out of shell history and logs.
 
 <!-- watch[cli.probe] -->
-The probe uses the [case rules](#exercise-a-source-selector) for matching, line endings, and input limits. The old text must occur once, including overlaps. Use neighboring text to distinguish repeated commands. An empty replacement deletes the match. Use `--before=--flag` for a value that starts with a hyphen. Keep secrets out of command arguments and shell history.
+The probe uses the [case rules](#exercise-a-source-selector) for matching, line endings, and input limits. For a literal edit, the old text must occur once, including overlaps. Use neighboring text to distinguish repeated commands. An empty replacement deletes the match. Use `--before=--flag` for a value that starts with a hyphen. Keep secrets out of command arguments and shell history.
+
+<!-- watch[cli.probe] -->
+With Cumulus 0.11 or later, use `cumulus probe PATH --pointer POINTER --value JSON` to replace one value. To qualify the spoken line while keeping its required quote, send `{"pointer":"/cues/0/speak","value":"Download the Linux build. Only x86-64 is supported."}` through `--stdin`. Use `""` as the pointer for the root. The Rust method `Project::probe_pointer` accepts the replacement as JSON text.
+
+<!-- watch[cli.probe] -->
+The pointer must resolve in the original file. The replacement must differ under the [JSON comparison rules](#select-source-values). Cumulus writes compact JSON into the selected span in memory. It preserves all other bytes after line ending normalization. Use a literal edit to test spelling, formatting, or a deletion.
 
 <!-- watch[cli.probe] -->
 Cumulus checks both roles of a local file. A `source` result includes dependents. A `broken` result marks a claim whose own selector failed after the edit. A `document` result means a passage changed for that claim or a prerequisite. A claim can appear in both roles. The probe writes no files and needs neither a case file nor previous reviews.
@@ -108,6 +121,14 @@ Exit 0 means at least one claim would reopen. Exit 1 means none would. Exit 2 me
 
 With Cumulus 0.6 or later, `cumulus test` reads the optional file `cumulus.tests.json`. See the [two source cases](README.md#test-what-the-selector-catches). The root has exactly two fields, integer `version` (1) and a nonempty object `cases`. Each key follows the claim ID grammar. Each value is an object.
 
+<!-- watch[cli.cases] -->
+Supply one pair per case. Use `before` and `after` for text, or `pointer` and `value` for JSON with Cumulus 0.11 or later. A JSON null is a replacement value. It keeps the key in the object. To replace the list in the [release example](README.md#test-one-json-field), save this case under `cases`.
+
+<!-- watch[cli.cases] -->
+```json
+{"path":"platforms.json","pointer":"/os","value":["macOS"],"expect":["cli.platforms"]}
+```
+
 | Field | Meaning |
 | --- | --- |
 | `kind` | `source` by default, or `document` to test a passage. Omit this field on versions before 0.7 |
@@ -115,10 +136,12 @@ With Cumulus 0.6 or later, `cumulus test` reads the optional file `cumulus.tests
 | `repository` | Registered alias for an external source. Omit for a local source |
 | `before` | Nonempty literal string found exactly once, counting overlaps |
 | `after` | Literal replacement string. Use `""` to delete the match |
+| `pointer` | JSON pointer to the value to replace. The empty string selects the whole file value |
+| `value` | Replacement JSON value, including its type. The limits on JSON inputs and reserved keys apply |
 | `expect` | Array of distinct claim IDs including all affected dependents. Use `[]` for a control |
 | `expectBroken` | Optional subset of `expect`. List the distinct claims whose own selectors must fail on the edited file. Source cases only, Cumulus 0.7 or later |
 
-Run `cumulus test --repo cli=../cli` for cases with `"repository":"cli"`. Only targets used by cases require bindings. No shell command or network request runs. Git supplies tracked paths if a suite includes document cases and the registry uses document patterns. The runner normalizes CRLF and CR to LF in the file and both strings, then applies one edit per case to the original text. It reads each tested file once. Changes to other files while the suite runs can affect later cases on those files.
+Run `cumulus test --repo cli=../cli` for cases with `"repository":"cli"`. Only targets used by cases require bindings. No shell command or network request runs. Git supplies tracked paths if a suite includes document cases and the registry uses document patterns. The runner normalizes CRLF and CR to LF in the file and both literal strings, then applies one edit per case to the original text. It reads each tested file once. Changes to other files while the suite runs can affect later cases on those files.
 
 Every selector on the addressed source must pass before the edit. Cumulus compares selected values with the same rules as `affected --changes-only`. A removed line or missing pointer counts as a change. An edit that breaks JSON syntax for a pointer makes the case invalid. A whole-file watch can track files of any UTF-8 text format.
 
@@ -126,7 +149,7 @@ Use `expectBroken` to catch a missing assertion even when another selector watch
 
 With Cumulus 0.7 or later, set `"kind":"document"` to test the passages in a local file. Omit `repository`. Use a file name even if `documents` uses a pattern. Test a qualifier, a neighboring control, and any copy whose marker could disappear. See the [download example](README.md#test-the-sentence-readers-see).
 
-Document cases compare the ordered contexts from that file, including markers, quotes, and literal watches. An explicit watch and a literal watch can have identical text. If an edit trades one for the other, Cumulus can read the other registered documents to check their order. A missing document then stops the suite. A change to a selected passage, a new watch, or a lost marker affects the claim and its dependents. Line numbers stay outside the comparison. A broken marker, missing or ambiguous quote, or invalid JSON target on either side stops the suite. Preserve the quote when editing a qualifier. Use the literal JSON spelling for `before`, including escapes.
+Document cases compare the ordered contexts from that file, including markers, quotes, and literal watches. An explicit watch and a literal watch can have identical text. If an edit trades one for the other, Cumulus can read the other registered documents to check their order. A missing document then stops the suite. A change to a selected passage, a new watch, or a lost marker affects the claim and its dependents. Line numbers stay outside the comparison. A broken marker, missing or ambiguous quote, or invalid JSON target on either side stops the suite. Preserve the quote when editing a qualifier. Use the literal JSON spelling for `before`, including escapes. For a field edit, supply the complete replacement string in `value`.
 
 A file can serve both roles. A source case on a script can check a scene ID. A document case on the same script checks the selected captions and narration. Each case exercises only one role, so a whole-file source cannot hide missing caption coverage.
 
@@ -138,7 +161,7 @@ A file can serve both roles. A source case on a script can check a scene ID. A d
 | 1 | The affected or broken set differs from its expectation |
 | 2 | Invalid input or an unreadable test file. The runner discards partial results |
 
-An unknown field, explicit null, duplicate key, unknown claim, broken baseline, missing or ambiguous match, or identical replacement invalidates the suite. The 8 MiB file limit also applies to edited text. Cases share a 128 MiB budget for file content and reported hits, a 2 GiB work budget, and a million decoded JSON input values. Document projections also limit stored text and repeated contexts to 128 MiB each.
+An unknown field, null outside `value`, duplicate key, unknown claim, broken baseline, missing or ambiguous match, or unchanged replacement invalidates the suite. The 8 MiB file limit also applies to edited text. Cases share a 128 MiB budget for file content and reported hits, a 2 GiB work budget, and a million decoded JSON input values. Document projections also limit stored text and repeated contexts to 128 MiB each.
 
 Cumulus 0.9.1 and later scan the requested lines and range boundaries together for each version of a file. A `line` check requires at least one match. A `range` check reads to the end of the file to rule out duplicates. The work budget counts one file pass, including the longest selected range, plus the length of every other selected range. Overlapping ranges can exhaust it. Choose short boundaries around the behavior you need to verify.
 
@@ -194,7 +217,7 @@ Use `record` for a single decision about the files at invocation. Use `prepare` 
 | `candidates --uncovered` | Term matches outside the full lines in that claim's selected passages |
 | `affected --since REF` | Changed inputs and dependents, plus unresolved reviews and failures |
 | `affected --since REF --changes-only` | Changed source selections and every claim that depends on them |
-| `probe PATH --before TEXT --after TEXT` | Claims affected by a proposed edit, grouped by file role |
+| `probe PATH` with `--before` and `--after`, `--pointer` and `--value`, or `--stdin` | Claims affected by a proposed edit, grouped by file role |
 | `test` | Cases whose affected or broken claim IDs differ from the expected sets |
 | `check` | Broken checks and pending reviews |
 | `check --since REF` | Also require support on each directly or transitively changed claim |
