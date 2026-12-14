@@ -2851,6 +2851,76 @@
       ],
       "expectBroken": []
     },
+    "summary.gate": {
+      "path": "src/spec_cli.rs",
+      "before": "let code = exit_code(&problems);",
+      "after": "let code = 0;",
+      "expect": [
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "summary.counts": {
+      "path": "src/spec_cli.rs",
+      "before": "\"reportCounts\".into(), json!(report_counts(report))",
+      "after": "\"reportCounts\".into(), json!({})",
+      "expect": [
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "summary.flag": {
+      "path": "src/spec_cli.rs",
+      "before": "Self::Check { summary: true, .. } => Detail::Summary",
+      "after": "Self::Check { summary: true, .. } => Detail::All",
+      "expect": [
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "summary.flush": {
+      "path": "src/spec_cli.rs",
+      "before": "out.flush()?;\n        *status = decision;",
+      "after": "*status = decision;",
+      "expect": [
+        "cli.spec"
+      ],
+      "expectBroken": []
+    },
+    "summary.guide": {
+      "path": "README.md",
+      "before": "to see every error and fix without listing each advisory item",
+      "after": "to see only the first error",
+      "expect": [
+        "cli.spec"
+      ],
+      "kind": "document"
+    },
+    "summary.wire": {
+      "path": "FORMAT.md",
+      "before": "maps each advisory kind to its count before grouping",
+      "after": "reports the number of groups on the screen",
+      "expect": [
+        "cli.spec"
+      ],
+      "kind": "document"
+    },
+    "summary.advice": {
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Read `errors` and the exit code.",
+      "after": "Count only the advisory items.",
+      "expect": [
+        "cli.spec"
+      ],
+      "kind": "document"
+    },
+    "summary.heading": {
+      "path": "README.md",
+      "before": "### Find the test that needs another look",
+      "after": "### Inspect a test",
+      "expect": [],
+      "kind": "document"
+    },
     "pin.trusted": {
       "path": "FORMAT.md",
       "before": "a trusted local specification clone. Pass the root",

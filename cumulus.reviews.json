@@ -50,8 +50,8 @@
   "cli.exclusions": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Moved 15 website inputs carrying 62 references. All 15 moves outside the document patterns and all 15 retained paths were flagged. Deletions, covered moves, and repaired registrations gave zero exclusions. Both forms of the README trial passed. A different index could not hide the move. The Git tests covered duplicate blobs, unprintable names, and both object ID lengths. Kani verified that order preserves a unique pair and that ambiguity persists. An unrelated intent-to-add entry neither created nor hid an empty-file pair. Text and JSON returned 2 on a closed pipe and 1 for a complete finding.",
-    "fingerprint": "44c857a9aa30ec2e6600e2539de73b328f4c2cde3be0f44df11c5cb17531cd20"
+    "evidence": "With the proof assertions in blocks, Kani 0.68 verified all 28 proofs including both unique-pair checks without the expression-position warning. The release build flagged 15 identical moves outside the registry and 15 same-path withdrawals. The previous CLI only listed the missing names. Deletions and registered moves produced no exclusions. The coverage tests also covered unstaged drafts, closed output, and unrelated filenames.",
+    "fingerprint": "9a3ceeb78ba4c63ce82691b821b2104304205efbdd0f0df889341bc44b09bc92"
   },
   "cli.impact": {
     "assessment": "supported",
@@ -122,8 +122,8 @@
   "cli.spec": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The linker rebuilt vapor-spec at 96dcc8c byte for byte. All five product pins matched their named commits using only Git. An incorrect commit failed even with a matching digest. Bad dates, repeated keys, a linked index, and a named pipe returned input errors. Linker tests covered ledger changes, queries, markers, and comparison with a base revision.",
-    "fingerprint": "131f50319acdea4739e132eb80b985c8f4a6a4b4d6e11ae9768412c3bfdd3480"
+    "evidence": "Compared 12 runs across Vapor v0.7.32 and the main tree at 1e06595. The full text and JSON matched 0.14. A version 1 citation failed at its own line and the +2 repair passed. Summary retained every diagnostic, pin, and exit, including malformed inputs. The release check shrank from 455 lines to five. Counts matched 2,048 generated cases. Without a Cumulus registry, rebuilt 3871e16, synced a new product, initialized and tightened its ledger, compared its pin, and exercised lookups. The 15 linker tests also covered ratchets and damaged locks.",
+    "fingerprint": "fa001293ac9526ea1dddb3c63df00a5c582a65bdfdcc0eeb2e11a8642d28c274"
   },
   "project.checks": {
     "assessment": "supported",

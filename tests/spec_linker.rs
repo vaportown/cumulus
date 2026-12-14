@@ -256,6 +256,100 @@ fn report_kinds(data: &Value) -> Vec<String> {
     k
 }
 
+fn check_summary(root: &Path, want: i32, args: &[&str]) -> Value {
+    let (code, full) = check_json(root, args);
+    let (summary_code, short) = check_json(root, &[args, &["--summary"]].concat());
+    assert_eq!(code, want, "{full}");
+    assert_eq!(code, summary_code, "{short}");
+    let mut expected = full.clone();
+    let report = expected.as_object_mut().unwrap().remove("report").unwrap();
+    let mut counts = BTreeMap::new();
+    for item in report.as_array().unwrap() {
+        *counts.entry(item["kind"].as_str().unwrap()).or_insert(0) += 1;
+    }
+    expected["reportCounts"] = json!(counts);
+    assert_eq!(short, expected);
+    let (text_code, text, err) = run_spec(root, &[&["check", "--summary"], args].concat());
+    assert_eq!(text_code, want, "stdout={text}\nstderr={err}");
+    assert!(!text.contains("report:\n"));
+    for error in full["errors"].as_array().unwrap() {
+        assert!(text.contains(error["message"].as_str().unwrap()), "{text}");
+    }
+    if !counts.is_empty() {
+        assert!(text.contains("--summary"), "{text}");
+    }
+    full
+}
+
+#[test]
+fn summary_counts_advice_and_keeps_failures_in_products_and_specs() {
+    let tmp = tempfile::tempdir().unwrap();
+    let spec = make_built_spec(tmp.path());
+    check_summary(&spec, 0, &[]);
+    let product = make_product(
+        tmp.path(),
+        &spec,
+        json!({"components":["core"]}),
+        &[("a.md", b"spec[ref session.fuel.stop+2]\n")],
+        true,
+    );
+    let full = check_summary(&product, 0, &[]);
+    assert!(!full["report"].as_array().unwrap().is_empty());
+    let (code, _, _) = run_spec(&product, &["check", "--summary", "--all"]);
+    assert_eq!(code, 2);
+    git(&product, &["init", "-q"]);
+    git_commit_all(&product, "Baseline");
+    write_file(
+        &product,
+        "a.md",
+        "spec[ref session.fuel.stop]\nspec[ref unknown.id]\n",
+    );
+    let stale = check_summary(&product, 1, &["--diff-base", "HEAD"]);
+    assert!(stale["errors"].as_array().unwrap().len() >= 2);
+    let (_, text, _) = run_spec(&product, &["check", "--summary"]);
+    assert!(
+        text.contains("a.md:1") && text.contains("spec[ref session.fuel.stop+2]"),
+        "{text}"
+    );
+    assert!(text.contains("a.md:2"));
+    write_file(&product, "a.md", "spec[ref session.fuel.stop+2]\n");
+    check_summary(&product, 0, &["--diff-base", "HEAD"]);
+    write_file(&product, ".spec/lock.json", "{");
+    check_summary(&product, 2, &[]);
+    let index = std::fs::read_to_string(spec.join("index.json")).unwrap();
+    write_file(&spec, "index.json", format!("{index}\n"));
+    check_summary(&spec, 1, &[]);
+    write_file(&spec, "index.json", "{}\n");
+    check_summary(&spec, 2, &[]);
+}
+
+#[test]
+fn a_summary_interrupted_after_a_stale_reference_is_an_output_error() {
+    let tmp = tempfile::tempdir().unwrap();
+    let spec = make_built_spec(tmp.path());
+    let product = make_product(
+        tmp.path(),
+        &spec,
+        json!({"components":["core"]}),
+        &[("a.md", b"spec[ref session.fuel.stop+2]\n")],
+        true,
+    );
+    write_file(&product, "a.md", "spec[ref session.fuel.stop]\n");
+    assert_eq!(run_spec(&product, &["check"]).0, 1);
+    for json in [false, true] {
+        let (read, write) = std::io::pipe().unwrap();
+        drop(read);
+        let mut check = Command::new(cumulus_bin());
+        check.args(["spec", "check", "--summary"]);
+        if json {
+            check.arg("--json");
+        }
+        let output = check.current_dir(&product).stdout(write).output().unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(!output.stderr.is_empty());
+    }
+}
+
 #[test]
 fn spec_build_is_deterministic_ignores_wrapping_and_verifies_check_flag() {
     let tmp = tempfile::tempdir().unwrap();

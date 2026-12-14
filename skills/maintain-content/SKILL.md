@@ -49,6 +49,9 @@ When a guide is missing or a target has moved, run `cumulus references URL --reg
 <!-- watch[cli.spec] -->
 For a product with a `.spec/` pin, use Cumulus 0.13 or later and run `cumulus spec check --verify-pin DIR` with a trusted local specification clone. If the index differs, reconcile it with the intended commit before using it as evidence. Keep the repository's required checks.
 
+<!-- watch[cli.spec] -->
+For a short first pass in Cumulus 0.15 or later, run `cumulus spec check --summary --json`. Read `errors` and the exit code. Check `reportCounts` for skipped files and review items. Rerun without `--summary` to inspect the evidence before updating a marker.
+
 <!-- watch[cli.rollup] -->
 Run `cumulus spec rollup --spec-root DIR --critical --json REPO_A REPO_B`. Check the target revision and the components in scope. For a missing verification, compare `cumulus spec show ID` in the specification and in the product, then inspect the cited test. A marker records a relationship. Run the test before relying on its outcome.
 

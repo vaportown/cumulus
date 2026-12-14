@@ -505,6 +505,9 @@ cumulus spec check --diff-base origin/main
 <!-- watch[cli.spec] -->
 See the [subcommand summary](FORMAT.md#link-terms-and-specification-statements) for `.spec/repo.json`, `.spec/ledger.json`, query commands, and exit codes.
 
+<!-- watch[cli.spec] -->
+With Cumulus 0.15 or later, run `cumulus spec check --summary` to see every error and fix without listing each advisory item. Add `--json` for counts by kind. Run `cumulus spec check --all` to inspect the individual entries.
+
 ### Find the test that needs another look
 
 <!-- claim[cli.rollup] -->
