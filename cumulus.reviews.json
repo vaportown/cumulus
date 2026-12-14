@@ -92,8 +92,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Verified the immutable 0.11.1 release at c6749e2 against the manifest, all four signed binaries, and SHA256SUMS. The installer exported that commit, tag, and version. Its Apple silicon executable matched the signed file, passed 333 cases, and reported the README and install guide in the demo. Offline tests exercised three targets and refused altered downloads.",
-    "fingerprint": "6c3e4be31516ac1b3b4465d115195c054d2d4915280d6bc156845982edade0f1"
+    "evidence": "Installed the locked 0.11.1 Cargo tag and checked the separately downloaded Apple silicon binary against the signed file. Both installations passed the four README edits and caught the missing marker. The workflow pinned to 321bd72 passed actionlint and the shallow checkout test. Its setup manifest matches the signed 0.11.1 release at c6749e2.",
+    "fingerprint": "fcb2faa2256b61cac4311c2020a8e0d6de0fb36c166e1420432e19f4241ffa87"
   },
   "project.checks": {
     "assessment": "supported",
