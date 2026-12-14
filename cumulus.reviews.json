@@ -92,8 +92,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "Installed the locked 0.11.1 Cargo tag and checked the separately downloaded Apple silicon binary against the signed file. Both installations passed the four README edits and caught the missing marker. The workflow pinned to 321bd72 passed actionlint and the shallow checkout test. Its setup manifest matches the signed 0.11.1 release at c6749e2.",
-    "fingerprint": "fcb2faa2256b61cac4311c2020a8e0d6de0fb36c166e1420432e19f4241ffa87"
+    "evidence": "Verified the signed v0.12.0 release at 0d07c15f and all five asset digests. The setup action installed the same macOS binary in a fresh runner and reported the tag, version, and source commit. Its four README cases passed and removing the marker failed. The offline installer tests rejected invalid releases and downloads. The README workflow pins 321bd722 for 0.11.1.",
+    "fingerprint": "52d85b8d8bbda18c064c8b683b11b46089da8fcc854fe0fa8be902643f2f5c1f"
   },
   "cli.spec": {
     "assessment": "supported",
