@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "A 128-edit suite across 192 word lists and a 128-edit episode batch both exceeded the prior work limit. Both pass with the same limit. Ran all 2,640 word and time edits in batches of 128. Kani verified the pointer comparison for all pairs through eight bytes. A separate test exercised the comparison budget with long sibling paths. All 330 cases passed, including 38 controls.",
-    "fingerprint": "b1d033544d72926b99ee0cb8b0deecfcc0d9da01c9406f01e1882f3ef08fb83b"
+    "evidence": "Replayed 128 edits across 192 word lists and a separate 128-edit episode batch. Both passed at the limit that stopped them on 0.11.0. All 2,640 word and timing edits matched in batches of 128. Two long-key suites matched the prior output byte for byte after counting only the selection for related paths. Kani verified path overlap for every pair through eight bytes. All 333 cases passed, including 39 controls.",
+    "fingerprint": "55b631ef3f79448d1426a799b9fa1e942508e6c968de8e2a458b76e6fecc8add"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -75,7 +75,7 @@
     "assessment": "supported",
     "date": "2026-12-14",
     "evidence": "Compared 256 generated pointer edits against independent scans, including roots, escaped tokens, siblings, missing descendants, and text selectors. All four README probes left the file intact. The missing marker failed the wording case. Compared 230 list edits with independent scans on disk. Twelve cross-project edits separated changed evidence from a date change.",
-    "fingerprint": "2c800d3b6d22f70742c4ea59d6924435f0647e59eb2834c382151a7af0401311"
+    "fingerprint": "f884708856b5ec10f6941a4fd87f440a6be59c96d7a750ed5cdfeacebd371836"
   },
   "cli.references": {
     "assessment": "supported",

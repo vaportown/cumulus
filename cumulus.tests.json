@@ -2407,6 +2407,27 @@
       "expect": ["cli.cases", "cli.probe"],
       "expectBroken": []
     },
+    "scope.fallback": {
+      "path": "src/exercise/change.rs",
+      "before": "cost >= file_bytes || ",
+      "after": "",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "scope.budget": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "the length of the shorter pointer",
+      "after": "the length of the longer pointer",
+      "expect": ["cli.cases", "cli.probe"]
+    },
+    "scope.comment": {
+      "path": "src/exercise/change.rs",
+      "before": "File::select charges the full pass for every true result.",
+      "after": "Selections pay for reading the file.",
+      "expect": [],
+      "expectBroken": []
+    },
     "scope.charge": {
       "path": "src/exercise/change.rs",
       "before": "pointer.len().min(path.len())",
