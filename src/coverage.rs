@@ -12,6 +12,10 @@ use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use unicase::UniCase;
 
+mod candidates;
+pub use candidates::{CandidateChange, CoverageCandidate};
+use candidates::{Candidates, Terms};
+
 const WORDS: usize = 6;
 
 #[derive(Debug, Serialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -63,22 +67,32 @@ pub struct CoverageReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exclusions: Option<Vec<CoverageExclusion>>,
     pub gaps: Vec<CoverageGap>,
+    /// Term changes outside all selected passages, only when requested.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub candidates: Option<Vec<CoverageCandidate>>,
 }
 
 struct Corpus {
     root: Root,
     documents: Documents,
     targets: Targets,
+    terms: Option<Terms>,
 }
 
 impl Corpus {
-    fn read(root: Root, registry: &Registry, names: BTreeSet<String>) -> Result<Self> {
+    fn read(
+        root: Root,
+        registry: &Registry,
+        names: BTreeSet<String>,
+        discover: bool,
+    ) -> Result<Self> {
         let (documents, targets) =
             document::collect_named(&root, registry, names, &mut Budget::new(128 << 20))?;
         Ok(Self {
             root,
             documents,
             targets,
+            terms: discover.then(|| candidates::terms(registry)),
         })
     }
 
@@ -114,22 +128,39 @@ struct Layout<'a> {
 }
 
 impl Project {
+    /// Include unselected term matches on both sides of a coverage comparison.
+    /// The option on the current project controls the entire report.
+    #[must_use]
+    pub fn coverage_candidates(mut self, include: bool) -> Self {
+        self.coverage_candidates = include;
+        self
+    }
+
     /// Compare the worktree with the registry and documents at one local
     /// commit. Source bindings, review decisions and the clock are irrelevant.
     pub fn coverage_since(&self, reference: &str) -> Result<CoverageReport> {
         let (base, registry, root, names) = history::coverage_base(self.root.path()?, reference)?;
-        let old = Corpus::read(root, &registry, names).context("read passages at base")?;
+        let old = Corpus::read(root, &registry, names, self.coverage_candidates)
+            .context("read passages at base")?;
         drop(registry);
-        compare(old, self.snapshot()?, Some((self.root.path()?, base)))
+        compare(
+            old,
+            self.snapshot(self.coverage_candidates)?,
+            Some((self.root.path()?, base)),
+        )
     }
 
     /// Compare two projects, including editor buffers supplied through
     /// [Project::from_files]. Only explicit document paths work in memory.
     pub fn coverage_against(&self, previous: &Project) -> Result<CoverageReport> {
-        compare(previous.snapshot()?, self.snapshot()?, None)
+        compare(
+            previous.snapshot(self.coverage_candidates)?,
+            self.snapshot(self.coverage_candidates)?,
+            None,
+        )
     }
 
-    fn snapshot(&self) -> Result<Corpus> {
+    fn snapshot(&self, discover: bool) -> Result<Corpus> {
         let registry = self.registry()?;
         let names = self.root.documents(&registry.documents)?;
         // Read once even if a withdrawn pointer needs a second view of the file.
@@ -143,19 +174,28 @@ impl Project {
             budget.charge(bytes.len() + name.len() + 128, "coverage documents")?;
             files.insert(name.clone(), bytes);
         }
-        Corpus::read(Root::Memory(files), &registry, names).context("read project passages")
+        Corpus::read(Root::Memory(files), &registry, names, discover)
+            .context("read project passages")
     }
 }
 
 fn compare(
-    old: Corpus,
-    new: Corpus,
+    mut old: Corpus,
+    mut new: Corpus,
     git: Option<(&std::path::Path, String)>,
 ) -> Result<CoverageReport> {
     let mut memory = Budget::new(256 << 20);
+    let terms = old
+        .terms
+        .take()
+        .zip(new.terms.take())
+        .map(|(a, b)| candidates::combine(a, b));
     let before = old.layout(&mut memory)?;
     let after = new.layout(&mut memory)?;
-    let mut index = Index::default();
+    let mut index = Index {
+        candidates: terms.as_ref().map(Candidates::new),
+        ..Index::default()
+    };
     let fields: BTreeSet<_> = before
         .iter()
         .chain(&after)
@@ -170,6 +210,10 @@ fn compare(
         .filter(|p| !new.documents.contains_key(*p))
         .cloned()
         .collect();
+    let candidates = index
+        .candidates
+        .take()
+        .map(|table| table.finish(&old, &new));
     let gaps = index.finish()?;
     let (base, exclusions) = match git {
         Some((root, sha)) => {
@@ -189,6 +233,7 @@ fn compare(
         unregistered,
         exclusions,
         gaps,
+        candidates,
     })
 }
 
@@ -231,6 +276,7 @@ struct Index<'a> {
     vocabulary: HashMap<String, u32>,
     segments: Vec<Segment<'a>>,
     windows: Vec<(Phrase, Place)>,
+    candidates: Option<Candidates<'a>>,
 }
 
 // Charge once per retained spelling. Positions and windows have their own
@@ -396,6 +442,12 @@ impl<'a> Index<'a> {
         let segment = self.segments.len() - 1;
         let entry = &self.segments[segment];
         let width = entry.lines.len() - start;
+        if entry.pointer.is_none()
+            && let Some(candidates) = &mut self.candidates
+            && let Some(&line) = entry.lines.get(start)
+        {
+            candidates.observe(entry, line, text)?;
+        }
         let text = text.trim();
         if (1..WORDS).contains(&width)
             && !text.starts_with("```")
@@ -437,6 +489,11 @@ impl<'a> Index<'a> {
             cursor = span.end;
             budget.charge(pointer.len() + 32, "coverage pointers")?;
             let field = layout.fields.get(pointer);
+            let first_line = line + 1;
+            let mut cue = self
+                .candidates
+                .as_ref()
+                .map(|_| candidates::Field::default());
             let mut tail = [0; WORDS];
             // A literal Unicode separator changes the physical line. Its
             // escaped spelling (like \n) only separates decoded words.
@@ -481,6 +538,9 @@ impl<'a> Index<'a> {
                     first = false;
                 }
                 self.words(&value, line + 1, &mut tail, budget)?;
+                if let (Some(cue), Some(segment)) = (&mut cue, self.segments.last()) {
+                    cue.push(&value, segment.claims.is_empty());
+                }
                 if self.segments.last().is_some_and(|s| s.lines.len() < WORDS) {
                     if joined.is_empty() {
                         joined = value;
@@ -492,6 +552,11 @@ impl<'a> Index<'a> {
             }
             if !first {
                 self.short(&joined, 0, budget)?;
+                if let (Some(table), Some(value), Some(segment)) =
+                    (&mut self.candidates, cue, self.segments.last())
+                {
+                    table.field(segment, first_line, value)?;
+                }
             }
             Ok(())
         })

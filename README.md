@@ -215,6 +215,35 @@ Use `--json` to inspect the old and new locations without printing the passage. 
 <!-- watch[cli.coverage] -->
 For generated pages, keep a copy of the last build’s registry and its registered documents. From the new build, run `cumulus coverage --against ../previous --json`. Give each snapshot explicit paths to compare the two directories without Git.
 
+### Find a claim in a heading
+
+<!-- claim[cli.unclaimed] -->
+A heading can start making a promise before anyone marks it. With Cumulus 0.16 or later, start with the four committed files. Change `# Install` to `# Install on Linux` in `install.md`. Leave the marker above the download step in place.
+
+<!-- watch[cli.unclaimed] -->
+```sh
+cumulus coverage --since HEAD --candidates
+```
+
+<!-- watch[cli.unclaimed] -->
+The first line points to the new heading. The registry lists Linux as a search term for `cli.platforms`.
+
+<!-- watch[cli.unclaimed] -->
+```text
+candidate  install.md  cli.platforms  added 1  previous []  current [1]
+```
+
+<!-- watch[cli.unclaimed] -->
+Put `<!-- watch[cli.platforms] -->` on its own line above the heading. Run the comparison again. The candidate disappears. Try this edit in memory. Expect `document  cli.platforms`.
+
+<!-- watch[cli.unclaimed] -->
+```sh
+cumulus probe install.md --before '# Install on Linux' --after '# Install on Windows'
+```
+
+<!-- watch[cli.unclaimed] -->
+If someone makes that replacement before you mark the heading, the new version can lose the only matching term. Compare against the commit with the unmarked Linux heading. The report points to the previous line. Read both sides of the diff. [Candidate matches](FORMAT.md#find-unmarked-changes) are suggestions. They leave the exit code alone.
+
 ### Check a whole file move
 
 <!-- claim[cli.exclusions] -->
@@ -245,6 +274,7 @@ Add `"install.txt"` beside `"*.md"` and repeat the comparison. It exits 0. The t
 | What uses the CLI checkout? | `cumulus references --in cli --summary` (0.9+) |
 | Which claims can I trace before building the guides? | `cumulus references URL --registry-only` (0.9+) |
 | Would this sentence change reopen a review? | `cumulus probe PATH --before TEXT --after TEXT` (0.10+) |
+| Which edits mention a term outside every claim? | `cumulus coverage --since origin/main --candidates` (0.16+) |
 | Did a file move out of scope? | `cumulus coverage --since origin/main --fail-on-exclusion` (0.15+) |
 | Which edits reach the wrong claims? | `cumulus test` |
 | Are any checks broken or reviews due? | `cumulus check` |

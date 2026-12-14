@@ -707,7 +707,10 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         .into_iter()
         .filter(|block| block.starts_with("cumulus probe "))
         .collect();
-    assert_eq!(probes.len(), 3);
+    // The last probe needs the revised heading. The coverage walkthrough
+    // runs it after adding a marker and checking the candidate disappears.
+    assert_eq!(probes.len(), 4);
+    assert!(probes[3].contains("# Install on Linux"));
     for (block, code, expected) in [
         (probes[0], 0, "document  cli.platforms"),
         (probes[1], 1, "No claim would reopen for this edit."),
