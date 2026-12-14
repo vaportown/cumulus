@@ -2400,6 +2400,76 @@
       "expect": ["cli.cases", "cli.probe"],
       "expectBroken": []
     },
+    "scope.path": {
+      "path": "src/policy.rs",
+      "before": "long.starts_with(short) &&",
+      "after": "false &&",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "scope.fallback": {
+      "path": "src/exercise/change.rs",
+      "before": "cost >= file_bytes || ",
+      "after": "",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "scope.budget": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "the length of the shorter pointer",
+      "after": "the length of the longer pointer",
+      "expect": ["cli.cases", "cli.probe"]
+    },
+    "scope.comment": {
+      "path": "src/exercise/change.rs",
+      "before": "File::select charges the full pass for every true result.",
+      "after": "Selections pay for reading the file.",
+      "expect": [],
+      "expectBroken": []
+    },
+    "scope.charge": {
+      "path": "src/exercise/change.rs",
+      "before": "pointer.len().min(path.len())",
+      "after": "0",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "scope.proof": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "up to eight bytes each",
+      "after": "of any length",
+      "expect": ["cli.cases", "cli.probe"]
+    },
+    "scope.cost": {
+      "kind": "document",
+      "path": "VERIFICATION.md",
+      "before": "check 192 word lists",
+      "after": "check two word lists",
+      "expect": ["cli.cases", "cli.probe"]
+    },
+    "scope.parent": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Replacing a parent also checks its children.",
+      "after": "Replacing a parent ignores its children.",
+      "expect": ["cli.cases", "cli.probe"]
+    },
+    "scope.rescan": {
+      "path": "tests/field_scope.rs",
+      "before": "*data.pointer_mut(pointer).unwrap() = replacement;",
+      "after": "data = replacement;",
+      "expect": ["cli.cases", "cli.probe"],
+      "expectBroken": []
+    },
+    "scope.control": {
+      "path": "src/policy.rs",
+      "before": "An earlier end must meet a separator",
+      "after": "A shorter path must end at a separator",
+      "expect": [],
+      "expectBroken": []
+    },
     "fields.note": {
       "path": "FORMAT.md",
       "before": "The pointer must resolve in the original file.",

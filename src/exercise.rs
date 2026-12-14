@@ -582,10 +582,18 @@ impl Project {
                             )?),
                             Some(checks) => checks,
                         };
-                        let mut edit =
-                            File::new(Some(edit.apply()), &checks.lines).using_json(parsed);
+                        let edited = edit.apply();
+                        let file_bytes = edited.len();
+                        let mut edit = File::new(Some(edited), &checks.lines).using_json(parsed);
                         limits.work.charge(checks.cost, "case selectors")?;
                         for (watch, hash) in &checks.values {
+                            if !case.change.can_affect(
+                                &watch.source.selector,
+                                file_bytes,
+                                &mut limits.work,
+                            )? {
+                                continue;
+                            }
                             let value = edit
                                 .select(watch.source, &mut limits.work, &mut limits.values)
                                 .with_context(|| format!("{id}: edited source"))?;

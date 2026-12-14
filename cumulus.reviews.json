@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The release passed 323 cases. A shared paragraph sent a release sentence to the case and probe claims, and a case edit to setup. Splitting the paragraph fixed both cases. The four README cases passed on both install paths and the document case caught the removed marker. Field tests rejected mixed, missing, and unchanged edits. Independent disk scans agreed on 230 list changes.",
-    "fingerprint": "e06ce9a2f63cdc7aa96de63f6b762cbd5d8d60bc54dd5335a614e0cf6f8ce33c"
+    "evidence": "Replayed 128 edits across 192 word lists and a separate 128-edit episode batch. Both passed at the limit that stopped them on 0.11.0. All 2,640 word and timing edits matched in batches of 128. Two long-key suites matched the prior output byte for byte after counting only the selection for related paths. Kani verified path overlap for every pair through eight bytes. All 333 cases passed, including 39 controls.",
+    "fingerprint": "55b631ef3f79448d1426a799b9fa1e942508e6c968de8e2a458b76e6fecc8add"
   },
   "cli.demo": {
     "assessment": "supported",
@@ -74,8 +74,8 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-14",
-    "evidence": "The installed Cargo and GitHub builds gave the documented four probe results and preserved the input bytes. A changed word reopened the caption, retiming stayed quiet, and a missing word field failed. The bound source, invalid edit, duplicate, and negative exponent tests passed. All 12 edits against the four upstream assessments selected the expected reviews.",
-    "fingerprint": "8c21efcd68d0c52863bc65a45fe2fa183d3b0496f74d4eaa442351bca3e29149"
+    "evidence": "Compared 256 generated pointer edits against independent scans, including roots, escaped tokens, siblings, missing descendants, and text selectors. All four README probes left the file intact. The missing marker failed the wording case. Compared 230 list edits with independent scans on disk. Twelve cross-project edits separated changed evidence from a date change.",
+    "fingerprint": "f884708856b5ec10f6941a4fd87f440a6be59c96d7a750ed5cdfeacebd371836"
   },
   "cli.references": {
     "assessment": "supported",

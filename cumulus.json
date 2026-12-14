@@ -115,6 +115,8 @@
       "statement": "The test command applies independent literal and JSON field edits to sources and documents in memory and checks the exact set of affected claims, including dependents. A source case can require direct selector failures. Line and range checks on the same source share one pass per file version.",
       "sources": [
         {"path":"src/exercise.rs"},
+        {"path":"src/policy.rs","range":{"start":"pub(crate) fn pointers_overlap(a: &[u8], b: &[u8]) -> bool {","end":"pub(crate) fn reference_key(url: &[u8], exact: bool) -> &[u8] {"}},
+        {"path":"tests/field_scope.rs"},
         {"path":"src/exercise/change.rs","range":{"start":"enum Anchor {","end":"#[cfg(test)]"}},
         {"path":"src/json.rs","range":{"start":"pub(crate) fn token_span(","end":"Ok(span)"}},
         {"path":"src/document.rs"},
@@ -128,6 +130,9 @@
       ],
       "mentions": ["| `value` | Replacement JSON value", "| `pointer` | JSON pointer to the value to replace", "cumulus.tests.json", "The color case reports", "Project::test_sources", "Every selector on the addressed source", "scan the requested lines", "The 8 MiB file limit also applies", "Document cases compare", "A file can serve both roles", "\"kind\":\"document\"", "restrict-download", "The two source cases", "The source cases can pass", "expectBroken", "The affected or broken set", "cumulus test --", "The test applies the four edits", "Case definitions do not enter", "Project::test_cases"],
       "targets": [
+        {"path": "VERIFICATION.md", "quote": "| Edit 128 fields in one caption file", "context": "line"},
+        {"path": "VERIFICATION.md", "quote": "- `pointer_overlap_observes_whole_tokens`", "context": "line"},
+        {"path": "FORMAT.md", "quote": "skip unrelated source pointers"},
         {"path": "VERIFICATION.md", "quote": "| Replay 64 edits to a 512 KiB file", "context": "line"},
         {"path": "VERIFICATION.md", "quote": "| Select most of a file with one range", "context": "line"},
         {"path": "VERIFICATION.md", "quote": "| Delete Linux from both sides of the demo", "context": "line"},
