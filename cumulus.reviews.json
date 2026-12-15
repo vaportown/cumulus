@@ -122,8 +122,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "The action manifest pins the signed v0.18.0 release at 082eb958. All five asset digests matched. On Apple silicon the installer returned the release commit, tag, and version and installed the verified bytes. The four README cases, missing-marker check, and local measurement example passed. The README workflow references the 0.17.1 action at 446eeca8.",
-    "fingerprint": "5bdc59f4a1b1f32206125b3070a87687ebe8f2e97cc5926d81a88177962251cf"
+    "evidence": "The README pins setup action 51726c90 to the signed v0.18.0 release at 082eb958. The action installed the same Apple silicon bytes as the verified download and returned the expected version, commit, and tag. Both binaries and the Cargo install from that tag passed the starter report, four edit cases, missing marker, and local measurement example. The workflow passed actionlint.",
+    "fingerprint": "f749fbb09bd327753da62c83ae0acd054bb9212649b2f1edb2c39a01d93ed5ad"
   },
   "cli.spec": {
     "assessment": "supported",
