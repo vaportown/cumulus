@@ -1,14 +1,25 @@
 # Cumulus
 
-Find the instructions to review when code or an outside reference changes. Link your release targets to the README and install guide so one change finds both passages.
+**See which docs a code change affects**
 
+<!-- watch[cli.demo] -->
+When a release drops Linux, two unchanged guides can send readers to a missing download. The Cumulus CLI links instructions to their sources and flags both passages for review.
+
+[Try it](#start) · [Ask your agent](#ask-your-agent) · [Compare approaches](#how-it-compares) · [Set up a project](#put-a-change-through-the-checker) · [Check a pull request](#check-a-pull-request) · [Measure review time](#measure-review-time)
+
+## Start
+
+<!-- watch[cli.demo] -->
+Use Homebrew on an Apple silicon Mac or Linux (ARM64 or x86-64). Run this from any directory.
+
+<!-- watch[cli.demo] -->
 ```sh
-brew install vaportown/tap/cumulus
-cumulus demo
+brew install vaportown/tap/cumulus &&
+  cumulus demo
 ```
 
 <!-- claim[cli.demo] -->
-The demo removes Linux from a sample release. It finds two instructions to review.
+The demo removes Linux from a sample release in memory. It finds two instructions without editing any files.
 
 <!-- watch[cli.demo] -->
 ```text
@@ -17,9 +28,42 @@ review  cli.platforms  platforms.json changed
   install.md:4  Download the Linux build.
 ```
 
-The demo runs in memory. Check whether the Linux build shipped before editing either sentence. If the release job dropped Linux by mistake, fix the build.
+<!-- watch[cli.demo] -->
+Check the release. If Linux support ended, update both guides. If the build failed, fix the build. A color change in the same file leaves both instructions alone.
 
-Cumulus is a Rust library and a single executable for macOS on Apple silicon and Linux on ARM64 or x86-64. It reads local files. Git supplies history and tracked file lists.
+If Homebrew stops, [install a signed binary](#install-a-pinned-release).
+
+### Ask your agent
+
+Paste this into a coding agent in your project.
+
+<!-- watch[cli.demo,cli.cases] -->
+```text
+Set up Cumulus (https://github.com/vaportown/cumulus) in this repo.
+Find one handwritten instruction that a code change could break.
+If tests already protect every such instruction, explain and stop.
+Check for an install and config first. Use the official README
+to install if needed. Run cumulus demo and expect two passages.
+Link the chosen instruction to the specific field or code it uses.
+Reuse matching claims. Add a test edit that should flag it and a
+nearby edit that should not. Run cumulus test and show both results.
+Show the diff and how to run the report on my next change.
+Leave CI and metrics alone. Do not commit or publish.
+```
+
+## How it compares
+
+| Question | Start with | What to look for |
+| --- | --- | --- |
+| Which tracked Markdown files mention “Linux”? | [Git search](https://git-scm.com/docs/git-grep) | Run `git grep -n Linux -- '*.md'` for a one-time audit. Check each match in context. |
+| Which builds can I download? | A release test | Fetch the expected files. Generate the platform table from that list if it contains the whole answer. |
+| Does the download link work? | [lychee](https://lychee.cli.rs/) | Check the target URL. A link to the releases page can work after a Linux build disappears. |
+| Can a tool suggest edits across the docs? | [Detail](https://docs.detail.dev/features/doc-fixes/) | Review suggested fixes when you want help finding connections you haven’t recorded. |
+| Which instructions rely on the build list? | Cumulus | Link the instructions to that field. A change flags each marked step, even one that says “the build” without naming Linux. |
+
+Cumulus reads local files through its CLI or Rust library. Git supplies revision history and tracked file lists. You choose what to connect and decide whether a flagged sentence is wrong.
+
+When an outside reference changes, [trace the URL](#start-with-a-release-notice) to the passages that depend on it. Cumulus runs the lookup offline.
 
 [Download a release](https://github.com/vaportown/cumulus/releases/latest) · [Read the format](FORMAT.md) · [Use the agent skill](skills/maintain-content/SKILL.md) · [See the Vapor example](https://vapor.town/blog/documentation-drift)
 
@@ -31,12 +75,14 @@ Start with a [report on the pull request](#check-a-pull-request). Require eviden
 
 ## Put a change through the checker
 
+Create the four files below in an empty Git repository. To try a project with tests included, [download the example](https://vapor.town/examples/documentation-drift.zip) and follow the [walkthrough](https://vapor.town/blog/documentation-drift).
+
 <!-- watch[cli.cases] -->
-Use Cumulus 0.7 or later. In a Git repository, save the release targets in `platforms.json`.
+Use Cumulus 0.7 or later. Save the release targets in `platforms.json`.
 
 <!-- watch[cli.demo] -->
 ```json
-{"os":["macOS","Linux"],"color":"blue"}
+{"os":["macOS","Linux"],"color":"clay"}
 ```
 
 Put this passage in `README.md`.
@@ -73,7 +119,7 @@ Give both passages one review procedure in `cumulus.json`.
 }
 ```
 
-Commit those four files. Edit the color and run this command. Expect no output. Remove Linux from the list and run it again. Expect the two passages from the demo.
+Commit the starting files. Change only the color and run this command. Expect no output. Remove Linux from the list and run it again. Expect the two passages from the demo.
 
 ```sh
 cumulus affected --since HEAD
@@ -126,7 +172,7 @@ For a transcript or a private passage, send the two strings through [standard in
 ## Test one JSON field
 
 <!-- watch[cli.probe] -->
-Restore the original `platforms.json` with both operating systems and the color blue. With Cumulus 0.11 or later, drop Linux from the release and try a color change without touching the file.
+Restore the original `platforms.json` with both operating systems and the color clay. With Cumulus 0.11 or later, drop Linux from the release and try a color change without touching the file.
 
 <!-- watch[cli.probe] -->
 ```sh
@@ -154,7 +200,7 @@ Save these two edits as `cumulus.tests.json`. Removing Linux should reach both g
     },
     "recolor": {
       "path": "platforms.json",
-      "before": "blue",
+      "before": "clay",
       "after": "green",
       "expect": []
     }
@@ -694,18 +740,35 @@ The narrower selector skipped both unrelated edits. A refactor can remove the ex
 
 ## Install a pinned release
 
+<!-- watch[cli.setup] -->
+If Homebrew stops at a build tools check, you can use a signed binary. Start in an empty directory with a signed-in GitHub CLI that supports [asset verification](https://cli.github.com/manual/gh_release_verify-asset). This installs Cumulus 0.18.0 in `~/.local/bin`, replacing any copy there.
+
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.18.0
+(
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) asset=cumulus-aarch64-apple-darwin ;;
+    Linux-aarch64) asset=cumulus-aarch64-unknown-linux-musl ;;
+    Linux-x86_64) asset=cumulus-x86_64-unknown-linux-musl ;;
+    *) echo "No matching binary" >&2; exit 1 ;;
+  esac
+  gh release download v0.18.0 --repo vaportown/cumulus --pattern "$asset" &&
+  gh release verify-asset v0.18.0 "$asset" --repo vaportown/cumulus &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 755 "$asset" "$HOME/.local/bin/cumulus" &&
+  "$HOME/.local/bin/cumulus" demo
+)
 ```
 
-On Apple silicon, download the binary in an empty directory. The GitHub CLI verifies the file against the signed release before installation.
+<!-- watch[cli.setup] -->
+After GitHub verifies the file, expect the same two passages as [the demo](#start). If the download or verification fails, try again in a fresh directory. To run `cumulus` by name, put `~/.local/bin` on your `PATH`.
+
+### Build from source
+
+<!-- watch[cli.setup] -->
+With Git and Rust 1.90 or later installed, use Cargo to build the tagged version.
 
 ```sh
-gh release download v0.18.0 --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&
-  gh release verify-asset v0.18.0 cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&
-  mkdir -p "$HOME/.local/bin" &&
-  install -m 755 cumulus-aarch64-apple-darwin "$HOME/.local/bin/cumulus" &&
-  "$HOME/.local/bin/cumulus" --version
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.18.0
 ```
 
 ## Verification & architecture

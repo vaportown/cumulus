@@ -711,6 +711,55 @@
       "expect": ["cli.demo"],
       "expectBroken": ["cli.demo"]
     },
+    "demo.install": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "brew install vaportown/tap/cumulus &&",
+      "after": "brew install cumulus &&",
+      "expect": ["cli.demo"]
+    },
+    "setup.linux": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Linux-x86_64) asset=cumulus-x86_64-unknown-linux-musl",
+      "after": "Linux-x86_64) asset=cumulus-aarch64-apple-darwin",
+      "expect": ["cli.setup"]
+    },
+    "setup.path": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "put `~/.local/bin` on your `PATH`",
+      "after": "put `~/.bin` on your `PATH`",
+      "expect": ["cli.setup"]
+    },
+    "setup.rust": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "With Git and Rust 1.90 or later installed",
+      "after": "With Git and Rust 1.80 or later installed",
+      "expect": ["cli.setup"]
+    },
+    "setup.heading": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "## Install a pinned release",
+      "after": "## Install a specific version",
+      "expect": []
+    },
+    "demo.agent": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Leave CI and metrics alone.",
+      "after": "Require the check in CI and collect metrics.",
+      "expect": ["cli.cases", "cli.demo", "cli.probe"]
+    },
+    "demo.agent-control": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Paste this into a coding agent in your project.",
+      "after": "Give these instructions to your coding agent.",
+      "expect": []
+    },
     "demo.misplaced-step": {
       "kind": "document",
       "path": "README.md",
@@ -721,8 +770,8 @@
     "demo.wrong-input": {
       "kind": "document",
       "path": "README.md",
-      "before": "{\"os\":[\"macOS\",\"Linux\"],\"color\":\"blue\"}",
-      "after": "{\"os\":[\"macOS\"],\"color\":\"blue\"}",
+      "before": "{\"os\":[\"macOS\",\"Linux\"],\"color\":\"clay\"}",
+      "after": "{\"os\":[\"macOS\"],\"color\":\"clay\"}",
       "expect": ["cli.demo"]
     },
     "demo.heading": {
@@ -736,7 +785,7 @@
       "kind": "document",
       "path": "README.md",
       "before": "\"after\": \"green\"",
-      "after": "\"after\": \"blue\"",
+      "after": "\"after\": \"clay\"",
       "expect": ["cli.cases", "cli.probe"]
     },
     "cases.command": {

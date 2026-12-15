@@ -674,11 +674,20 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     assert_eq!(parts.len(), 3);
     assert!(parts.as_slice() >= [0, 17, 0].as_slice());
     assert!(guide.contains(&format!("for Cumulus {tagged}.")));
+    let installer = blocks("sh")
+        .into_iter()
+        .find(|block| block.contains("gh release download"))
+        .unwrap();
     assert!(guide.contains(&format!(
-        "gh release download v{tagged} --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&"
+        "With Git and Rust {} or later installed",
+        env!("CARGO_PKG_RUST_VERSION")
     )));
-    assert!(guide.contains(&format!(
-        "gh release verify-asset v{tagged} cumulus-aarch64-apple-darwin --repo vaportown/cumulus &&"
+    assert!(installer.contains(&format!(
+        r#"gh release download v{tagged} --repo vaportown/cumulus --pattern "$asset" &&
+  gh release verify-asset v{tagged} "$asset" --repo vaportown/cumulus &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 755 "$asset" "$HOME/.local/bin/cumulus" &&
+  "$HOME/.local/bin/cumulus" demo"#
     )));
 
     let tmp = tempfile::tempdir().unwrap();
