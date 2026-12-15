@@ -1,9 +1,9 @@
 {
   "cli.batch": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "The eight review tests passed. With and without --json, prepare, record, and record-batch produced identical bytes for each command. The commands left the input alone. Malformed and outdated decisions failed without a partial result. Reviewed the command examples and the separate table row for the batch flag. In the catalog fixture, record and record-batch wrote the same bytes to a separate file with and without --json. Changing the proposed output to cumulus.reviews.json in the README, format guide, or skill reopened this claim. A stale batch and an incomplete packet returned no output. The original map passed after restoration.",
-    "fingerprint": "8ba841b33d5f60b8736ed0f912c53b9fe68a9d0a13b7f865c726fa82b71c90d0"
+    "date": "2026-12-15",
+    "evidence": "On the 0.17.1 source build, prepare cli.os and record-batch saved only the named decision. Bare prepare then listed the optional color claim while check passed. All 11 review tests passed, including stale inputs with empty output, a missing intermediate review, and JSON flag parity.",
+    "fingerprint": "4d5f2b9f8b139523ccc3eea1d0b582dca0dbae4d248f8bb831dac8ea1594464a"
   },
   "cli.bindings": {
     "assessment": "supported",
@@ -13,9 +13,9 @@
   },
   "cli.cases": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "Ran the four README cases with the release binary. Marking the Linux heading caused rename-heading to report unexpected cli.platforms. Testing Linux against Windows and expecting that claim restored all four cases. Removing the marker then reported missed cli.platforms. Field edits, repeated passages, independent snapshots, and invalid inputs passed the Rust tests.",
-    "fingerprint": "b06261499a5939ffa76a3c23a919e0f197555999ee856f3f2be4af9c78c3843a"
+    "date": "2026-12-15",
+    "evidence": "Both 0.17.0 and the 0.17.1 build passed the four README cases and missed the download edit when its marker was removed. The test suites for source, field, and document edits passed. In the mixed fixture check enforced only the deadline and saved reviews before enabling the revision or all-claim policy.",
+    "fingerprint": "b52d960be66dab77626d1ed4fe91e1dd8f713856732fa07f470a22b3a8d0bf31"
   },
   "cli.coverage": {
     "assessment": "supported",
@@ -31,9 +31,9 @@
   },
   "cli.discovery": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "On the updated prose the installed binary and release build agreed on the default and uncovered search. The wrapped flag fixture exercises a literal leading space. A saved edit of the advice about a second claim selected this review alone. Editing the adjacent JSON rule selected the coverage search instead.",
-    "fingerprint": "3d47c1745b8094582194ccbf37f4ab1ea12ad3fa310373ef4a5dfbad59f2aa35"
+    "date": "2026-12-15",
+    "evidence": "In the README fixture, candidates --uncovered found the Ubuntu source-build example at install.md line 6 while the source report stayed empty. The 0.17.1 candidate tests passed for overlapping selections, paragraphs, and JSON fields sharing a line.",
+    "fingerprint": "4b762ae6d3739402c8112c6e7c8a019239053282666bb7f794c82f82f0f7a819"
   },
   "cli.each": {
     "assessment": "supported",
@@ -43,9 +43,9 @@
   },
   "cli.evidence": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "Replayed the Git dependency chain, parent-first decisions, expiry, and missing reviews. All 21 bounded Kani proofs passed, including the equivalence between strict admission and a passing claim with a record for fixed upstream decisions. Compared the guide, skill, and CLI. A strict check and export agreed across generated combinations of record changes, sources, and guide edits.",
-    "fingerprint": "1524f902b9daf8c3972732f6ad4a99cfd15ae1baea3b89b86593970a9a368393"
+    "date": "2026-12-15",
+    "evidence": "The 0.17.1 mixed fixture reported both fields and required support for the one with a deadline. Recording only that claim satisfied check. Both check --since HEAD and check --require-reviews flagged the other change. A wording edit reopened the saved decision. Interrupted input left the ledger intact.",
+    "fingerprint": "63193d50fca602f0bff0a3c2ea147bd264846e80f42d288ac02f345504d7b8f8"
   },
   "cli.exclusions": {
     "assessment": "supported",
@@ -56,8 +56,8 @@
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Ran the Vapor history replay at 61d9761d and 4cb59224. The forge change reached the manual and the agent guide. The copyright edit and enum reorder left the selected text alone. The README example and selector tests with a changed platform, a dependent, and an unrelated deadline passed.",
-    "fingerprint": "1bedf55f443e43eb0b5efbf7dca4764fd0f860cb74a6c8d6332a39422b2e3a63"
+    "evidence": "On the 0.17.1 build, rewording the sample without a saved review left the source report empty. The depth-two merge test reported two passages after Linux was removed, none for the color change, and exit 2 for an unknown revision. The Vapor replay distinguished the forge restriction from two unrelated changes.",
+    "fingerprint": "4bf8b8036d11ff9a7d2d037438a27e9f23f09652bfd7b174e488ab599398b650"
   },
   "cli.inventory": {
     "assessment": "supported",
@@ -80,8 +80,8 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Ran the project and review tests for JSON cues, qualifier edits, expiry, and filtered export. A pending parent or an unrelated due claim blocked strict export before any passage was written. Changing the verdict or bypassing the decision reopened this review. Changing the display of source reasons reached only cli.selectors.",
-    "fingerprint": "df571ce0190023a125cd68466b821e009fe948079a6dc9069db6b1aba7280481"
+    "evidence": "All 11 review tests passed with the 0.17.1 build. Filtering the export did not bypass a pending claim. Changing the strict Chunks branch broke its selector. Changing only the Prepare branch left the passage export claim alone. The named README batch yielded two supported passages.",
+    "fingerprint": "0ad38537b484b64366c074f6d4e5f8a0fee2da6d9c4252ce949a2aa43a3ba68c"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -91,15 +91,15 @@
   },
   "cli.probe": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "The README probe reached cli.platforms after marking the heading. Editing either test instruction reached cli.probe through cli.cases. The Rust tests compared literal and field edits, repeated values, two file roles, malformed edits, and an unrelated heading. The proposed changes left the example intact.",
-    "fingerprint": "0d14b996338e69b11ad0346e77ddb77246529727b1bfde9a91486d494ada58b4"
+    "date": "2026-12-15",
+    "evidence": "The 0.17.1 README test replayed the download restriction, heading, and two field edits. Only the restriction and the platform list change reached cli.platforms. The probe and pointer tests passed, and the in-memory edits left the input files intact.",
+    "fingerprint": "ea676b0334fe6f8df3757487f8fa1d0cdd94a8dca558be6fb676ccb5754a95a9"
   },
   "cli.references": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "Compared the reference tests with RFC 3986 section 3.5. Page and fragment queries, exact spelling, different query strings, and a shared dependent gave the expected results. Registry lookup distinguished unscanned passages from an empty result. Missing checkouts, duplicate aliases, incompatible flags, and embedded controls did not produce an extra terminal row or a review.",
-    "fingerprint": "37ad38e0e5f69e7922caca155a5d74f057d1d6aed554734a79bb70be6ad25892"
+    "date": "2026-12-15",
+    "evidence": "The 0.17.1 reference tests exercised URL fragments, aliases, dependency lookup, and registry-only reports. After repairing the missing build the README test found both passages again. The JSON null example and the instruction to run check after the build were probed separately.",
+    "fingerprint": "b3abe8c3e597fd97a7cc11866bcb0bd54afab8f0f0978d47a5c608d73aedb1e6"
   },
   "cli.rollup": {
     "assessment": "supported",
@@ -110,14 +110,14 @@
   "cli.selectors": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Ran the selector report suite and replayed the README. One shared selector reached both owners. Approving one left the other pending. Across Vapor af5f6fb to 7fb441ff the grouped JSON reconstructed all 363 findings for 63 claims with matching summaries. The 0.7.34 to 0.7.35 CLI and 0.14.44 to 0.14.45 Mac release comparisons also preserved each indexed finding. A closed reader kept the failed check at exit 1.",
-    "fingerprint": "d317283dd741f90f3745cd839e7f7f31875b45420993870ae7e23e398cbcfc9c"
+    "evidence": "The 0.17.1 selector tests matched grouped findings to claim IDs and source indices. The depth-two workflow reported one changed field and two passages. A wording edit without stored evidence left the source report empty.",
+    "fingerprint": "5425cad882691d5c76f9a28797d6c099c923aad360f22dd7fc17dafc79ae16fd"
   },
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Action c3148316 reports tag v0.17.0 and source 5030ff2a. Its installed Apple silicon binary matched the verified release. The action, signed download, and locked Cargo install passed the four README edits, flagged the missing download marker, unregistered move, and heading change, and accepted their repairs. The workflow and optional coverage step passed actionlint.",
-    "fingerprint": "0dbda40925e9ac0a0cac0e8a58bcfb8ad489673c6aefab3e87048636cbef4c23"
+    "evidence": "The starter workflow pins action c31483167270494ec71ba14cdf90fc336ed77d4e and the signed 0.17.0 manifest. Actionlint passed. That binary replayed all four cases. The depth-two merge fixture reported two passages without a review file. The setup tests rejected bad downloads and version mismatches.",
+    "fingerprint": "8629eaec82735853364d407b4cf2369e6270b1c23ac712dba0b88fa0016c8ff9"
   },
   "cli.spec": {
     "assessment": "supported",

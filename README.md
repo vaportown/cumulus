@@ -1,6 +1,6 @@
 # Cumulus
 
-Find the passages to review when code or an outside reference changes. Cumulus follows a file, a JSON field, or a literal string to the docs, examples, and scripts that depend on it.
+Find the instructions to review when code or an outside reference changes. Link your release targets to the README and install guide so one change finds both passages.
 
 ```sh
 brew install vaportown/tap/cumulus
@@ -17,9 +17,17 @@ review  cli.platforms  platforms.json changed
   install.md:4  Download the Linux build.
 ```
 
-The demo runs in memory. Cumulus is a Rust library and a single executable for macOS on Apple silicon and Linux on ARM64 or x86-64. It reads local files. Git supplies history and tracked file lists.
+The demo runs in memory. Check whether the Linux build shipped before editing either sentence. If the release job dropped Linux by mistake, fix the build.
+
+Cumulus is a Rust library and a single executable for macOS on Apple silicon and Linux on ARM64 or x86-64. It reads local files. Git supplies history and tracked file lists.
 
 [Download a release](https://github.com/vaportown/cumulus/releases/latest) · [Read the format](FORMAT.md) · [Use the agent skill](skills/maintain-content/SKILL.md) · [See the Vapor example](https://vapor.town/blog/documentation-drift)
+
+## Start with one decision
+
+Pick an instruction that could send a reader to the wrong download, change what they pay, or expose data they meant to keep private. Link the passages that depend on the same fact to one claim. Leave transitions and opinions to copy review.
+
+Start with a [report on the pull request](#check-a-pull-request). Require evidence only when a mistake would change what someone does. If a test already catches the error, add a claim only for an instruction that could stay wrong after the test passes.
 
 ## Put a change through the checker
 
@@ -65,17 +73,31 @@ Give both passages one review procedure in `cumulus.json`.
 }
 ```
 
-Commit those four files. Edit the color and run the first command. Expect no output. Remove Linux from the list and run it again. Expect the two passages from the demo.
+Commit those four files. Edit the color and run this command. Expect no output. Remove Linux from the list and run it again. Expect the two passages from the demo.
 
 ```sh
 cumulus affected --since HEAD
-cumulus explain cli.platforms
-cumulus candidates
 ```
 
-The pointer limits the comparison to the operating systems. The search terms find other lines to inspect. An agent can use `--json` on any of these commands to read the paths, line numbers, and matching text.
+<!-- watch[cli.impact] -->
+Both runs exit 0. The pointer limits the comparison to operating systems. With these four files, rewording a marked sentence alone won’t show up in the source comparison. You can stop here without creating a review file. Restore the original list before trying the next edit.
 
-If a search keeps pointing at lines in a paragraph you already track, use `cumulus candidates --uncovered` with Cumulus 0.4 or later. It skips the whole selected passage for that claim. In a video script, a JSON pointer can cover the narration and leave a caption on the same line untracked. The search keeps that line visible.
+### Find related wording without requiring review
+
+Add a blank line after the download step, then write “Build from source on Ubuntu.” Search for the terms in the claim.
+
+```sh
+cumulus candidates --uncovered
+```
+
+<!-- watch[cli.discovery] -->
+```text
+install.md:6  Build from source on Ubuntu.
+```
+
+The build instructions may work without a Linux download. Leave the line unmarked if it stands on its own. A match on `terms` gives you a lead. Both `claim` and `watch` markers attach text to a review. Remove the sample line and its blank line before continuing.
+
+Run `cumulus explain cli.platforms` to inspect the two linked passages. The [search rules](FORMAT.md#interpret-results) explain how `cumulus candidates --uncovered` treats paragraphs and JSON fields.
 
 ## Try an edit without changing a file
 
@@ -274,6 +296,14 @@ Add `"install.txt"` beside `"*.md"` and repeat the comparison. It exits 0. The t
 
 ## Decide what should block a change
 
+<!-- watch[cli.evidence] -->
+If a missing download would block installation, add `"maxAgeDays": 30` to the `cli.platforms` claim. Run `cumulus check`. It exits 1 until you record support. Choose an interval that fits the release schedule. Leave it out of the sample for the other exercises.
+
+<!-- watch[cli.evidence] -->
+A claim with neither a deadline nor a saved review can appear in the report without requiring evidence. Once you save a review, the check enforces it. It expires after 30 UTC days unless the claim specifies an interval. A broken source or a pending prerequisite can also fail the check. [See how review requirements combine](FORMAT.md#keep-review-evidence).
+
+Before adding more required reviews, compare time spent checking passages with the number of distinct instructions you corrected. Include reviews that found no errors. Count link repairs separately. Narrow a noisy check and try the risky edit again.
+
 | Question | Command |
 | --- | --- |
 | Which claims depend on a vendor page? | `cumulus references URL --summary` |
@@ -304,14 +334,21 @@ Inspect the result before replacing `cumulus.reviews.json`. The shell truncates 
 
 ## Review several claims together
 
-When the same release changes a guide, a pricing page, and a video script, collect the pending claims before you start reading. With Cumulus 0.4 or later, run these steps from the project root.
+Pass the IDs you plan to review, separated by spaces. Start with the download claim from the example. Run these commands from the project root with Cumulus 0.4 or later.
 
 ```sh
-cumulus prepare > decisions.json
+cumulus prepare cli.platforms > decisions.json
+```
+
+Without IDs, `cumulus prepare` lists every claim due under `check --require-reviews`, including claims that your project may leave optional.
+
+Inspect the passages and their sources before recording a decision.
+
+```sh
 cumulus chunks cli.platforms
 ```
 
-Open `decisions.json`. An empty `decisions` object means every review is current. To revisit a specific claim, run `cumulus prepare cli.platforms > decisions.json`. Keep only the IDs you can assess. For each one, fill in `assessment` and `evidence`. Use `inconclusive` if the release report is missing. Keep `base` and each `fingerprint` as Cumulus supplied them.
+In `decisions.json`, keep only the IDs you can assess. For each one, fill in `assessment` and `evidence`. Use `inconclusive` if the release report is missing. Keep `base` and each `fingerprint` as Cumulus supplied them.
 
 ```sh
 cumulus record-batch < decisions.json > review.next.json
@@ -319,11 +356,12 @@ cumulus record-batch < decisions.json > review.next.json
 
 Cumulus reads the project once for the batch. If a selected passage, its sources, or the saved reviews changed while you were reading, the command stops without printing a review map. Prepare a fresh file and recheck the affected decisions. A supported claim needs current support for its dependencies, including any you left out.
 
-On success, compare `review.next.json` with `cumulus.reviews.json`, check that the original file has stayed the same, and replace it. Run `cumulus check --require-reviews`. [Read the batch contract](FORMAT.md#review-a-batch).
+<!-- watch[cli.evidence] -->
+On success, compare `review.next.json` with `cumulus.reviews.json`, check that the original file has stayed the same, and replace it. Run `cumulus check` and any stricter checks your project requires. [Read the batch contract](FORMAT.md#review-a-batch).
 
 ## Check a pull request
 
-Commit `cumulus.tests.json` with all four cases alongside the four example files.
+Start with the four committed files. In CI, group repeated findings by source and show passage counts. The reviewer can open the passages locally.
 
 Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.17.0. The release tag identifies the source used to build the binaries.
 
@@ -341,18 +379,34 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - uses: vaportown/cumulus@c31483167270494ec71ba14cdf90fc336ed77d4e
-      - name: Check the passages affected by this pull request
+
+      - name: Report the passages to review
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: cumulus check --since "$BASE" --summary
-      - name: Test which claims each example edit reaches
-        run: cumulus test
+        run: cumulus affected --since "$BASE" --by-source
 ```
 
 <!-- claim[cli.setup] -->
 The action downloads one binary, checks its SHA-256 digest before execution, and puts `cumulus` on the path for later steps. Its outputs give the release `tag`, `version`, and source `commit`. The default pull request checkout contains a test merge. A depth of two includes its parents, including the base revision. If you check out the head branch directly, fetch the base commit too.
 
-The check compares sources with the base revision. The test applies the four edits in memory. If you have no cases yet, omit the `cumulus test` step.
+<!-- watch[cli.impact] -->
+The report exits 0 when it counts the two passages. An unknown revision or invalid registry exits 2. To print the passages, run `cumulus affected --since origin/main` locally if that revision is your base.
+
+### Choose when to stop a merge
+
+<!-- watch[cli.evidence] -->
+To keep the report and enforce deadlines and saved reviews, add a separate step that runs `cumulus check`. If every changed source should require evidence, replace the report’s `run` line with the following command. This check includes dependent claims and pending reviews outside the diff.
+
+```yaml
+run: cumulus check --since "$BASE" --summary
+```
+
+Once you commit `cumulus.tests.json`, add this step to replay the four edits in memory. A failed case means the example or the selection needs attention.
+
+```yaml
+- name: Test which claims each example edit reaches
+  run: cumulus test
+```
 
 <!-- watch[cli.coverage] -->
 Once the base branch contains `cumulus.json`, add this step after setup. The comparison can find an instruction that moved outside its marker even when nobody wrote a test for it.
@@ -374,7 +428,7 @@ With Cumulus 0.15 or later, combine `--fail-on-loss --fail-on-exclusion` to catc
 <!-- watch[cli.unclaimed] -->
 Add `--candidates` to the coverage step to list [unmarked changes](#find-a-claim-in-a-heading). Read both versions of each line before deciding whether it needs a marker.
 
-After recording evidence for every claim, add `--require-reviews` to `cumulus check`. This also flags changed prose, an expired assessment, or a missing review file. Test the gate by changing a qualifier beside a quote while leaving the quote intact.
+Use `--require-reviews` only when every claim needs current support, even if someone deletes the review file. Test that policy by changing a qualifier beside a quote while leaving the quote intact.
 
 ## Follow a source across repositories
 
@@ -454,7 +508,10 @@ cli.platforms  passages=unscanned
   Inspect the release assets and test the Linux download.
 ```
 
-Use the result to plan the review. In JSON, `"occurrences": null` means Cumulus skipped the documents. An empty array means it scanned them and found no passage for that claim. After the build, repeat the lookup without `--registry-only` and run `cumulus check --require-reviews`.
+Use the result to plan the review. In JSON, `"occurrences": null` means Cumulus skipped the documents. An empty array means it scanned them and found no passage for that claim.
+
+<!-- watch[cli.evidence] -->
+After the build, repeat the lookup without `--registry-only` and run `cumulus check` plus any stricter checks your project requires.
 
 ### Find the selector that changed
 

@@ -119,6 +119,7 @@
       ],
       "mentions": ["A removed flag shows up", "affected --since HEAD", "affected --repo", "affected --changes-only", "`--changes-only`", "Both comparisons read local Git objects"],
       "targets": [
+        {"path": "README.md", "quote": "run: cumulus affected", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus affected --since origin/main --summary` |", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus affected --since origin/main --changes-only` |", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `affected --since REF` |", "context": "line"},
@@ -222,7 +223,7 @@
         {"path": "VERIFICATION.md", "quote": "- `extra_range_work_charges_all_but_one_maximum`", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus test` |", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `test` |", "context": "line"},
-        {"path": "README.md", "quote": "run: cumulus test", "context": "line"}
+        {"path": "README.md", "quote": "run: cumulus test"}
       ],
       "review": "Replay the README changes and deliberately switch to a neighboring field. Check a false alert, a missed claim, and an invalid edit. Try a changed field, a missing field, null, mixed edit types, and the size limit in both roles. Compare generated results with independent file snapshots and check that a bound checkout stays unchanged. Remove the install marker, then check a qualifier and an unrelated heading. Compare edits in a combined manual with full scans. Remove an equality test while keeping the surrounding array watch. Check both affected and broken sets. Duplicate a boundary after the selected span. Compare the grouped result with independent scans and reverse the order of overlapping ranges at the budget limit."
     },
@@ -303,6 +304,7 @@
       "review": "Prepare a batch, edit one passage, and submit the original decisions. Check for empty output on failure. Try a missing middle review and an unrelated edit to a saved review. Compare prepare, record, and record-batch output with and without --json.",
       "sources": [
         {"path": "src/batch.rs"},
+        {"path": "src/main.rs", "line": "Prepare { .. } => true,"},
         {"path": "src/lib.rs", "line": ".or((self.require_reviews || batch.is_some()).then_some(30));"},
         {"path": "src/lib.rs", "line": "batch.overlay(date, &mut reviews)?;"},
         {"path": "src/main.rs", "range": {"start": "if matches!(cli.command, RecordBatch) {", "end": "let mode = match &cli.command {"}},
@@ -396,7 +398,7 @@
         {"path": "src/policy.rs", "range": {"start": "pub enum Assessment {", "end": "pub(crate) enum Admission {"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn finish_matches<T: Copy, E>(", "end": "start..end"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn valid_id(id: &[u8]) -> bool {", "end": "!escaped"}},
-        {"path": "src/main.rs", "range": {"start": "let require_reviews = match &cli.command {", "end": "let mut project = Project::open(\".\")?.require_reviews(require_reviews);"}},
+        {"path": "src/main.rs", "range": {"start": "| Chunks {", "end": "let mut project = Project::open(\".\")?.require_reviews(require_reviews);"}},
         {"path": "src/main.rs", "range": {"start": "Chunks {", "end": "jsonl: bool,"}},
         {"path": "src/main.rs", "line": "if require_reviews && analysis.pending().next().is_some() {"},
         {"path": "src/lib.rs", "line": "self.rows().filter(|row| row.status != Status::Ok)"},
