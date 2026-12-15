@@ -122,8 +122,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "README action 446eeca8 pins the immutable Cumulus 0.17.1 release at 5c31db47. The setup outputs and downloaded binary matched. The verified Apple silicon binary and the Cargo install from the public tag passed the starter workflow and all four cases. Removing the marker missed the download case. Actionlint passed and the installer tests rejected invalid downloads.",
-    "fingerprint": "7bf14ff7c2cb4979a237d63d054060cc86153c65123052195450959d73949176"
+    "evidence": "The action manifest pins the signed v0.18.0 release at 082eb958. All five asset digests matched. On Apple silicon the installer returned the release commit, tag, and version and installed the verified bytes. The four README cases, missing-marker check, and local measurement example passed. The README workflow references the 0.17.1 action at 446eeca8.",
+    "fingerprint": "5bdc59f4a1b1f32206125b3070a87687ebe8f2e97cc5926d81a88177962251cf"
   },
   "cli.spec": {
     "assessment": "supported",
