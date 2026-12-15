@@ -300,7 +300,11 @@ fn the_batch_in_the_readme_starts_from_the_platforms_example() {
             .len(),
         2
     );
-    let color = data[0].replace("blue", "green");
+    let mut release: Value = serde_json::from_str(data[0]).unwrap();
+    let original = release["color"].clone();
+    release["color"] = json!("green");
+    assert_ne!(original, release["color"]);
+    let color = release.to_string();
     fs::write(root.join("platforms.json"), &color).unwrap();
     let proposed = batch(root, &packet);
     fs::write(

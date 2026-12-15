@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Both 0.17.0 and the 0.17.1 build passed the four README cases and missed the download edit when its marker was removed. The test suites for source, field, and document edits passed. In the mixed fixture check enforced only the deadline and saved reviews before enabling the revision or all-claim policy.",
-    "fingerprint": "b52d960be66dab77626d1ed4fe91e1dd8f713856732fa07f470a22b3a8d0bf31"
+    "evidence": "Rust and signed Cumulus 0.18.0. Replayed the four README edits, including the color control. Removing the install marker missed the wording edit. A missing marker and a broad selection fail separately in the project tests. Checked the setup prompt through its final line and the nearby unmarked introduction. All 560 selector tests passed.",
+    "fingerprint": "8e094321463698763e54225ed519c348aeec53d3681ef30d3231963c79dd2200"
   },
   "cli.coverage": {
     "assessment": "supported",
@@ -25,9 +25,9 @@
   },
   "cli.demo": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "The 0.7.0 demo and a Git comparison of the README fixtures printed identical output at README.md line 2 and install.md line 4. Recoloring stayed quiet. A watch on a fence stopped at the sample marker. Quotes spanning the marker and opening words caught edits to both examples.",
-    "fingerprint": "02b8e75617ba532b60afdbf84d270800954f217ca2d8906f06b9c720b0a64bc7"
+    "date": "2026-12-15",
+    "evidence": "Cumulus 0.18.0 on Apple silicon. The signed binary, Cargo tag install, and source build all printed the two README passages without writing files. The starter reports the list change and ignores the color edit. Git saw one changed file and unchanged search results. The Homebrew formula pins the same asset. Homebrew fetched it locally but required newer build tools, so I also verified the signed download path.",
+    "fingerprint": "d37f7fd5577464aca4f1b5ce6c57bf678c6a749a3c2d75a9076996ec7ef5ed86"
   },
   "cli.discovery": {
     "assessment": "supported",
@@ -98,14 +98,14 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Cumulus 0.18.0, tests/probe_cli.rs and README examples. The qualifier and heading gave exits 0 and 1 with flags and stdin. The duplicate key failed with exit 2. Project bytes matched after all five commands and optional local totals counted five probes. The bound and dual role tests passed.",
-    "fingerprint": "56c7dac45f1b81a83e6adf9283022b5d38a00784a9492007aa81638f7d76d709"
+    "evidence": "Cumulus 0.18.0. The demo files stayed unchanged after the operating system probe reached cli.platforms and the color control exited 1. The tests cover broken selectors, both file roles, malformed input, and duplicate values. Editing the final instructions in the agent prompt reached the cases review and its dependent. Rephrasing the prompt introduction reached neither.",
+    "fingerprint": "4f59c1dbe28abdf4ea45d98198a09b76e603b10420c7185194f523c631d69a7c"
   },
   "cli.references": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Cumulus 0.18.0, tests/references.rs against RFC 3986 sections 3.4 and 3.5. Fragment, exact, graph, offline binding, and diamond cases passed. Missing documents stayed distinct from empty locations. Escaped text stayed on its own row.",
-    "fingerprint": "dbcba60c5b83d4bff79515f6aacc74a05386312a6b844400c24b6c48f22b9ca8"
+    "evidence": "Cumulus 0.18.0. With the vendor URL in the README registry, a page lookup and an exact fragment lookup both reported two passages. A different fragment in exact mode and a different query matched nothing. With the install guide missing, the registry-only result marked it unscanned. The Rust reference tests cover graph edges, repeated sources, and repository aliases.",
+    "fingerprint": "13936778d99b5c5837488e4c04cff4fbba944be301e7e52d130928f858a37d31"
   },
   "cli.rollup": {
     "assessment": "supported",
@@ -122,8 +122,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "The README pins setup action 51726c90 to the signed v0.18.0 release at 082eb958. The action installed the same Apple silicon bytes as the verified download and returned the expected version, commit, and tag. Both binaries and the Cargo install from that tag passed the starter report, four edit cases, missing marker, and local measurement example. The workflow passed actionlint.",
-    "fingerprint": "f749fbb09bd327753da62c83ae0acd054bb9212649b2f1edb2c39a01d93ed5ad"
+    "evidence": "Cumulus 0.18.0 release 082eb958, setup action 51726c90. Compared the Apple silicon and Linux names and digests with the release and verified two Apple silicon downloads using the GitHub CLI. Both installed files matched the signed asset and produced the demo. Three shells with substitute downloads stopped on unsupported targets, incomplete transfers, and failed verification. Packaging tests, the tag build, and the four starter edits passed.",
+    "fingerprint": "3fdef980717e5ff38efb7cfab99da6c36e3d4100165d481e609b3e4d27e716c3"
   },
   "cli.spec": {
     "assessment": "supported",
