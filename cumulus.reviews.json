@@ -116,8 +116,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Verified the signed 0.17.0 release at 5030ff2a, four binary digests, and SHA256SUMS. In an isolated runner the action reported that source commit, tag, and version. Its Apple silicon binary matched the signed download, passed the four README cases, and caught the removed download marker. The offline tests rejected invalid downloads on three targets. The README workflow pins 7ac3b29c for 0.16.0.",
-    "fingerprint": "7e070c1dec3fdbc4914771a0d2c4f2a584d9aca3c1fda7532c239758c12eff29"
+    "evidence": "Action c3148316 reports tag v0.17.0 and source 5030ff2a. Its installed Apple silicon binary matched the verified release. The action, signed download, and locked Cargo install passed the four README edits, flagged the missing download marker, unregistered move, and heading change, and accepted their repairs. The workflow and optional coverage step passed actionlint.",
+    "fingerprint": "0dbda40925e9ac0a0cac0e8a58bcfb8ad489673c6aefab3e87048636cbef4c23"
   },
   "cli.spec": {
     "assessment": "supported",
