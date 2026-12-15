@@ -1,6 +1,155 @@
 {
   "version": 1,
   "cases": {
+    "filter.result": {
+      "path": "src/main.rs",
+      "before": "let changed: Vec<_> = analysis.changes().collect();",
+      "after": "let changed: Vec<_> = analysis.pending().collect();",
+      "expect": [
+        "cli.impact",
+        "cli.selectors"
+      ],
+      "expectBroken": [
+        "cli.impact"
+      ]
+    },
+    "metrics.skip-changes": {
+      "path": "src/main.rs",
+      "before": "metrics.observe(&changed);",
+      "after": "drop(changed);",
+      "expect": [
+        "cli.metrics"
+      ],
+      "expectBroken": [
+        "cli.metrics"
+      ]
+    },
+    "metrics.skip-check": {
+      "path": "src/main.rs",
+      "before": "metrics.observe(&pending);",
+      "after": "drop(pending);",
+      "expect": [
+        "cli.metrics"
+      ],
+      "expectBroken": [
+        "cli.metrics"
+      ]
+    },
+    "metrics.command": {
+      "path": "src/main.rs",
+      "before": "measurement.finish(*status);",
+      "after": "drop(measurement);",
+      "expect": [
+        "cli.metrics"
+      ],
+      "expectBroken": [
+        "cli.metrics"
+      ]
+    },
+    "metrics.timer": {
+      "path": "src/metrics.rs",
+      "before": "if history.enabled {",
+      "after": "if true {",
+      "expect": [
+        "cli.metrics"
+      ],
+      "expectBroken": []
+    },
+    "metrics.scope": {
+      "path": "src/metrics/store.rs",
+      "before": "let dir = root.join(\"cumulus/metrics\");",
+      "after": "let dir = cwd.clone();",
+      "expect": [
+        "cli.metrics"
+      ],
+      "expectBroken": []
+    },
+    "metrics.retention": {
+      "path": "src/metrics/store.rs",
+      "before": "time::Duration::days(29)",
+      "after": "time::Duration::days(90)",
+      "expect": [
+        "cli.metrics"
+      ],
+      "expectBroken": []
+    },
+    "metrics.tally": {
+      "path": "src/metrics/totals.rs",
+      "before": "self.corrections != 0",
+      "after": "self.samples != 0",
+      "expect": [
+        "cli.metrics"
+      ],
+      "expectBroken": []
+    },
+    "metrics.expired": {
+      "path": "src/lib.rs",
+      "before": "Evidence::Current { expired: true, .. } => Some(Expired),",
+      "after": "Evidence::Current { expired: true, .. } => None,",
+      "expect": [
+        "cli.metrics"
+      ],
+      "expectBroken": []
+    },
+    "metrics.storage-test": {
+      "path": "src/metrics/store.rs",
+      "before": "date!(2028-03-01)",
+      "after": "date!(2032-03-01)",
+      "expect": [],
+      "expectBroken": []
+    },
+    "metrics.readme": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "The first review counts toward the time",
+      "after": "The first review contributes nothing toward the time",
+      "expect": [
+        "cli.metrics"
+      ]
+    },
+    "metrics.zero": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "cumulus metrics sample --minutes 3 --corrections 0",
+      "after": "cumulus metrics sample --minutes 3 --corrections 1",
+      "expect": [
+        "cli.metrics"
+      ]
+    },
+    "metrics.format": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "Stop collecting and keep the totals.",
+      "after": "Stop collecting and delete the totals.",
+      "expect": [
+        "cli.metrics"
+      ]
+    },
+    "metrics.privacy": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "The local totals contain counts",
+      "after": "Public totals contain counts",
+      "expect": [
+        "cli.metrics"
+      ]
+    },
+    "metrics.skill": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Skip untimed reviews.",
+      "after": "Estimate every untimed review.",
+      "expect": [
+        "cli.metrics"
+      ]
+    },
+    "metrics.heading": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "## Measure review time",
+      "after": "## Compare review time",
+      "expect": []
+    },
     "literals.key-cap": {
       "path": "src/literal.rs",
       "before": "const MAX_KEYS: usize = 2048;",

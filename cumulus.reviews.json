@@ -56,8 +56,8 @@
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "On the 0.17.1 build, rewording the sample without a saved review left the source report empty. The depth-two merge test reported two passages after Linux was removed, none for the color change, and exit 2 for an unknown revision. The Vapor replay distinguished the forge restriction from two unrelated changes.",
-    "fingerprint": "4bf8b8036d11ff9a7d2d037438a27e9f23f09652bfd7b174e488ab599398b650"
+    "evidence": "Cumulus 0.18.0 source, src/main.rs and tests/project.rs. The selected_changes test kept broken inputs and dependents, excluded unrelated review debt, and rejected invalid JSON. The Vapor replay found both forge instructions and ignored the copyright and enum order edits.",
+    "fingerprint": "dd33a2e8e5a3a317d5ade19f5dbc1843476e309e6c3d6dda6d0c10cf3a5525af"
   },
   "cli.inventory": {
     "assessment": "supported",
@@ -76,6 +76,12 @@
     "date": "2026-12-13",
     "evidence": "Compared adaptive endings with one direct substring test per phrase and group, including split Unicode, duplicate owners, interruptions, short hits, overlap, and a 16,385th phrase. The 2,099-phrase replay used 1,000,393,969 work units. Two runs with 12,000 extra references preserved every result. A 25,000-phrase scan beyond the limit exited 2 with empty output. The same registry with a shorter guide found the last phrase. Five review fixtures with common .html endings, short tags, and repeated near misses with one or 64 lengths completed with the same reports as 0.10.0. Kani verified leading-byte membership, suffix selection, monotonicity, exact comparisons, and group completion within the stated bounds.",
     "fingerprint": "19a77b8cd455cfaa9286e2cef95b864b1eaf7fbbc4dfb3b30e5ad99ed7905a97"
+  },
+  "cli.metrics": {
+    "assessment": "supported",
+    "date": "2026-12-15",
+    "evidence": "Cumulus 0.18.0 source, tests/metrics.rs and the daily totals property test. The same supporting review accompanied zero and one correction. The README example gave eight minutes per correction. Disabled collection created no state. Interrupted writes preserved the prior sample and collection left review output and exit codes intact.",
+    "fingerprint": "ff10a866529842c65700338272a02dc40af0bd0d2462aeb9fb1586c30f43e97b"
   },
   "cli.passages": {
     "assessment": "supported",
@@ -110,8 +116,8 @@
   "cli.selectors": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "The 0.17.1 selector tests matched grouped findings to claim IDs and source indices. The depth-two workflow reported one changed field and two passages. A wording edit without stored evidence left the source report empty.",
-    "fingerprint": "5425cad882691d5c76f9a28797d6c099c923aad360f22dd7fc17dafc79ae16fd"
+    "evidence": "Cumulus 0.18.0 source, tests/selector_report.rs and src/group.rs. Reconstructed all eight changed selector indices from the grouped output against 1e1536e. Each claim summary matched. The repeated path and shared source tests preserved separate indices and verdicts.",
+    "fingerprint": "c06fc8b42df27f4815c5d2d2dcea8b673b36484377af698cec780f5c8dbb7962"
   },
   "cli.setup": {
     "assessment": "supported",

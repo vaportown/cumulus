@@ -364,6 +364,45 @@ Groups follow the first occurrence of each complete source definition in the rep
 <!-- watch[cli.selectors] -->
 The text view also combines indices for a single claim when the file, selector kind, change flag, and problem agree. Check each listed index. The claim lines show the other reasons for review, such as a missing passage or a pending dependency.
 
+## Measure review time
+
+<!-- claim[cli.metrics] -->
+Cumulus 0.18 or later can [sample review work](README.md#measure-review-time) in one directory. Run `cumulus metrics` to inspect the setting and totals. Collection starts off. Review files, checks, and exit codes work the same with collection on.
+
+<!-- watch[cli.metrics] -->
+| Command | Effect in the current directory |
+| --- | --- |
+| `cumulus metrics enable` | Start or resume collecting daily totals. |
+| `cumulus metrics sample --minutes 2.5 --corrections 0` | Record one timed review with no corrections. |
+| `cumulus metrics miss --claim cli.platforms` | Count one mistake that escaped the report. Omit the claim for an unmarked passage. |
+| `cumulus metrics --days 7 --json` | Show totals for today and the preceding six UTC days, including a daily breakdown. |
+| `cumulus metrics disable` | Stop collecting and keep the totals. |
+| `cumulus metrics clear` | Stop collecting and delete the totals. |
+
+<!-- watch[cli.metrics] -->
+Choose reviews to sample before you know the outcome. Time active work from opening the findings through checking the passages. Exclude builds, waits, and interruptions. Enter the minutes as a decimal, from one second to 24 hours. Cumulus rounds to whole seconds. Count each distinct mistake the report helped you correct once across all formats. Track link repairs and selector maintenance separately.
+
+<!-- watch[cli.metrics] -->
+Use `--claim ID` on a sample that covers one claim. Omit it for a group. Cumulus checks the ID spelling and accepts IDs absent from the registry. Use `--unnecessary` only for a review you could have skipped. It requires zero corrections. A review can confirm an important instruction without changing it. Each `sample` or `miss` adds one observation.
+
+<!-- watch[cli.metrics] -->
+The report divides total active minutes by total corrections, including time spent on samples with zero corrections. With no corrections, `minutesPerCorrection` is `null` in JSON. Misses stay separate. A saved verdict, a change to a passage, or a command run cannot add a review sample.
+
+<!-- watch[cli.metrics] -->
+The CLI times registry commands from dispatch through output, excluding the metrics write. It skips `demo`, `spec`, and `metrics`. Command totals include runs, elapsed microseconds, exits with status 1, and errors with status 2. A rejected command line never reaches dispatch.
+
+<!-- watch[cli.metrics] -->
+Each `affected` or `check` report counts a claim once, even if several selectors or passages match. Repeat runs count again. Triggers can overlap. They distinguish changed sources, source problems, dependencies, missing passages, first reviews, changed evidence inputs, expired reviews, and unsupported verdicts. Use `--selectors` on the original command to locate a source.
+
+<!-- watch[cli.metrics] -->
+The text report shows up to ten claims by report count. JSON includes all claim IDs, trigger counts, command totals, and daily totals for days with observations. Use `--days` to select 1 to 30 UTC days ending today. The default is 30. The next write drops days older than this window.
+
+<!-- watch[cli.metrics] -->
+The local totals contain counts, durations, UTC dates, command names, trigger categories, and claim IDs. Cumulus omits the command line, file paths, passage text, and review evidence. The private file lives under `$XDG_STATE_HOME/cumulus/metrics` or `$HOME/.local/state/cumulus/metrics`. Its name uses a SHA-256 hash of the working directory path. Moving a checkout starts with collection off at the new path. Clear the totals before reusing a directory for another project.
+
+<!-- watch[cli.metrics] -->
+If Cumulus detects a problem saving a measurement, it warns on standard error and leaves the command result intact. The file limit is 4 MiB. If an update fails, inspect `cumulus metrics` before submitting another sample. Keep reports private.
+
 ## Export passages
 
 ```sh

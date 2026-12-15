@@ -112,7 +112,7 @@
         {"path": "src/history.rs"},
         {"path":"src/source.rs","range":{"start":"pub(crate) struct LinePlan<'a> {","end":"self.cache.insert(&source.key, value.clone());"}},
         {"path":"src/policy.rs","range":{"start":"pub(crate) enum LineHits {","end":"#[cfg(kani)]"}},
-        {"path": "src/main.rs", "line": "&analysis.changes().collect::<Vec<_>>(),"},
+        {"path": "src/main.rs", "line": "let changed: Vec<_> = analysis.changes().collect();"},
         {"path": "src/lib.rs", "line": "self.rows().filter(|row| row.affected)"},
         {"path": "src/lib.rs", "line": "impact.changed |= projection.changed;"},
         {"path": "src/policy.rs", "line": "self.changed |= parent.affected;"}
@@ -260,6 +260,21 @@
         {"path":"VERIFICATION.md","quote":"| Append a word to a caption","context":"line"}
       ],
       "terms": ["item pointer", "each selector"]
+    },
+    "cli.metrics": {
+      "maxAgeDays": 365,
+      "statement": "Local collection starts off. Command times and reported claims stay separate from sampled active time, corrections, unnecessary reviews, and misses.",
+      "sources": [
+        {"path": "src/metrics.rs"},
+        {"path": "src/metrics/store.rs", "range": {"start": "const LIMIT: u64 = 4 << 20;", "end": "#[cfg(test)]"}},
+        {"path": "src/metrics/totals.rs"},
+        {"path": "src/main.rs", "range": {"start": "let mut measurement = metrics::Measurement::start(&cli.command);", "end": "measurement.finish(*status);"}},
+        {"path": "src/main.rs", "line": "metrics.observe(&changed);"},
+        {"path": "src/main.rs", "line": "metrics.observe(&pending);"},
+        {"path": "src/lib.rs", "range": {"start": "pub fn review_triggers(&self) -> impl Iterator<Item = ReviewTrigger> {", "end": "/// Whether the reason at this position comes from a direct selector."}}
+      ],
+      "terms": ["cumulus metrics", "minutesPerCorrection"],
+      "review": "Run the two review histories and compare the identical verdicts with their different sampled outcomes. Check the README example in a fresh directory. Compare the command results with collection off and on. Inspect the private state, day limits, interrupted writes, and deletion."
     },
     "cli.evidence": {
       "maxAgeDays": 365,

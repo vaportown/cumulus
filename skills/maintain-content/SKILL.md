@@ -82,7 +82,14 @@ Group passages that rely on the same fact and review procedure. Separate claims 
 <!-- watch[cli.evidence] -->
 Choose a deadline with `maxAgeDays` when one claim needs recurring evidence. A saved review also creates a renewal obligation. `check --since` requires support for all changed source selections and their dependents. Reserve `--require-reviews` for a registry where every claim needs current evidence.
 
-To sample review cost, time the work from opening the findings through checking the passages. Pause for interruptions, builds, and CI. Count each distinct error in reader instructions once across all formats. Keep link repairs and selector maintenance separate. Divide total active minutes by errors corrected across the sample, including time on reviews with no corrections. If the sample yields none, report the minutes and zero corrections. Keep the sample private.
+<!-- watch[cli.metrics] -->
+With Cumulus 0.18 or later, run `cumulus metrics` to inspect local collection. Enable it only when the owner wants a sample. Choose reviews before seeing the outcome. Time active work from opening the findings through checking the passages. Pause for interruptions, builds, and CI. Keep the sample private.
+
+<!-- watch[cli.metrics] -->
+Count each distinct error the report helped you correct once across all formats. Keep link repairs and selector maintenance separate. For a timed three-minute review with no corrections, use `cumulus metrics sample --minutes 3 --corrections 0`. Skip untimed reviews. Use `cumulus metrics miss` for a mistake the report missed. Never infer corrections from a verdict, a diff, or a command count.
+
+<!-- watch[cli.metrics] -->
+Compare total active minutes with corrections across the sample, including reviews with no corrections. If the sample yields none, report the minutes and zero corrections. Use `cumulus metrics --json` to find recurring claims. Inspect the selectors and test a narrower rule against both a risky edit and a control.
 
 Use `<!-- claim[cli.platforms] -->` for a direct Markdown assertion and `// watch[cli.platforms]` for related code. Use a unique quote if the renderer rejects comments. Scope repeated captions or narration with `pointer` and `scene`. Pair positional selectors with an identity check.
 

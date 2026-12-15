@@ -1,6 +1,6 @@
 [package]
 name = "cumulus"
-version = "0.17.1"
+version = "0.18.0"
 edition = "2024"
 rust-version = "1.90"
 license = "MIT"
@@ -17,7 +17,7 @@ anyhow = "1"
 clap = { version = "4.6", features = ["derive"] }
 indexmap = { version = "2", features = ["serde"] }
 regex = "1"
-rustix = { version = "1", features = ["fs"] }
+rustix = { version = "1", features = ["fs", "process"] }
 ryu = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order", "raw_value"] }
