@@ -544,3 +544,110 @@ fn help_shows_how_to_count_a_review_with_no_corrections() {
     assert!(help.contains("cumulus metrics sample --minutes 3 --corrections 0"));
     assert!(!ex.state.exists());
 }
+
+#[test]
+fn collection_must_stay_enabled_until_output_finishes() {
+    use std::{io::Read, process::Stdio};
+    let ex = Example::new();
+    // The result exceeds the pipe buffer. Read the first byte after dispatch
+    // and leave the writer blocked while the setting changes.
+    fs::write(
+        ex.root.join("guide.md"),
+        format!(
+            "<!-- claim[cli.platforms] -->\n{}",
+            "Linux ".repeat(100_000)
+        ),
+    )
+    .unwrap();
+    let check = || {
+        let mut child = ex
+            .cli()
+            .args(["check", "--require-reviews", "--json"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child.stdout.as_mut().unwrap().read_exact(&mut [0]).unwrap();
+        assert!(child.try_wait().unwrap().is_none());
+        child
+    };
+    let finish = |child: std::process::Child| {
+        let out = child.wait_with_output().unwrap();
+        assert_eq!(out.status.code(), Some(1));
+        assert!(out.stderr.is_empty());
+    };
+    ex.run(&["metrics", "enable"], 0);
+    ex.run(&["metrics", "disable"], 0);
+    let first = check();
+    ex.run(&["metrics", "enable"], 0);
+    finish(first);
+    assert_eq!(ex.metrics()["commands"], json!({}));
+    for action in ["clear", "disable"] {
+        let running = check();
+        ex.run(&["metrics", action], 0);
+        ex.run(&["metrics", "enable"], 0);
+        finish(running);
+        assert_eq!(ex.metrics()["reports"], 0);
+    }
+    let current = check();
+    ex.run(&["metrics", "enable"], 0);
+    ex.run(&["metrics", "miss"], 0);
+    finish(current);
+    assert_eq!(ex.metrics()["reports"], 1);
+    assert_eq!(ex.metrics()["misses"], 1);
+}
+
+#[test]
+fn unfinished_reports_count_only_the_timed_command() {
+    use std::{os::fd::OwnedFd, os::unix::net::UnixStream, process::Stdio};
+    let ex = Example::new();
+    ex.run(&["metrics", "enable"], 0);
+    for size in [1, 10_000] {
+        fs::write(
+            ex.root.join("guide.md"),
+            format!("<!-- claim[cli.platforms] -->\n{}", "sample ".repeat(size)),
+        )
+        .unwrap();
+        for (command, code) in [
+            (["check", "--require-reviews", "--json"], 1),
+            (["affected", "--since", "HEAD"], 2),
+        ] {
+            ex.drop_linux();
+            let (reader, writer) = UnixStream::pair().unwrap();
+            drop(reader);
+            let out = ex
+                .cli()
+                .args(command)
+                .stdout(Stdio::from(OwnedFd::from(writer)))
+                .output()
+                .unwrap();
+            assert_eq!(out.status.code(), Some(code));
+            assert!(!out.stderr.is_empty());
+        }
+    }
+    let summary = ex.metrics();
+    assert_eq!(summary["commands"]["check"]["exit1"], 2);
+    assert_eq!(summary["commands"]["affected"]["errors"], 2);
+    assert_eq!(summary["reports"], 0);
+}
+
+#[test]
+fn metrics_accepts_json_in_all_positions_and_hides_unrelated_options() {
+    let ex = Example::new();
+    for args in [
+        ["--json", "metrics", "enable"],
+        ["metrics", "--json", "enable"],
+        ["metrics", "enable", "--json"],
+    ] {
+        let raw = ex.run(&args, 0);
+        assert_eq!(
+            serde_json::from_slice::<Value>(&raw.stdout).unwrap()["enabled"],
+            true
+        );
+    }
+    assert!(
+        !String::from_utf8(ex.run(&["metrics", "--help"], 0).stdout)
+            .unwrap()
+            .contains("--repo")
+    );
+}

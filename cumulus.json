@@ -147,7 +147,7 @@
     },
     "cli.bindings": {
       "maxAgeDays": 180,
-      "statement": "The CLI accepts repository bindings on either side of a command, keeps distinct names, and rejects a second binding for the same name.",
+      "statement": "Commands that take repository bindings accept them on either side, keep distinct names, and reject a second binding for the same name.",
       "sources": [
         {"path": "src/main.rs", "range": {"start": "struct Cli {", "end": "repositories: Repositories,"}},
         {"path": "src/main.rs", "range": {"start": "struct Repositories {", "end": "Ok(cli)"}},
@@ -268,7 +268,7 @@
         {"path": "src/metrics.rs"},
         {"path": "src/metrics/store.rs", "range": {"start": "const LIMIT: u64 = 4 << 20;", "end": "#[cfg(test)]"}},
         {"path": "src/metrics/totals.rs"},
-        {"path": "src/main.rs", "range": {"start": "let mut measurement = metrics::Measurement::start(&cli.command);", "end": "measurement.finish(*status);"}},
+        {"path": "src/main.rs", "range": {"start": "let mut measurement = metrics::Measurement::start(&cli.command);", "end": "measurement.finish(*status, result.is_ok());"}},
         {"path": "src/main.rs", "line": "metrics.observe(&changed);"},
         {"path": "src/main.rs", "line": "metrics.observe(&pending);"},
         {"path": "src/lib.rs", "range": {"start": "pub fn review_triggers(&self) -> impl Iterator<Item = ReviewTrigger> {", "end": "/// Whether the reason at this position comes from a direct selector."}}
@@ -434,7 +434,7 @@
     },
     "cli.probe": {
       "statement": "A probe applies one literal or JSON field edit in memory to every registered role of a path. It reports affected claims, dependents, and direct source failures. It accepts a JSON edit on standard input. A quiet edit exits 1. An invalid edit exits 2.",
-      "review": "Run both install.md examples and inspect their exit codes. Compare the two roles of a single file with independent scans. Check a bound source, overlapping matches, deletion, an unregistered path, and an unrelated heading. Compare flags with standard input. Edit repeated caption and speech values separately. Check a field, a retraction, and a date in an upstream receipt. Try a duplicate key, a lost quote, and a malformed edit. Keep the proposed text out of diagnostics. Confirm no file changes.",
+      "review": "Run both install.md examples and inspect their exit codes. Compare the two roles of a single file with independent scans. Check a bound source, overlapping matches, deletion, an unregistered path, and an unrelated heading. Compare flags with standard input. Edit repeated caption and speech values separately. Check a field, a retraction, and a date in an upstream receipt. Try a duplicate key, a lost quote, and a malformed edit. Keep the proposed text out of diagnostics. Confirm no project files change.",
       "maxAgeDays": 180,
       "dependsOn": [
         "cli.cases"

@@ -247,6 +247,7 @@ dependencies = [
  "aho-corasick",
  "anyhow",
  "clap",
+ "getrandom",
  "indexmap",
  "proptest",
  "regex",

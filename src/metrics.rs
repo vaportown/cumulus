@@ -16,7 +16,6 @@ use time::OffsetDateTime;
 use totals::{Outcomes, Totals};
 
 #[derive(clap::Args)]
-#[command(args_conflicts_with_subcommands = true)]
 pub(super) struct Args {
     /// Include today and the preceding UTC days, up to 30 days in total
     #[arg(long, value_parser = clap::value_parser!(u8).range(1..=30))]
@@ -72,6 +71,10 @@ fn seconds(minutes: &str) -> Result<u32, String> {
 
 impl Args {
     pub fn run(&self, machine: bool, out: &mut impl Write) -> Result<()> {
+        ensure!(
+            self.action.is_none() || self.days.is_none(),
+            "use --days with the metrics report"
+        );
         let today = OffsetDateTime::now_utc().date();
         let location = Location::here()?;
         let store = location.open(matches!(self.action, Some(Action::Enable)))?;
@@ -86,11 +89,16 @@ impl Args {
         };
         let message = match &self.action {
             Some(Action::Enable) => {
-                history.enabled = true;
+                if history.generation.is_none() {
+                    history.generation =
+                        Some(getrandom::u64().map_err(|_| {
+                            anyhow::anyhow!("cannot start a new metrics collection")
+                        })?);
+                }
                 "Local metrics on for this directory."
             }
             Some(Action::Disable) => {
-                history.enabled = false;
+                history.generation = None;
                 "Local metrics off. Saved totals retained."
             }
             Some(Action::Clear) => "Local metrics off. Saved totals deleted.",
@@ -133,7 +141,7 @@ impl Args {
         };
         if let Some(store) = store
             && !matches!(self.action, None | Some(Action::Clear))
-            && (history.enabled || location.present())
+            && (history.generation.is_some() || location.present())
         {
             store.save(&history)?;
         }
@@ -145,9 +153,23 @@ impl Args {
     }
 }
 
+struct Active {
+    location: Location,
+    generation: u64,
+    name: &'static str,
+    start: Instant,
+}
+
+fn warn() {
+    let _ = writeln!(
+        io::stderr().lock(),
+        "cumulus: skipped a local measurement. Run 'cumulus metrics' to inspect the totals."
+    );
+}
+
 #[derive(Default)]
 pub(super) struct Measurement {
-    active: Option<(Location, &'static str, Instant)>,
+    active: Option<Active>,
     data: Totals,
 }
 
@@ -173,7 +195,27 @@ impl Measurement {
         let active = Location::here()
             .ok()
             .filter(Location::present)
-            .map(|location| (location, name, Instant::now()));
+            .and_then(|location| {
+                let today = OffsetDateTime::now_utc().date();
+                let generation = match location.open(false) {
+                    Ok(Some(store)) => store.read(today).map(|h| h.generation),
+                    Ok(None) => return None,
+                    Err(err) => Err(err),
+                };
+                match generation {
+                    Ok(Some(generation)) => Some(Active {
+                        location,
+                        generation,
+                        name,
+                        start: Instant::now(),
+                    }),
+                    Ok(None) => None,
+                    Err(_) => {
+                        warn();
+                        None
+                    }
+                }
+            });
         Self {
             active,
             ..Default::default()
@@ -186,17 +228,28 @@ impl Measurement {
         }
     }
 
-    pub fn finish(mut self, status: u8) {
-        let Some((location, name, start)) = self.active else {
+    pub fn finish(mut self, status: u8, complete: bool) {
+        let Some(Active {
+            location,
+            generation,
+            name,
+            start,
+        }) = self.active
+        else {
             return;
         };
+        // A closed output pipe can fail during the report or the final flush.
+        // Time the command in either case, but count only complete reports.
+        if !complete {
+            self.data = Totals::default();
+        }
         let elapsed = start.elapsed().as_micros().try_into().unwrap_or(u64::MAX);
         self.data.command(name, elapsed, status);
         let today = OffsetDateTime::now_utc().date();
         let save = || -> Result<()> {
             if let Some(store) = location.open(false)? {
                 let mut history = store.read(today)?;
-                if history.enabled {
+                if history.generation == Some(generation) {
                     history.add(today, &self.data);
                     store.save(&history)?;
                 }
@@ -205,10 +258,7 @@ impl Measurement {
         };
         // An optional measurement can never change the command's exit code.
         if save().is_err() {
-            let _ = writeln!(
-                io::stderr().lock(),
-                "cumulus: could not save local metrics. Run 'cumulus metrics' to inspect them."
-            );
+            warn();
         }
     }
 }

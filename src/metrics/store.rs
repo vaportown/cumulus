@@ -28,7 +28,9 @@ const READ: OFlags = OFlags::RDONLY
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct History {
-    pub enabled: bool,
+    // Each opt-in has a different local generation. A command spanning
+    // disable or clear must not write into a subsequent collection.
+    pub generation: Option<u64>,
     days: BTreeMap<String, Totals>,
 }
 
@@ -39,7 +41,7 @@ impl History {
 
     pub fn record(&mut self, date: Date, claim: Option<&str>, outcome: Outcomes) -> Result<()> {
         ensure!(
-            self.enabled,
+            self.generation.is_some(),
             "run 'cumulus metrics enable' in this directory first"
         );
         self.days
@@ -61,12 +63,12 @@ impl History {
         }
         if machine {
             let mut report = totals.report()?;
-            report["enabled"] = self.enabled.into();
+            report["enabled"] = self.generation.is_some().into();
             report["days"] = days.into();
             report["daily"] = daily.into();
             crate::json(out, &report)
         } else {
-            totals.print(out, self.enabled, days)
+            totals.print(out, self.generation.is_some(), days)
         }
     }
 
@@ -246,7 +248,7 @@ mod tests {
             days in 1u8..=30,
         ) {
             let today=date!(2028-03-01);
-            let mut history=History { enabled:true,..Default::default() };
+            let mut history=History { generation:Some(1),..Default::default() };
             let mut seconds=0;
             let mut corrections=0;
             let mut zeros=0;

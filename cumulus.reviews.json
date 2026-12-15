@@ -7,9 +7,9 @@
   },
   "cli.bindings": {
     "assessment": "supported",
-    "date": "2026-12-13",
-    "evidence": "A second checkout for the same price alias hid the first one. Replayed all 130 CLI combinations. Both option spellings preserved distinct aliases on either side of the command. Repeated aliases returned 2 in either order. The option terminator preserved a literal URL. Generated cases included spaces and equals signs in paths. Tested an absent checkout on references and on a full check.",
-    "fingerprint": "a657d746bdda23eee3b4f52be9c2a804aa884ab464d76c20b3e9787fe06f80c8"
+    "date": "2026-12-15",
+    "evidence": "Cumulus 0.18.0, tests/references.rs and CLI properties. Distinct price and copy bindings selected the intended sources. Duplicate names failed in both orders. The metrics command hides the unrelated repository option and accepts the global JSON flag in all positions.",
+    "fingerprint": "e03a52c7360046ffb20d4cc6e1678cf96f2cd3497c16a99bc0ac870d75382b71"
   },
   "cli.cases": {
     "assessment": "supported",
@@ -80,8 +80,8 @@
   "cli.metrics": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Cumulus 0.18.0 source, tests/metrics.rs and the daily totals property test. The same supporting review accompanied zero and one correction. The README example gave eight minutes per correction. Disabled collection created no state. Interrupted writes preserved the prior sample and collection left review output and exit codes intact.",
-    "fingerprint": "ff10a866529842c65700338272a02dc40af0bd0d2462aeb9fb1586c30f43e97b"
+    "evidence": "Cumulus 0.18.0, tests/metrics.rs and the daily totals property test. Identical supporting evidence accompanied zero and one correction. The README sample returned eight minutes per correction. Reset, interrupted writes, concurrent updates, and closed output pipes kept the expected counts. Disabled collection created no files.",
+    "fingerprint": "7732d569b6a058974d20e33c41264afb090c5e1c5b3bf7732e014249e33055a3"
   },
   "cli.passages": {
     "assessment": "supported",
@@ -98,14 +98,14 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "The 0.17.1 README test replayed the download restriction, heading, and two field edits. Only the restriction and the platform list change reached cli.platforms. The probe and pointer tests passed, and the in-memory edits left the input files intact.",
-    "fingerprint": "ea676b0334fe6f8df3757487f8fa1d0cdd94a8dca558be6fb676ccb5754a95a9"
+    "evidence": "Cumulus 0.18.0, tests/probe_cli.rs and README examples. The qualifier and heading gave exits 0 and 1 with flags and stdin. The duplicate key failed with exit 2. Project bytes matched after all five commands and optional local totals counted five probes. The bound and dual role tests passed.",
+    "fingerprint": "56c7dac45f1b81a83e6adf9283022b5d38a00784a9492007aa81638f7d76d709"
   },
   "cli.references": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "The 0.17.1 reference tests exercised URL fragments, aliases, dependency lookup, and registry-only reports. After repairing the missing build the README test found both passages again. The JSON null example and the instruction to run check after the build were probed separately.",
-    "fingerprint": "b3abe8c3e597fd97a7cc11866bcb0bd54afab8f0f0978d47a5c608d73aedb1e6"
+    "evidence": "Cumulus 0.18.0, tests/references.rs against RFC 3986 sections 3.4 and 3.5. Fragment, exact, graph, offline binding, and diamond cases passed. Missing documents stayed distinct from empty locations. Escaped text stayed on its own row.",
+    "fingerprint": "dbcba60c5b83d4bff79515f6aacc74a05386312a6b844400c24b6c48f22b9ca8"
   },
   "cli.rollup": {
     "assessment": "supported",
@@ -116,8 +116,8 @@
   "cli.selectors": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Cumulus 0.18.0 source, tests/selector_report.rs and src/group.rs. Reconstructed all eight changed selector indices from the grouped output against 1e1536e. Each claim summary matched. The repeated path and shared source tests preserved separate indices and verdicts.",
-    "fingerprint": "c06fc8b42df27f4815c5d2d2dcea8b673b36484377af698cec780f5c8dbb7962"
+    "evidence": "Cumulus 0.18.0, tests/selector_report.rs and src/group.rs. Reconstructed the nine changed indices from the grouped comparison with 1e1536e. All five claim summaries matched. Shared, repeated, and broken selectors retained their owners and indices.",
+    "fingerprint": "819def41838ab8ca9983fcb976129df4f204aa16acce0004824e0e465889a2cb"
   },
   "cli.setup": {
     "assessment": "supported",

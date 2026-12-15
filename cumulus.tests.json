@@ -37,7 +37,7 @@
     },
     "metrics.command": {
       "path": "src/main.rs",
-      "before": "measurement.finish(*status);",
+      "before": "measurement.finish(*status, result.is_ok());",
       "after": "drop(measurement);",
       "expect": [
         "cli.metrics"
@@ -48,7 +48,7 @@
     },
     "metrics.timer": {
       "path": "src/metrics.rs",
-      "before": "if history.enabled {",
+      "before": "if history.generation == Some(generation) {",
       "after": "if true {",
       "expect": [
         "cli.metrics"
@@ -141,6 +141,33 @@
       "after": "Estimate every untimed review.",
       "expect": [
         "cli.metrics"
+      ]
+    },
+    "metrics.reset": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "excludes commands already in progress",
+      "after": "includes commands already in progress",
+      "expect": [
+        "cli.metrics"
+      ]
+    },
+    "metrics.abort": {
+      "path": "src/metrics.rs",
+      "before": "if !complete {",
+      "after": "if complete {",
+      "expect": [
+        "cli.metrics"
+      ],
+      "expectBroken": []
+    },
+    "probe.project": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "The probe writes no project files",
+      "after": "The probe writes two project files",
+      "expect": [
+        "cli.probe"
       ]
     },
     "metrics.heading": {

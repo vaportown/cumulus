@@ -51,6 +51,7 @@ fn parse_cli(
 ) -> clap::error::Result<Cli> {
     let mut matches = Cli::command()
         .mut_subcommands(Repositories::augment_args)
+        .mut_subcommand("metrics", |cmd| cmd.mut_arg("repo", |arg| arg.hide(true)))
         .try_get_matches_from(args)?;
     let after = matches
         .subcommand()
@@ -408,7 +409,7 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
     if result.is_err() && *status == 0 {
         *status = 2;
     }
-    measurement.finish(*status);
+    measurement.finish(*status, result.is_ok());
     result
 }
 
