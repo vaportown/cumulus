@@ -22,7 +22,7 @@ use time::OffsetDateTime;
     about = "Find instructions to review when their sources change.\n\n\
         Start with one decision, such as which build to download.\n  \
         cumulus demo                   Try a release change in memory\n  \
-        cumulus affected --since HEAD  Review local changes with cumulus.json\n\n\
+        cumulus affected --since HEAD  Review local source changes with cumulus.json\n\n\
         Require evidence when a mistake would change what a reader does."
 )]
 struct Cli {
@@ -179,7 +179,10 @@ enum Command {
     },
     /// Show a claim and its review instructions
     Explain { id: String },
-    /// Print blank decisions for the named claims, or all pending reviews
+    /// Prepare review decisions for specific claim IDs
+    ///
+    /// Pass one or more IDs, as in `cumulus prepare cli.platforms`. Without IDs,
+    /// include every claim due under `check --require-reviews`, even when `check` passes.
     Prepare { ids: Vec<String> },
     /// Read completed decisions on stdin. Print the full review map as JSON on success.
     RecordBatch,

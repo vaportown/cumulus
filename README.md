@@ -80,7 +80,7 @@ cumulus affected --since HEAD
 ```
 
 <!-- watch[cli.impact] -->
-Both runs exit 0. The pointer limits the comparison to operating systems. You can stop here without creating a review file. Restore the original list before trying the next edit.
+Both runs exit 0. The pointer limits the comparison to operating systems. With these four files, rewording a marked sentence alone won’t show up in the source comparison. You can stop here without creating a review file. Restore the original list before trying the next edit.
 
 ### Find related wording without requiring review
 
@@ -334,14 +334,21 @@ Inspect the result before replacing `cumulus.reviews.json`. The shell truncates 
 
 ## Review several claims together
 
-When the same release changes a guide, a pricing page, and a video script, collect the pending claims before you start reading. With Cumulus 0.4 or later, run these steps from the project root.
+Pass the IDs you plan to review, separated by spaces. Start with the download claim from the example. Run these commands from the project root with Cumulus 0.4 or later.
 
 ```sh
-cumulus prepare > decisions.json
+cumulus prepare cli.platforms > decisions.json
+```
+
+Without IDs, `cumulus prepare` lists every claim due under `check --require-reviews`, including claims that your project may leave optional.
+
+Inspect the passages and their sources before recording a decision.
+
+```sh
 cumulus chunks cli.platforms
 ```
 
-Open `decisions.json`. An empty `decisions` object means every review is current. To revisit a specific claim, run `cumulus prepare cli.platforms > decisions.json`. Keep only the IDs you can assess. For each one, fill in `assessment` and `evidence`. Use `inconclusive` if the release report is missing. Keep `base` and each `fingerprint` as Cumulus supplied them.
+In `decisions.json`, keep only the IDs you can assess. For each one, fill in `assessment` and `evidence`. Use `inconclusive` if the release report is missing. Keep `base` and each `fingerprint` as Cumulus supplied them.
 
 ```sh
 cumulus record-batch < decisions.json > review.next.json
@@ -349,7 +356,8 @@ cumulus record-batch < decisions.json > review.next.json
 
 Cumulus reads the project once for the batch. If a selected passage, its sources, or the saved reviews changed while you were reading, the command stops without printing a review map. Prepare a fresh file and recheck the affected decisions. A supported claim needs current support for its dependencies, including any you left out.
 
-On success, compare `review.next.json` with `cumulus.reviews.json`, check that the original file has stayed the same, and replace it. Run `cumulus check --require-reviews`. [Read the batch contract](FORMAT.md#review-a-batch).
+<!-- watch[cli.evidence] -->
+On success, compare `review.next.json` with `cumulus.reviews.json`, check that the original file has stayed the same, and replace it. Run `cumulus check` and any stricter checks your project requires. [Read the batch contract](FORMAT.md#review-a-batch).
 
 ## Check a pull request
 
@@ -500,7 +508,10 @@ cli.platforms  passages=unscanned
   Inspect the release assets and test the Linux download.
 ```
 
-Use the result to plan the review. In JSON, `"occurrences": null` means Cumulus skipped the documents. An empty array means it scanned them and found no passage for that claim. After the build, repeat the lookup without `--registry-only` and run `cumulus check --require-reviews`.
+Use the result to plan the review. In JSON, `"occurrences": null` means Cumulus skipped the documents. An empty array means it scanned them and found no passage for that claim.
+
+<!-- watch[cli.evidence] -->
+After the build, repeat the lookup without `--registry-only` and run `cumulus check` plus any stricter checks your project requires.
 
 ### Find the selector that changed
 

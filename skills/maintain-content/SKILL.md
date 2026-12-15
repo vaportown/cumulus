@@ -130,7 +130,9 @@ When `before` stops matching, read the new input and choose an equivalent edit. 
 
 ## Record the decision
 
-For a review that spans edits, start with `cumulus prepare > decisions.json` in Cumulus 0.4 or later. Inspect the sources and passages before filling in `assessment` and `evidence`. Remove any IDs you did not assess. Preserve the base and fingerprints. Run `cumulus record-batch < decisions.json > review.next.json`. If the batch fails, inspect the new inputs and prepare fresh decisions. Never copy a verdict onto a new fingerprint without checking the change.
+For a review that spans edits, name the claims you plan to assess. For example, run `cumulus prepare cli.platforms > decisions.json` with Cumulus 0.4 or later. Without IDs, `cumulus prepare` includes every claim due under `check --require-reviews`, even when the project leaves some reviews optional.
+
+Inspect the sources and passages before filling in `assessment` and `evidence`. Remove any IDs you did not assess. Preserve the base and fingerprints. Run `cumulus record-batch < decisions.json > review.next.json`. If the batch fails, inspect the new inputs and prepare fresh decisions. Never copy a verdict onto a new fingerprint without checking the change.
 
 Review dependencies first. If the evidence is conflicting or insufficient, record `contradicted` or `inconclusive` with the outstanding question. Record `supported` only after verifying every linked passage. Give a reproducible reference and the result.
 

@@ -811,7 +811,8 @@
       "path": "src/main.rs",
       "before": "| Chunks {\n            require_reviews, ..",
       "after": "| Check {\n            require_reviews, ..",
-      "expect": ["cli.evidence", "cli.passages"]
+      "expect": ["cli.evidence", "cli.passages"],
+      "expectBroken": ["cli.passages"]
     },
     "passages.gate-agents": {
       "kind": "document",
@@ -2216,6 +2217,33 @@
       "after": "## Trace an outside change",
       "expect": [],
       "kind": "document"
+    },
+    "batch.named-readme": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "cumulus prepare cli.platforms > decisions.json",
+      "after": "cumulus prepare > decisions.json",
+      "expect": ["cli.batch"]
+    },
+    "control.batch-heading": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "## Review several claims together",
+      "after": "## Review a batch",
+      "expect": []
+    },
+    "batch.all-pending": {
+      "path": "src/main.rs",
+      "before": "Prepare { .. } => true,",
+      "after": "Prepare { .. } => false,",
+      "expect": ["cli.batch", "cli.evidence"],
+      "expectBroken": ["cli.batch"]
+    },
+    "control.batch-help": {
+      "path": "src/main.rs",
+      "before": "Prepare review decisions for specific claim IDs",
+      "after": "Prepare decisions for named claims",
+      "expect": []
     },
     "batch.destination-readme": {
       "path": "README.md",

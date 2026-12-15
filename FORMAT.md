@@ -167,7 +167,8 @@ For a field edit, Cumulus 0.11.1 and later can skip unrelated source pointers af
 
 Cumulus 0.9.1 and later scan the requested lines and range boundaries together for each version of a file. A `line` check requires at least one match. A `range` check reads to the end of the file to rule out duplicates. The work budget counts one file pass, including the longest selected range, plus the length of every other selected range. Overlapping ranges can exhaust it. Choose short boundaries around the behavior you need to verify.
 
-Case definitions do not enter review fingerprints unless a claim selects the suite file itself. Run `cumulus check --require-reviews` separately for missing passages, failed assertions on other sources, and expired evidence. Test coverage depends on which changes the author thought to model.
+<!-- watch[cli.evidence] -->
+Case definitions do not enter review fingerprints unless a claim selects the suite file itself. Run `cumulus check` separately for missing passages, failed assertions on other sources, and expired evidence. Include any stricter checks your project requires. Test coverage depends on which changes the author thought to model.
 
 ## Keep review evidence
 
@@ -194,7 +195,7 @@ Removing the second record makes its review optional again. A deadline keeps the
 
 ### Review a batch
 
-With Cumulus 0.4 or later, `cumulus prepare [ID ...]` prints a JSON object. With no IDs it lists the claims due under `check --require-reviews`. Named IDs can include reviewed claims. An empty `decisions` object means there is nothing to fill in.
+With Cumulus 0.4 or later, `cumulus prepare cli.platforms` prints a JSON object for that claim. Separate multiple IDs with spaces. Named IDs can include reviewed claims. Without IDs, `cumulus prepare` lists all claims due under `check --require-reviews`, including those without a deadline or saved review. An empty `decisions` object means there is nothing to fill in.
 
 | Field | Meaning |
 | --- | --- |

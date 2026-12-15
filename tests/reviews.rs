@@ -276,14 +276,14 @@ fn the_batch_in_the_readme_starts_from_the_platforms_example() {
         fs::write(root.join(name), value).unwrap();
     }
     for command in [
-        "cumulus prepare > decisions.json",
+        "cumulus prepare cli.platforms > decisions.json",
         "cumulus chunks cli.platforms",
         "cumulus record-batch < decisions.json > review.next.json",
         "cumulus chunks --require-reviews --jsonl",
     ] {
         assert!(guide.lines().any(|line| line == command));
     }
-    let packet = prepare(root, &[]);
+    let packet = prepare(root, &["cli.platforms"]);
     let strict = || {
         call(root, &["check", "--require-reviews"], &[])
             .status

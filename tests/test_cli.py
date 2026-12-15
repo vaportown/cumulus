@@ -30,11 +30,13 @@ class Test(unittest.TestCase):
             version=1, documents=["readme.md"], claims={"cli.os": self.claim}
         )
 
-    def cli(self, *args, code=0, raw=None):
+    def cli(self, *args, code=0, raw=None, stdin=None):
         (self.root / "cumulus.json").write_text(
             json.dumps(self.config) if raw is None else raw
         )
-        p = subprocess.run([CLI, *args], cwd=self.root, capture_output=True, text=True)
+        p = subprocess.run(
+            [CLI, *args], cwd=self.root, input=stdin, capture_output=True, text=True
+        )
         self.assertEqual(p.returncode, code, (p.stdout, p.stderr))
         if code == 2:
             self.assertEqual(p.stdout, "")
@@ -81,7 +83,15 @@ class Test(unittest.TestCase):
         self.assertIn("cli.os", pending)
         self.assertNotIn("cli.color", pending)
         self.source.write_text('{"os":["linux"],"color":false}')
-        self.record()
+        self.assertIn("cumulus prepare cli.platforms", self.cli("prepare", "--help"))
+        packet = json.loads(self.cli("prepare", "cli.os"))
+        self.assertEqual(list(packet["decisions"]), ["cli.os"])
+        packet["decisions"]["cli.os"].update(assessment="supported", evidence="Build 17")
+        saved = self.cli("record-batch", stdin=json.dumps(packet))
+        self.assertEqual(list(json.loads(saved)), ["cli.os"])
+        (self.root / "cumulus.reviews.json").write_text(saved)
+        self.cli("check")
+        self.assertEqual(list(json.loads(self.cli("prepare"))["decisions"]), ["cli.color"])
         self.assertIn("cli.color", self.cli(*args))
         self.assertIn("cli.color", self.cli("check", "--since", "HEAD", code=1))
         self.assertIn("cli.color", self.cli("check", "--require-reviews", code=1))

@@ -304,6 +304,7 @@
       "review": "Prepare a batch, edit one passage, and submit the original decisions. Check for empty output on failure. Try a missing middle review and an unrelated edit to a saved review. Compare prepare, record, and record-batch output with and without --json.",
       "sources": [
         {"path": "src/batch.rs"},
+        {"path": "src/main.rs", "line": "Prepare { .. } => true,"},
         {"path": "src/lib.rs", "line": ".or((self.require_reviews || batch.is_some()).then_some(30));"},
         {"path": "src/lib.rs", "line": "batch.overlay(date, &mut reviews)?;"},
         {"path": "src/main.rs", "range": {"start": "if matches!(cli.command, RecordBatch) {", "end": "let mode = match &cli.command {"}},
@@ -397,7 +398,7 @@
         {"path": "src/policy.rs", "range": {"start": "pub enum Assessment {", "end": "pub(crate) enum Admission {"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn finish_matches<T: Copy, E>(", "end": "start..end"}},
         {"path": "src/policy.rs", "range": {"start": "pub(crate) fn valid_id(id: &[u8]) -> bool {", "end": "!escaped"}},
-        {"path": "src/main.rs", "range": {"start": "let require_reviews = match &cli.command {", "end": "let mut project = Project::open(\".\")?.require_reviews(require_reviews);"}},
+        {"path": "src/main.rs", "range": {"start": "| Chunks {", "end": "let mut project = Project::open(\".\")?.require_reviews(require_reviews);"}},
         {"path": "src/main.rs", "range": {"start": "Chunks {", "end": "jsonl: bool,"}},
         {"path": "src/main.rs", "line": "if require_reviews && analysis.pending().next().is_some() {"},
         {"path": "src/lib.rs", "line": "self.rows().filter(|row| row.status != Status::Ok)"},

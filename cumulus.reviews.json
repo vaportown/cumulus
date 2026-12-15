@@ -1,9 +1,9 @@
 {
   "cli.batch": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "The eight review tests passed. With and without --json, prepare, record, and record-batch produced identical bytes for each command. The commands left the input alone. Malformed and outdated decisions failed without a partial result. Reviewed the command examples and the separate table row for the batch flag. In the catalog fixture, record and record-batch wrote the same bytes to a separate file with and without --json. Changing the proposed output to cumulus.reviews.json in the README, format guide, or skill reopened this claim. A stale batch and an incomplete packet returned no output. The original map passed after restoration.",
-    "fingerprint": "8ba841b33d5f60b8736ed0f912c53b9fe68a9d0a13b7f865c726fa82b71c90d0"
+    "date": "2026-12-15",
+    "evidence": "On the 0.17.1 source build, prepare cli.os and record-batch saved only the named decision. Bare prepare then listed the optional color claim while check passed. All 11 review tests passed, including stale inputs with empty output, a missing intermediate review, and JSON flag parity.",
+    "fingerprint": "4d5f2b9f8b139523ccc3eea1d0b582dca0dbae4d248f8bb831dac8ea1594464a"
   },
   "cli.bindings": {
     "assessment": "supported",
@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "The README fixture passed all four edits with 0.17.0 and the 0.17.1 build. Removing the download marker missed one document edit. Selecting the whole list file flagged the color edit and selecting only color missed the removed platform. The source, field, and document case suites passed.",
-    "fingerprint": "a803c92b09e409e8c78930e9273fad2ebfe051b6c1d02c4affa7f1a0eab79f31"
+    "evidence": "Both 0.17.0 and the 0.17.1 build passed the four README cases and missed the download edit when its marker was removed. The test suites for source, field, and document edits passed. In the mixed fixture check enforced only the deadline and saved reviews before enabling the revision or all-claim policy.",
+    "fingerprint": "b52d960be66dab77626d1ed4fe91e1dd8f713856732fa07f470a22b3a8d0bf31"
   },
   "cli.coverage": {
     "assessment": "supported",
@@ -44,8 +44,8 @@
   "cli.evidence": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "The 0.17.1 mixed-claim test reported both changed fields without writing decisions. Only the claim with maxAgeDays needed an initial review under check. The revision and all-claim checks required the other claim too. Changing a reviewed sentence reopened it. Interrupted input left the evidence file intact.",
-    "fingerprint": "5656983964cc6fb15499eb07887fc33e867b363a3da129da32013d39b2dc60da"
+    "evidence": "The 0.17.1 mixed fixture reported both fields and required support for the one with a deadline. Recording only that claim satisfied check. Both check --since HEAD and check --require-reviews flagged the other change. A wording edit reopened the saved decision. Interrupted input left the ledger intact.",
+    "fingerprint": "63193d50fca602f0bff0a3c2ea147bd264846e80f42d288ac02f345504d7b8f8"
   },
   "cli.exclusions": {
     "assessment": "supported",
@@ -56,8 +56,8 @@
   "cli.impact": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Cumulus 0.17.1 source build. The README test used the first parent of a depth-two merge. Removing Linux reported both passages with exit 0. A color edit stayed quiet and a missing revision exited 2. The Vapor replay found the GitHub-only limit and skipped the copyright and enum edits.",
-    "fingerprint": "0c09a5974f9e4683ee5ab13a6661c9f6713e2baddd9332c3e5160a2b47c2ecab"
+    "evidence": "On the 0.17.1 build, rewording the sample without a saved review left the source report empty. The depth-two merge test reported two passages after Linux was removed, none for the color change, and exit 2 for an unknown revision. The Vapor replay distinguished the forge restriction from two unrelated changes.",
+    "fingerprint": "4bf8b8036d11ff9a7d2d037438a27e9f23f09652bfd7b174e488ab599398b650"
   },
   "cli.inventory": {
     "assessment": "supported",
@@ -80,8 +80,8 @@
   "cli.passages": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Ran the project and review tests for JSON cues, qualifier edits, expiry, and filtered export. A pending parent or an unrelated due claim blocked strict export before any passage was written. Changing the verdict or bypassing the decision reopened this review. Changing the display of source reasons reached only cli.selectors.",
-    "fingerprint": "df571ce0190023a125cd68466b821e009fe948079a6dc9069db6b1aba7280481"
+    "evidence": "All 11 review tests passed with the 0.17.1 build. Filtering the export did not bypass a pending claim. Changing the strict Chunks branch broke its selector. Changing only the Prepare branch left the passage export claim alone. The named README batch yielded two supported passages.",
+    "fingerprint": "0ad38537b484b64366c074f6d4e5f8a0fee2da6d9c4252ce949a2aa43a3ba68c"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -92,14 +92,14 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "The README integration test replayed the literal download and heading edits and the two field changes. The restriction and target change reached cli.platforms. The heading and color controls exited 1 without changing the fixture. The 0.17.1 probe and pointer suites passed.",
-    "fingerprint": "a2b1d097dc8e983b64b7c4f818bf65dbf582dcc17c08a469e1caa8785e344ec9"
+    "evidence": "The 0.17.1 README test replayed the download restriction, heading, and two field edits. Only the restriction and the platform list change reached cli.platforms. The probe and pointer tests passed, and the in-memory edits left the input files intact.",
+    "fingerprint": "ea676b0334fe6f8df3757487f8fa1d0cdd94a8dca558be6fb676ccb5754a95a9"
   },
   "cli.references": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "The 0.17.1 reference suite exercised fragment and exact URL matches, graph dependencies, repository aliases, and registry-only reports. The README test recovered the same two guides after the missing build. Compared the release notice example with RFC 3986 section 3.5.",
-    "fingerprint": "c090e2b2b0cbde5123f8a97a3e8706a4d57cc56561d140408b743e2b158dedc3"
+    "evidence": "The 0.17.1 reference tests exercised URL fragments, aliases, dependency lookup, and registry-only reports. After repairing the missing build the README test found both passages again. The JSON null example and the instruction to run check after the build were probed separately.",
+    "fingerprint": "b3abe8c3e597fd97a7cc11866bcb0bd54afab8f0f0978d47a5c608d73aedb1e6"
   },
   "cli.rollup": {
     "assessment": "supported",
@@ -110,8 +110,8 @@
   "cli.selectors": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Cumulus 0.17.1 selector report tests matched grouped findings to the full set of claim IDs and source indices. The shared selector test left the second owner pending after recording the first. The README merge fixture grouped one changed field and counted two passages.",
-    "fingerprint": "346cf52a03cb22e621e928f0b43a3d59a7760f7fa60c0a23134e9c47216e6a09"
+    "evidence": "The 0.17.1 selector tests matched grouped findings to claim IDs and source indices. The depth-two workflow reported one changed field and two passages. A wording edit without stored evidence left the source report empty.",
+    "fingerprint": "5425cad882691d5c76f9a28797d6c099c923aad360f22dd7fc17dafc79ae16fd"
   },
   "cli.setup": {
     "assessment": "supported",
