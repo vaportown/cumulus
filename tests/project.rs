@@ -678,18 +678,10 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         .into_iter()
         .find(|block| block.contains("gh release download"))
         .unwrap();
-    for (machine, asset) in [
-        ("Darwin-arm64", "cumulus-aarch64-apple-darwin"),
-        ("Linux-aarch64", "cumulus-aarch64-unknown-linux-musl"),
-        ("Linux-x86_64", "cumulus-x86_64-unknown-linux-musl"),
-    ] {
-        assert!(installer.contains(&format!("{machine}) asset={asset} ;;")));
-        assert!(
-            include_str!("../packaging/release-digests.txt")
-                .lines()
-                .any(|line| line.split_whitespace().next() == Some(asset))
-        );
-    }
+    assert!(guide.contains(&format!(
+        "With Git and Rust {} or later installed",
+        env!("CARGO_PKG_RUST_VERSION")
+    )));
     assert!(installer.contains(&format!(
         r#"gh release download v{tagged} --repo vaportown/cumulus --pattern "$asset" &&
   gh release verify-asset v{tagged} "$asset" --repo vaportown/cumulus &&

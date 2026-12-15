@@ -122,8 +122,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "Cumulus 0.18.0 release 082eb958, setup action 51726c90. Compared the Apple silicon and Linux names and digests with the release and verified two Apple silicon downloads using the GitHub CLI. Both installed files matched the signed asset and produced the demo. Three shells with substitute downloads stopped on unsupported targets, incomplete transfers, and failed verification. Packaging tests, the tag build, and the four starter edits passed.",
-    "fingerprint": "3fdef980717e5ff38efb7cfab99da6c36e3d4100165d481e609b3e4d27e716c3"
+    "evidence": "Cumulus 0.18.0 release 082eb958, setup action 51726c90. Compared the Apple silicon and Linux names and digests with the release and verified two Apple silicon downloads using the GitHub CLI. Both installed files matched the signed asset and produced the demo. Three shells with substitute downloads stopped on unsupported targets, incomplete transfers, and failed verification. Packaging tests, the tag build, and the four starter edits passed. The packed crate passed cargo check --all-targets and the installer documentation test. Cargo supplies the Rust minimum. The setup script tests all three platform mappings.",
+    "fingerprint": "1598fe25d9d3da551297b71b4f8010ff5567a2f9e3bf501675c680406169999e"
   },
   "cli.spec": {
     "assessment": "supported",

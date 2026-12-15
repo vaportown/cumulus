@@ -55,7 +55,7 @@ Leave CI and metrics alone. Do not commit or publish.
 
 | Question | Start with | What to look for |
 | --- | --- | --- |
-| Where do we mention Linux? | [Git search](https://git-scm.com/docs/git-grep) | Run `git grep -n Linux -- '*.md'` for a one-time audit. Check each match in context. |
+| Which tracked Markdown files mention “Linux”? | [Git search](https://git-scm.com/docs/git-grep) | Run `git grep -n Linux -- '*.md'` for a one-time audit. Check each match in context. |
 | Which builds can I download? | A release test | Fetch the expected files. Generate the platform table from that list if it contains the whole answer. |
 | Does the download link work? | [lychee](https://lychee.cli.rs/) | Check the target URL. A link to the releases page can work after a Linux build disappears. |
 | Can a tool suggest edits across the docs? | [Detail](https://docs.detail.dev/features/doc-fixes/) | Review suggested fixes when you want help finding connections you haven’t recorded. |
@@ -759,10 +759,12 @@ If Homebrew stops at a build tools check, you can use a signed binary. Start in 
 )
 ```
 
+<!-- watch[cli.setup] -->
 After GitHub verifies the file, expect the same two passages as [the demo](#start). If the download or verification fails, try again in a fresh directory. To run `cumulus` by name, put `~/.local/bin` on your `PATH`.
 
 ### Build from source
 
+<!-- watch[cli.setup] -->
 With Git and Rust 1.90 or later installed, use Cargo to build the tagged version.
 
 ```sh

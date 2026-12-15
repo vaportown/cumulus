@@ -725,6 +725,20 @@
       "after": "Linux-x86_64) asset=cumulus-aarch64-apple-darwin",
       "expect": ["cli.setup"]
     },
+    "setup.path": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "put `~/.local/bin` on your `PATH`",
+      "after": "put `~/.bin` on your `PATH`",
+      "expect": ["cli.setup"]
+    },
+    "setup.rust": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "With Git and Rust 1.90 or later installed",
+      "after": "With Git and Rust 1.80 or later installed",
+      "expect": ["cli.setup"]
+    },
     "setup.heading": {
       "kind": "document",
       "path": "README.md",

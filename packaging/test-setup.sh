@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Use local files for both GitHub responses and release downloads.
 set -euo pipefail
+packaging=$(cd "$(dirname "$0")" && pwd)
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 mkdir "$stage/bin" "$stage/assets" "$stage/action files" "$stage/runner temp"
@@ -130,6 +131,9 @@ tag=v1.2.3
 version=1.2.3
 OUTPUT
 install_target() {
+  # Read the README as data. Compare both installers with the signed asset names.
+  grep -Fq "$1-$2) asset=cumulus-$3 ;;" "$packaging/../README.md"
+  grep -q "^cumulus-$3 " "$packaging/release-digests.txt"
   : > path
   : > output
   HOST_OS=$1 HOST_CPU=$2 TARGET=$3 /bin/bash "$setup"
