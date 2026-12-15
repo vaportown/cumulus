@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod cli_properties;
+mod metrics;
 mod probe_cli;
 mod reference_cli;
 mod spec_cli;
@@ -50,6 +51,7 @@ fn parse_cli(
 ) -> clap::error::Result<Cli> {
     let mut matches = Cli::command()
         .mut_subcommands(Repositories::augment_args)
+        .mut_subcommand("metrics", |cmd| cmd.mut_arg("repo", |arg| arg.hide(true)))
         .try_get_matches_from(args)?;
     let after = matches
         .subcommand()
@@ -105,6 +107,17 @@ enum Command {
     Spec(spec_cli::SpecArgs),
     /// Replay source and document edits from cumulus.tests.json and check the exact affected claims
     Test,
+    /// Measure local review time, corrections, and missed mistakes. Off by default.
+    ///
+    /// Run 'cumulus metrics enable' once in a directory to keep daily totals on
+    /// this machine. Cumulus counts reported claims and times commands.
+    /// You choose which reviews to time. Include reviews with no corrections.
+    /// Here is a sample for three active minutes.
+    ///
+    ///   cumulus metrics sample --minutes 3 --corrections 0
+    ///
+    /// Run 'cumulus metrics' for a 30-day summary or add --json for daily totals.
+    Metrics(metrics::Args),
     /// Exit 1 for failed checks or pending reviews
     ///
     /// Start with `cumulus affected --since HEAD` to inspect local changes.
@@ -391,12 +404,34 @@ fn report(out: &mut impl Write, rows: &[&Row], machine: bool, view: ReportView) 
 }
 
 fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
+    let mut measurement = metrics::Measurement::start(&cli.command);
+    let result = execute(cli, out, status, &mut measurement).and_then(|()| Ok(out.flush()?));
+    if result.is_err() && *status == 0 {
+        *status = 2;
+    }
+    measurement.finish(*status, result.is_ok());
+    result
+}
+
+fn execute(
+    cli: Cli,
+    out: &mut impl Write,
+    status: &mut u8,
+    metrics: &mut metrics::Measurement,
+) -> Result<()> {
     use Command::*;
     let bindings = cumulus::repository_bindings(cli.repositories.repo.iter().map(String::as_str))?;
     ensure!(
         !(cli.json && matches!(cli.command, Chunks { jsonl: true, .. })),
         "choose --json or --jsonl"
     );
+    if let Metrics(args) = &cli.command {
+        ensure!(
+            bindings.is_empty(),
+            "metrics apply to the current directory"
+        );
+        return args.run(cli.json, out);
+    }
     if matches!(cli.command, Demo) {
         report(
             out,
@@ -676,12 +711,9 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
             changes_only: true,
             ..
         } => {
-            report(
-                out,
-                &analysis.changes().collect::<Vec<_>>(),
-                cli.json,
-                *view,
-            )?;
+            let changed: Vec<_> = analysis.changes().collect();
+            report(out, &changed, cli.json, *view)?;
+            metrics.observe(&changed);
         }
         Check { view, .. } | Affected { view, .. } => {
             let pending: Vec<_> = analysis.pending().collect();
@@ -691,8 +723,16 @@ fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {
                 *status = 1;
             }
             report(out, &pending, cli.json, *view)?;
+            metrics.observe(&pending);
         }
-        Demo | Spec(_) | Coverage { .. } | RecordBatch | Test | Probe(_) | References(_) => {
+        Demo
+        | Metrics(_)
+        | Spec(_)
+        | Coverage { .. }
+        | RecordBatch
+        | Test
+        | Probe(_)
+        | References(_) => {
             unreachable!()
         }
     }
@@ -709,15 +749,12 @@ fn main() -> ExitCode {
     });
     let mut out = io::BufWriter::new(io::stdout().lock());
     let mut status = 0;
-    if let Err(err) = run(cli, &mut out, &mut status).and_then(|()| Ok(out.flush()?)) {
+    if let Err(err) = run(cli, &mut out, &mut status) {
         let _ = writeln!(
             io::stderr().lock(),
             "cumulus: {}",
             safe(&format!("{err:#}"))
         );
-        if status == 0 {
-            status = 2;
-        }
     }
     ExitCode::from(status)
 }

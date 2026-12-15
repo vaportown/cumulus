@@ -82,6 +82,25 @@ pub enum Comparison<'a> {
     },
 }
 
+/// Why a claim appears in a report. A claim can have several triggers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReviewTrigger {
+    SourceChanged,
+    SourceProblem,
+    Dependency,
+    MissingPassage,
+    FirstReview,
+    EvidenceChanged,
+    Expired,
+    Unsupported,
+}
+
+/// Check a claim ID without reading a registry.
+pub fn valid_claim_id(id: &str) -> bool {
+    valid_id(id.as_bytes())
+}
+
 /// One directly changed or broken source. The zero-based index addresses
 /// the entry in the claim's `sources` array at this registry revision.
 /// Keep selected file contents and local checkout paths out of reports.
@@ -114,6 +133,12 @@ pub struct Row {
     #[serde(skip)]
     dependency_pending: bool,
     #[serde(skip)]
+    dependency_changed: bool,
+    #[serde(skip)]
+    missing_passage: bool,
+    #[serde(skip)]
+    evidence: Evidence,
+    #[serde(skip)]
     affected: bool,
     #[serde(skip)]
     source_failures: usize,
@@ -122,6 +147,34 @@ pub struct Row {
 }
 
 impl Row {
+    /// Return each trigger once, even if several selectors changed. This
+    /// includes changed inputs already resolved by a supporting review.
+    pub fn review_triggers(&self) -> impl Iterator<Item = ReviewTrigger> {
+        use ReviewTrigger::*;
+        [
+            self.source_findings
+                .iter()
+                .any(|hit| hit.changed)
+                .then_some(SourceChanged),
+            (self.source_failures > 0).then_some(SourceProblem),
+            (self.dependency_changed || self.dependency_pending).then_some(Dependency),
+            self.missing_passage.then_some(MissingPassage),
+            match self.evidence {
+                Evidence::FirstDue => Some(FirstReview),
+                Evidence::Invalidated => Some(EvidenceChanged),
+                Evidence::Current { expired: true, .. } => Some(Expired),
+                _ => None,
+            },
+            matches!(
+                self.assessment,
+                Some(Assessment::Contradicted | Assessment::Inconclusive)
+            )
+            .then_some(Unsupported),
+        ]
+        .into_iter()
+        .flatten()
+    }
+
     /// Whether the reason at this position comes from a direct selector.
     /// A missing passage can fall between source failures and changes.
     pub fn is_source_reason(&self, index: usize) -> bool {
@@ -396,8 +449,10 @@ impl Project {
             let mut dependencies = Vec::new();
             let source_failures = failures.len();
             let changed_sources = changes.len();
+            let mut dependency_changed = false;
             for parent in &claim.depends_on {
                 let row = &rows[parent];
+                dependency_changed |= row.affected;
                 inputs.insert(parent, row.fingerprint.clone());
                 impact.include(Decision {
                     status: row.status,
@@ -410,7 +465,8 @@ impl Project {
                 }
             }
             let occurrences = targets.remove(id).unwrap();
-            if occurrences.is_empty() && !registry.parents.contains(id) {
+            let missing_passage = occurrences.is_empty() && !registry.parents.contains(id);
+            if missing_passage {
                 failures.push("no occurrences".to_owned());
             }
             let mut hash = Canonical::default();
@@ -477,6 +533,9 @@ impl Project {
                     occurrences,
                     claim: claim.raw.clone(),
                     dependency_pending: impact.pending,
+                    dependency_changed,
+                    missing_passage,
+                    evidence,
                     affected: decision.affected,
                     source_failures,
                     source_changes,

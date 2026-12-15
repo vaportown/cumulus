@@ -302,7 +302,7 @@ If a missing download would block installation, add `"maxAgeDays": 30` to the `c
 <!-- watch[cli.evidence] -->
 A claim with neither a deadline nor a saved review can appear in the report without requiring evidence. Once you save a review, the check enforces it. It expires after 30 UTC days unless the claim specifies an interval. A broken source or a pending prerequisite can also fail the check. [See how review requirements combine](FORMAT.md#keep-review-evidence).
 
-Before adding more required reviews, compare time spent checking passages with the number of distinct instructions you corrected. Include reviews that found no errors. Count link repairs separately. Narrow a noisy check and try the risky edit again.
+Before adding more required reviews, [measure what the reviews caught](#measure-review-time). Narrow a noisy check and try the risky edit again.
 
 | Question | Command |
 | --- | --- |
@@ -331,6 +331,36 @@ cumulus record cli.platforms supported --evidence 'Build 17, reports/linux.txt' 
 ```
 
 Inspect the result before replacing `cumulus.reviews.json`. The shell truncates a redirect destination before Cumulus reads it. Assessments can also be `contradicted` or `inconclusive`. A changed input or passage invalidates the review. A review expires after 30 UTC days by default.
+
+## Measure review time
+
+<!-- claim[cli.metrics] -->
+With Cumulus 0.18 or later, compare active review minutes with the mistakes a report helped you correct. Collection is off by default. To try it, use a fresh copy of the example in a separate directory.
+
+<!-- watch[cli.metrics] -->
+```sh
+cumulus metrics enable
+cumulus check
+```
+
+<!-- watch[cli.metrics] -->
+Cumulus keeps daily totals on this machine for the directory where you enabled them. It counts reported claims and times commands. You choose which reviews to time. Skip builds, CI, and interruptions.
+
+<!-- watch[cli.metrics] -->
+Suppose you spent three minutes confirming both guides were right. A second review took five minutes and caught the same wrong download in both guides. Count that mistake once.
+
+<!-- watch[cli.metrics] -->
+```sh
+cumulus metrics sample --minutes 3 --corrections 0
+cumulus metrics sample --minutes 5 --corrections 1 --claim cli.platforms
+cumulus metrics
+```
+
+<!-- watch[cli.metrics] -->
+Expect two samples and eight minutes per correction. The first review counts toward the time even though it found no mistakes. If both reviews found none, the report would show eight active minutes and zero corrections.
+
+<!-- watch[cli.metrics] -->
+If you later find an error the report missed, run `cumulus metrics miss`. Use `cumulus metrics --days 7 --json` for daily totals and claim counts. Run `cumulus metrics clear` in the example directory to stop collection and delete its sample. [See what stays on disk](FORMAT.md#measure-review-time).
 
 ## Review several claims together
 
