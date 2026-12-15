@@ -55,9 +55,9 @@
   },
   "cli.impact": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "Replayed the Vapor forge change. The changed source selected both instructions. A copyright edit and an enum reorder each changed the whole file and left the watched text intact. The selected_changes test retained a broken selector while filtering an unrelated due review. The Git comparisons with 0.14.0 agreed across 15 repositories.",
-    "fingerprint": "5b15199abb1c6b935da382460d9da450df238bca3b7a4d72e72e02aebbd63b4e"
+    "date": "2026-12-15",
+    "evidence": "Ran the Vapor history replay at 61d9761d and 4cb59224. The forge change reached the manual and the agent guide. The copyright edit and enum reorder left the selected text alone. The README example and selector tests with a changed platform, a dependent, and an unrelated deadline passed.",
+    "fingerprint": "1bedf55f443e43eb0b5efbf7dca4764fd0f860cb74a6c8d6332a39422b2e3a63"
   },
   "cli.inventory": {
     "assessment": "supported",
@@ -79,9 +79,9 @@
   },
   "cli.passages": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "The passage and review tests covered qualifiers, neighboring edits, reordered text, expiry, and changed inputs. With an unrelated review missing, strict export failed without writing the requested passage. The video replay kept one field covered on the same line when the other lost its selector.",
-    "fingerprint": "02f8879e3d07eaadfa3a4f49e7e7a5f3cdb24d87597e7db4bdf30ed6f6a19fea"
+    "date": "2026-12-15",
+    "evidence": "Ran the project and review tests for JSON cues, qualifier edits, expiry, and filtered export. A pending parent or an unrelated due claim blocked strict export before any passage was written. Changing the verdict or bypassing the decision reopened this review. Changing the display of source reasons reached only cli.selectors.",
+    "fingerprint": "df571ce0190023a125cd68466b821e009fe948079a6dc9069db6b1aba7280481"
   },
   "cli.paths": {
     "assessment": "supported",
@@ -109,9 +109,9 @@
   },
   "cli.selectors": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "The three selector report tests distinguished two selectors on the same path, kept their indices, and omitted selected values. The history and filtered change tests covered invalid input, the selected release change, an unrelated deadline, and propagation through a dependent. Changing the Git index override or read cap also reached this dependent.",
-    "fingerprint": "9b7e7519534c639c5aa26aeef0fa3d3d26708d9b6eaf55a874500fa412d91295"
+    "date": "2026-12-15",
+    "evidence": "Ran the selector report suite and replayed the README. One shared selector reached both owners. Approving one left the other pending. Across Vapor af5f6fb to 7fb441ff the grouped JSON reconstructed all 363 findings for 63 claims with matching summaries. The 0.7.34 to 0.7.35 CLI and 0.14.44 to 0.14.45 Mac release comparisons also preserved each indexed finding. A closed reader kept the failed check at exit 1.",
+    "fingerprint": "d317283dd741f90f3745cd839e7f7f31875b45420993870ae7e23e398cbcfc9c"
   },
   "cli.setup": {
     "assessment": "supported",

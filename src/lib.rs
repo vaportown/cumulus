@@ -9,6 +9,7 @@ mod chunk;
 mod coverage;
 mod document;
 mod exercise;
+mod group;
 mod history;
 mod json;
 mod literal;
@@ -42,6 +43,7 @@ pub use coverage::{
 };
 pub use document::{Anchor, Occurrence};
 pub use exercise::{CaseKind, CaseResult, Probe};
+pub use group::{SourceGroup, group_sources};
 pub use history::read_revision;
 pub use policy::{Assessment, Status};
 pub use reference::{
@@ -113,6 +115,18 @@ pub struct Row {
     dependency_pending: bool,
     #[serde(skip)]
     affected: bool,
+    #[serde(skip)]
+    source_failures: usize,
+    #[serde(skip)]
+    source_changes: std::ops::Range<usize>,
+}
+
+impl Row {
+    /// Whether the reason at this position comes from a direct selector.
+    /// A missing passage can fall between source failures and changes.
+    pub fn is_source_reason(&self, index: usize) -> bool {
+        index < self.source_failures || self.source_changes.contains(&index)
+    }
 }
 
 pub struct Analysis {
@@ -380,6 +394,8 @@ impl Project {
                 }
             }
             let mut dependencies = Vec::new();
+            let source_failures = failures.len();
+            let changed_sources = changes.len();
             for parent in &claim.depends_on {
                 let row = &rows[parent];
                 inputs.insert(parent, row.fingerprint.clone());
@@ -423,7 +439,9 @@ impl Project {
             let evidence = Evidence::classify(record, interval);
             let decision = evidence.decide(!failures.is_empty(), impact, gate);
             let mut reasons = failures;
+            let mut source_changes = reasons.len()..reasons.len();
             if evidence.show_change(gate) {
+                source_changes.end += changed_sources;
                 reasons.extend(changes);
             }
             reasons.extend(dependencies);
@@ -460,6 +478,8 @@ impl Project {
                     claim: claim.raw.clone(),
                     dependency_pending: impact.pending,
                     affected: decision.affected,
+                    source_failures,
+                    source_changes,
                 },
             );
         }

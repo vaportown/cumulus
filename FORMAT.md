@@ -344,6 +344,18 @@ The `--selectors --json` report adds a `sourceFindings` array to each summary ro
 
 A source appears once per index when `changed` is true or `problem` is present. This includes a broken selector that stayed broken. With `--changes-only` such an entry can appear on a claim reached through a different change. Filter entries on `changed` for a list of direct changes. Review deadlines, changed passages, and inherited changes can produce an empty array. The Rust library exposes `Row::source_findings` on every analysis.
 
+### Group findings by source
+
+With Cumulus 0.17 or later, use `--by-source` on `affected`, `check`, or `scan` to inspect a shared selector once. Choose either `--by-source` or `--selectors`. The report uses the same claim filter and exit codes as the ordinary summary.
+
+With `--by-source --json`, `claims` contains the complete `--summary` array, including dependents and reviews without a direct finding. Each entry in `sources` has the fields above with `uses` in place of `index`. For example, `"uses":{"install":[0,2],"downloads":[1]}` identifies three positions in two claims. A claim can appear under several sources.
+
+<!-- watch[cli.selectors] -->
+Groups follow the first occurrence of each complete source definition in the report. Different pointers, assertions, URLs, or repository aliases keep separate entries even when the values match. JSON object key order has no effect. In Rust, pass the selected rows from one analysis to `group_sources`. The sum of claim ID lengths across findings has a 32 MiB limit.
+
+<!-- watch[cli.selectors] -->
+The text view also combines indices for a single claim when the file, selector kind, change flag, and problem agree. Check each listed index. The claim lines show the other reasons for review, such as a missing passage or a pending dependency.
+
 ## Export passages
 
 ```sh
