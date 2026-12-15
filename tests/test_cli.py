@@ -56,6 +56,36 @@ class Test(unittest.TestCase):
             len(json.loads(self.cli("demo", "--json"))[0]["occurrences"]), 2
         )
 
+    def test_start_with_a_report_then_require_one_review(self):
+        help_text = self.cli("--help")
+        command = "cumulus affected --since HEAD"
+        self.assertIn(command, help_text)
+        args = command.split()[1:]
+        self.doc.write_text(self.doc.read_text() + "\nThe sample uses color.\n")
+        self.config["claims"]["cli.color"] = dict(
+            statement="The sample uses color",
+            review="Inspect the theme",
+            sources=[dict(path="release.json", pointer="/color")],
+            targets=[dict(path="readme.md", quote="The sample uses color.")],
+        )
+        self.cli("check")
+        snapshot(self.root)
+        self.source.write_text('{"os":["bsd"],"color":false}')
+        output = self.cli(*args)
+        self.assertIn("cli.os", output)
+        self.assertIn("cli.color", output)
+        self.assertFalse((self.root / "cumulus.reviews.json").exists())
+        self.cli("check")
+        self.claim["maxAgeDays"] = 30
+        pending = self.cli("check", code=1)
+        self.assertIn("cli.os", pending)
+        self.assertNotIn("cli.color", pending)
+        self.source.write_text('{"os":["linux"],"color":false}')
+        self.record()
+        self.assertIn("cli.color", self.cli(*args))
+        self.assertIn("cli.color", self.cli("check", "--since", "HEAD", code=1))
+        self.assertIn("cli.color", self.cli("check", "--require-reviews", code=1))
+
     def test_qualifier(self):
         self.doc.write_text("Supports Linux")
         self.claim["targets"] = [dict(path="readme.md", quote="Supports Linux")]

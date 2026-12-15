@@ -3,7 +3,11 @@ name: maintain-content
 description: Find passages affected by a product change, check their evidence, and update Cumulus claims in Markdown, code, sites, and scripts.
 ---
 
-Start with one change. Read the diff and identify what a reader might do differently. Work from the repository root with a trusted Cumulus binary.
+Start with one decision a reader could get wrong. Read the diff. If a test already catches the mistake, identify the instruction that could stay wrong after the test passes. Leave transitions and opinions to copy review.
+
+In a new project, [report affected passages](../../README.md#check-a-pull-request) before requiring evidence. Check a risky edit and a nearby harmless one. Use `terms` for leads. Both `watch` and `claim` attach text to a review. Keep the repository’s required checks.
+
+Work from the repository root with a trusted Cumulus binary.
 
 ## Trace the change
 
@@ -73,9 +77,10 @@ For a platform claim, run `cumulus spec platforms --feature ID --json` in the sp
 <!-- watch[cli.paths] -->
 Copy path names from `git ls-files`. For a missing file, compare the spelling of each directory and the file on disk, including case and Unicode accents. Run the full review even when Git reports no changes.
 
-Ask what would make a passage misleading. Prioritize commands, prices, platform support, comparisons, defaults, privacy commitments, and numeric limits. Leave transitions and opinions alone. Separate claims with different scopes, sources, or review procedures.
+Group passages that rely on the same fact and review procedure. Separate claims with different scopes, sources, or decisions. Prioritize commands, prices, platform support, comparisons, defaults, privacy commitments, and numeric limits.
 
-Before adding a required review, name the decision a reader could get wrong. Use `terms` on a related claim for wording worth finding during an edit. If a test already catches the mistake, check whether a separate claim would catch a misleading passage the test misses.
+<!-- watch[cli.evidence] -->
+Choose a deadline with `maxAgeDays` when one claim needs recurring evidence. A saved review also creates a renewal obligation. `check --since` requires support for all changed source selections and their dependents. Reserve `--require-reviews` for a registry where every claim needs current evidence.
 
 To sample review cost, time the work from opening the findings through checking the passages. Pause for interruptions, builds, and CI. Count each distinct error in reader instructions once across all formats. Keep link repairs and selector maintenance separate. Divide total active minutes by errors corrected across the sample, including time on reviews with no corrections. If the sample yields none, report the minutes and zero corrections. Keep the sample private.
 

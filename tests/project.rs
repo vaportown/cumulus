@@ -654,8 +654,13 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     }
     assert!(workflow.contains("fetch-depth: 2"));
     assert!(workflow.contains("persist-credentials: false"));
-    assert!(workflow.contains("run: cumulus check --since \"$BASE\" --summary"));
-    assert!(workflow.contains("run: cumulus test"));
+    let commands: Vec<_> = workflow
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("run: "))
+        .collect();
+    assert_eq!(commands, ["cumulus affected --since \"$BASE\" --by-source"]);
+    assert!(guide.contains("run: cumulus check --since \"$BASE\" --summary"));
+    assert!(guide.contains("run: cumulus test"));
     let tagged = guide
         .lines()
         .find_map(|line| {
@@ -664,10 +669,10 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
             )
         })
         .unwrap();
-    // A source-only release cannot replay the document cases in this workflow.
+    // The starter workflow groups findings by source.
     let parts: Vec<u64> = tagged.split('.').map(|v| v.parse().unwrap()).collect();
     assert_eq!(parts.len(), 3);
-    assert!(parts.as_slice() >= [0, 7, 0].as_slice());
+    assert!(parts.as_slice() >= [0, 17, 0].as_slice());
     assert!(guide.contains(&format!("for Cumulus {tagged}.")));
     assert!(guide.contains(&format!(
         "gh release download v{tagged} --repo vaportown/cumulus --pattern cumulus-aarch64-apple-darwin &&"
@@ -703,6 +708,14 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         );
         String::from_utf8(output.stdout).unwrap()
     };
+    let extra = format!("{}\nBuild from source on Ubuntu.\n", markdown[1]);
+    fs::write(root.join("install.md"), extra).unwrap();
+    assert_eq!(
+        cli(root, &["candidates", "--uncovered"], 0),
+        output_after("### Find related wording without requiring review")
+    );
+    assert!(cli(root, &["affected", "--since", "HEAD"], 0).is_empty());
+    fs::write(root.join("install.md"), markdown[1]).unwrap();
     let probes: Vec<_> = blocks("sh")
         .into_iter()
         .filter(|block| block.starts_with("cumulus probe "))
@@ -897,6 +910,13 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
         ],
     );
     assert!(dir.join(".git/shallow").is_file());
+    // The starter workflow reports both passages even without a review file.
+    assert_eq!(
+        cli(dir, &["affected", "--since", "HEAD^1", "--by-source"], 0),
+        output_after("If two claims use the same release list")
+    );
+    assert!(!dir.join("cumulus.reviews.json").exists());
+    cli(dir, &["affected", "--since", "missing", "--by-source"], 2);
     // The release changed. The old examples must ask for an updated edit.
     assert_eq!(
         fs::read_to_string(dir.join("cumulus.tests.json")).unwrap(),

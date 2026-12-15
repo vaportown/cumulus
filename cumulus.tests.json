@@ -594,8 +594,8 @@
     "evidence.since": {
       "kind": "document",
       "path": "FORMAT.md",
-      "before": "each directly or transitively changed claim",
-      "after": "each directly changed claim",
+      "before": "claims with changed source selections and their dependents",
+      "after": "claims with changed source selections alone",
       "expect": ["cli.evidence"]
     },
     "evidence.drop-strict-mode": {
@@ -756,8 +756,8 @@
     "setup.case-instructions": {
       "kind": "document",
       "path": "README.md",
-      "before": "with all four cases alongside",
-      "after": "with two cases alongside",
+      "before": "replay the four edits in memory",
+      "after": "replay only the two source edits",
       "expect": ["cli.cases", "cli.probe"]
     },
     "setup.command-heading": {
@@ -981,19 +981,40 @@
       "after": "--repo cli=../cli --since origin/main --json",
       "expect": ["cli.impact", "cli.selectors"]
     },
+    "impact.starter": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "run: cumulus affected --since \"$BASE\" --by-source",
+      "after": "run: cumulus affected --since HEAD --by-source",
+      "expect": ["cli.impact", "cli.selectors"]
+    },
+    "impact.starter-control": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "## Start with one decision",
+      "after": "## Start with a decision",
+      "expect": []
+    },
+    "evidence.deadline": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "requires evidence only for `cli.platforms`",
+      "after": "requires evidence for both claims",
+      "expect": ["cli.evidence"]
+    },
     "evidence.ignore-changed": {
       "kind": "document",
       "path": "README.md",
       "before": "check --since \"$BASE\" --summary",
       "after": "check --summary",
-      "expect": ["cli.evidence", "cli.setup"]
+      "expect": ["cli.evidence"]
     },
     "setup.skip-tests": {
       "kind": "document",
       "path": "README.md",
       "before": "run: cumulus test\n",
       "after": "run: cumulus test || true\n",
-      "expect": ["cli.cases", "cli.probe", "cli.setup"]
+      "expect": ["cli.cases", "cli.probe"]
     },
     "evidence.ignore-input": {
       "path": "src/lib.rs",
@@ -1060,7 +1081,7 @@
     },
     "discovery.neighbor": {
       "path": "src/main.rs",
-      "before": "Find lines matching claim terms",
+      "before": "Find possible mentions without requiring a review",
       "after": "Find potential terms",
       "expect": []
     },

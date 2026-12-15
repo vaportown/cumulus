@@ -183,7 +183,14 @@ Inspect the result and replace `cumulus.reviews.json` after review. Redirect to 
 
 Assessments are `supported`, `contradicted`, and `inconclusive`. Resolve failed sources and pending dependencies before recording support. A changed claim, selected input, dependency fingerprint, or passage invalidates that assessment. Records expire at the start of the UTC day exactly `maxAgeDays` after the review date. The default is 30 days. Future dates fail validation.
 
-A review is optional until a claim has a deadline, a stored review, or a command that requires one. Use `--require-reviews` to fail if someone removes the records. Require reviewed changes to registries in your repository too. Someone who can remove a claim and every reference to it can change what gets checked.
+<!-- watch[cli.evidence] -->
+Start with `cumulus affected --since HEAD` for uncommitted source edits. The report can list a claim without requiring a decision. Use `terms` for related wording outside the selected passages. Both `claim` and `watch` markers select text.
+
+<!-- watch[cli.evidence] -->
+For example, suppose `cli.platforms` has `"maxAgeDays": 30` and a second, independent claim has no deadline. With no saved reviews, `cumulus check` requires evidence only for `cli.platforms`. It also checks both claims for failures. Once you save a review for the second claim, the check enforces that review too.
+
+<!-- watch[cli.evidence] -->
+Removing the second record makes its review optional again. A deadline keeps the first review mandatory even if someone deletes the file. Use `--require-reviews` when every claim needs support. Review changes to the registry itself. Removing a claim and every reference to it can change what gets checked.
 
 ### Review a batch
 
@@ -224,7 +231,7 @@ Use `record` for a single decision about the files at invocation. Use `prepare` 
 | `probe PATH` with `--before` and `--after`, `--pointer` and `--value`, or `--stdin` | Claims affected by a proposed edit, grouped by file role |
 | `test` | Cases whose affected or broken claim IDs differ from the expected sets |
 | `check` | Broken checks and pending reviews |
-| `check --since REF` | Also require support on each directly or transitively changed claim |
+| `check --since REF` | Also require support for claims with changed source selections and their dependents |
 | `check --require-reviews` | Require support on every claim, even after deletion of the review file |
 
 Candidate searches use case-folded substring matches on document lines. With `--uncovered` (Cumulus 0.4 or later), paragraph targets exclude their full spans and line targets exclude one row. A JSON pointer covers one decoded string, so its physical line remains searchable for other fields. Review these hits as leads. Use `chunks` to inspect the selected text and its status.

@@ -119,6 +119,7 @@
       ],
       "mentions": ["A removed flag shows up", "affected --since HEAD", "affected --repo", "affected --changes-only", "`--changes-only`", "Both comparisons read local Git objects"],
       "targets": [
+        {"path": "README.md", "quote": "run: cumulus affected", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus affected --since origin/main --summary` |", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus affected --since origin/main --changes-only` |", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `affected --since REF` |", "context": "line"},
@@ -222,7 +223,7 @@
         {"path": "VERIFICATION.md", "quote": "- `extra_range_work_charges_all_but_one_maximum`", "context": "line"},
         {"path": "README.md", "quote": "| `cumulus test` |", "context": "line"},
         {"path": "FORMAT.md", "quote": "| `test` |", "context": "line"},
-        {"path": "README.md", "quote": "run: cumulus test", "context": "line"}
+        {"path": "README.md", "quote": "run: cumulus test"}
       ],
       "review": "Replay the README changes and deliberately switch to a neighboring field. Check a false alert, a missed claim, and an invalid edit. Try a changed field, a missing field, null, mixed edit types, and the size limit in both roles. Compare generated results with independent file snapshots and check that a bound checkout stays unchanged. Remove the install marker, then check a qualifier and an unrelated heading. Compare edits in a combined manual with full scans. Remove an equality test while keeping the surrounding array watch. Check both affected and broken sets. Duplicate a boundary after the selected span. Compare the grouped result with independent scans and reverse the order of overlapping ranges at the budget limit."
     },

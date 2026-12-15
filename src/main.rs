@@ -17,8 +17,14 @@ use std::{
 use time::OffsetDateTime;
 
 #[derive(Parser)]
-#[command(version, about)]
-/// Find passages to review when their sources change
+#[command(
+    version,
+    about = "Find instructions to review when their sources change.\n\n\
+        Start with one decision, such as which build to download.\n  \
+        cumulus demo                   Try a release change in memory\n  \
+        cumulus affected --since HEAD  Review local changes with cumulus.json\n\n\
+        Require evidence when a mistake would change what a reader does."
+)]
 struct Cli {
     #[command(flatten)]
     repositories: Repositories,
@@ -72,14 +78,39 @@ struct ReportView {
 #[derive(Subcommand)]
 enum Command {
     /// Replay the removal of a Linux build in memory
+    ///
+    /// One release list controls two instructions. Check whether the Linux
+    /// build shipped before changing the README or the download step.
     Demo,
+    /// List changed sources and pending reviews without failing on findings.
+    ///
+    /// Read the affected passages before deciding whether to change them.
+    /// A report with findings exits 0. Invalid input or a missing revision exits 2.
+    Affected {
+        /// Compare working files with this local Git revision
+        #[arg(long)]
+        since: String,
+        /// Show only changes to selected sources and their dependents, including breakage
+        #[arg(long)]
+        changes_only: bool,
+        /// Compare a bound repository instead of this checkout
+        #[arg(long = "in", value_name = "NAME")]
+        repository: Option<String>,
+        #[command(flatten)]
+        view: ReportView,
+    },
     /// Try a literal or JSON edit in memory. Exit 1 if it would reopen no claims.
     Probe(probe_cli::ProbeArgs),
     /// Check glossary terms, retired names, versioned spec statements, and evidence pointers
     Spec(spec_cli::SpecArgs),
     /// Replay source and document edits from cumulus.tests.json and check the exact affected claims
     Test,
-    /// Check sources, passages, and evidence. Exit 1 for pending work.
+    /// Exit 1 for failed checks or pending reviews
+    ///
+    /// Start with `cumulus affected --since HEAD` to inspect local changes.
+    /// Use `check` to enforce source checks, saved reviews, and deadlines.
+    /// Set maxAgeDays on a claim to require its first review and renewals.
+    /// A saved review without a deadline expires after 30 UTC days.
     Check {
         /// Require a current supporting review for every claim
         #[arg(long)]
@@ -89,18 +120,6 @@ enum Command {
         since: Option<String>,
         /// Compare a bound repository instead of this checkout
         #[arg(long = "in", requires = "since", value_name = "NAME")]
-        repository: Option<String>,
-        #[command(flatten)]
-        view: ReportView,
-    },
-    /// List changed inputs, their dependents, and other pending reviews
-    Affected {
-        #[arg(long)]
-        since: String,
-        /// Show only changes to selected sources and their dependents, including breakage
-        #[arg(long)]
-        changes_only: bool,
-        #[arg(long = "in", value_name = "NAME")]
         repository: Option<String>,
         #[command(flatten)]
         view: ReportView,
@@ -148,7 +167,11 @@ enum Command {
     References(ReferenceArgs),
     /// Search registered documents, including unmarked lines
     Find { text: String },
-    /// Find lines matching claim terms outside their starting lines
+    /// Find possible mentions without requiring a review
+    ///
+    /// Use terms on a related claim for wording worth finding. A match
+    /// alone leaves the line unmarked. Both claim and watch markers
+    /// attach passages to the review.
     Candidates {
         /// Skip complete passages. A JSON pointer leaves its line searchable.
         #[arg(long)]
