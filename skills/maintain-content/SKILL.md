@@ -21,6 +21,8 @@ Bind trusted sibling checkouts with `--repo NAME=PATH`. Use one binding per name
 
 When several selectors share a path, add `--selectors --json` to `affected` with Cumulus 0.7 or later. For each `sourceFindings` entry, open `sources[index]` on that claim in the current registry. Check `changed` and `problem` independently. For an empty array, inspect the claim's dependencies, passages, and review deadline.
 
+When claims share a selector, choose `--by-source` with Cumulus 0.17 or later. Read the source once and check each claim against it. In JSON, follow `sources[].uses` to the claim IDs and indices. Read `claims` for every decision, including dependents. For a moved citation, compare the complete excerpt and inspect its new context before updating the link.
+
 ## Follow text through a rewrite
 
 <!-- watch[cli.coverage] -->
@@ -72,6 +74,10 @@ For a platform claim, run `cumulus spec platforms --feature ID --json` in the sp
 Copy path names from `git ls-files`. For a missing file, compare the spelling of each directory and the file on disk, including case and Unicode accents. Run the full review even when Git reports no changes.
 
 Ask what would make a passage misleading. Prioritize commands, prices, platform support, comparisons, defaults, privacy commitments, and numeric limits. Leave transitions and opinions alone. Separate claims with different scopes, sources, or review procedures.
+
+Before adding a required review, name the decision a reader could get wrong. Use `terms` on a related claim for wording worth finding during an edit. If a test already catches the mistake, check whether a separate claim would catch a misleading passage the test misses.
+
+To sample review cost, time the work from opening the findings through checking the passages. Pause for interruptions, builds, and CI. Count each distinct error in reader instructions once across all formats. Keep link repairs and selector maintenance separate. Divide total active minutes by errors corrected across the sample, including time on reviews with no corrections. If the sample yields none, report the minutes and zero corrections. Keep the sample private.
 
 Use `<!-- claim[cli.platforms] -->` for a direct Markdown assertion and `// watch[cli.platforms]` for related code. Use a unique quote if the renderer rejects comments. Scope repeated captions or narration with `pointer` and `scene`. Pair positional selectors with an identity check.
 

@@ -128,18 +128,21 @@
     },
     "cli.selectors": {
       "maxAgeDays": 365,
-      "statement": "Selector summaries identify each changed or broken source by its index in the current registry, including duplicate selectors and changes with a current failure.",
+      "statement": "Selector summaries identify each changed or broken source by its index in the current registry. Grouping by source preserves every index, claim, and review decision, including duplicate selectors and changes with a current failure.",
       "dependsOn": ["cli.impact"],
       "sources": [
         {"path": "src/lib.rs", "range": {"start": "pub struct SourceFinding {", "end": "pub struct Row {"}},
-        {"path": "src/lib.rs", "range": {"start": "let mut source_findings = Vec::new();", "end": "let mut dependencies = Vec::new();"}},
+        {"path": "src/lib.rs", "range": {"start": "let mut source_findings = Vec::new();", "end": "let changed_sources = changes.len();"}},
+        {"path": "src/lib.rs", "range": {"start": "pub fn is_source_reason(&self, index: usize) -> bool {", "end": "pub struct Analysis {"}},
+        {"path": "src/lib.rs", "range": {"start": "let mut reasons = failures;", "end": "reasons.extend(dependencies);"}},
+        {"path": "src/group.rs", "range": {"start": "pub struct SourceGroup<'a> {", "end": "Ok(groups.into_values().collect())"}},
         {"path": "src/main.rs", "range": {"start": "struct ReportView {", "end": "enum Command {"}},
         {"path": "src/main.rs", "range": {"start": "struct Summary<'a> {", "end": "fn run(cli: Cli, out: &mut impl Write, status: &mut u8) -> Result<()> {"}},
         {"path": "src/registry.rs", "range": {"start": "pub fn kind(&self) -> &'static str {", "end": "pub fn location(&self) -> String {"}}
       ],
-      "mentions": ["--selectors", "sourceFindings", "sources[0]  pointer", "A source appears once per index"],
+      "mentions": ["--selectors", "--by-source", "sourceFindings", "sources[0]  pointer", "A source appears once per index"],
       "targets": [{"path": "FORMAT.md", "quote": "Zero-based position in the claim's `sources` array"}],
-      "review": "Replay a revision with multiple changes to one file and an unrelated failure. Check index order and every changed flag. Compare an ordinary JSON summary with the expanded report and verify the default reasons stay intact."
+      "review": "Replay a revision with several changes to one file, a shared selector, and an unrelated failure. Reconstruct the selector indices from each group. Compare claim summaries with and without grouping. Review one owner and check that the other stays pending."
     },
     "cli.bindings": {
       "maxAgeDays": 180,
@@ -400,7 +403,8 @@
         {"path": "src/main.rs", "line": "!(cli.json && matches!(cli.command, Chunks { jsonl: true, .. })),"},
         {"path": "src/main.rs", "range": {"start": "Chunks { id, .. } => {", "end": "Find { .. } | Candidates { .. } => {"}},
         {"path": "src/main.rs", "range": {"start": "Explain { id } => {", "end": "Prepare { ids } => {"}},
-        {"path": "src/lib.rs", "range": {"start": "let mut hash = Canonical::default();", "end": "assessment = Some(opinion);"}}
+        {"path": "src/lib.rs", "range": {"start": "let mut hash = Canonical::default();", "end": "let decision = evidence.decide(!failures.is_empty(), impact, gate);"}},
+        {"path": "src/lib.rs", "range": {"start": "let mut assessment = None;", "end": "assessment = Some(opinion);"}}
       ],
       "mentions": ["cumulus chunks", "\"context\":\"line\"", "Analysis::chunks"],
       "targets": [

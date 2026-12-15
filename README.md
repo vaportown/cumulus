@@ -471,6 +471,21 @@ review  cli.platforms  platforms.json changed  occurrences=2
 
 Open `claims["cli.platforms"].sources[0]` in `cumulus.json`. The pointer is `/os`. For scripts, add `--json` and read `sourceFindings`. An entry can be both changed and broken. A dependent can have no entries of its own.
 
+If two claims use the same release list, check that list once. With Cumulus 0.17 or later, choose `--by-source` in place of `--selectors`.
+
+```sh
+cumulus affected --since HEAD --changes-only --by-source
+```
+
+<!-- watch[cli.selectors] -->
+```text
+platforms.json  pointer  changed  cli.platforms[0]
+review  cli.platforms  occurrences=2
+```
+
+<!-- watch[cli.selectors] -->
+If a second claim named `downloads` uses the same selector at index 2, the first line also lists `downloads[2]`. Read both claims. Removing Linux can invalidate an installation step while a dated release note stays accurate. Each claim keeps its own decision.
+
 ## Separate neighboring facts
 
 A change to a rotation bullet in the Vapor README reopened a review of the next bullet about supported Git forges. Cumulus includes the surrounding paragraph by default to catch qualifiers. For a self-contained bullet or table row, add this target to the claim's `targets` array with Cumulus 0.3 or later.

@@ -843,6 +843,14 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
     release["color"] = json!("green");
     fs::write(root.join("platforms.json"), release.to_string()).unwrap();
     assert!(cli(root, &["affected", "--since", "HEAD"], 0).is_empty());
+    let grouped = [
+        "affected",
+        "--since",
+        "HEAD",
+        "--changes-only",
+        "--by-source",
+    ];
+    assert!(cli(root, &grouped, 0).is_empty());
     release["os"] = json!(["macOS"]);
     fs::write(root.join("platforms.json"), release.to_string()).unwrap();
     assert_eq!(
@@ -862,6 +870,10 @@ fn copy_readme_project_and_check_a_shallow_pull_request() {
             0
         ),
         output_after("### Find the selector that changed")
+    );
+    assert_eq!(
+        cli(root, &grouped, 0),
+        output_after("If two claims use the same release list")
     );
     git(root, &["commit", "-qam", "Remove Linux"]);
     git(root, &["checkout", "-q", "main"]);

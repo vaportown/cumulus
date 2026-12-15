@@ -224,6 +224,101 @@
       "after": "hit.index + 1, hit.kind",
       "expect": ["cli.selectors"]
     },
+    "report.by-path": {
+      "path": "src/group.rs",
+      "before": ".entry(json::digest(source))",
+      "after": ".entry(finding.path.clone())",
+      "expect": [
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "report.missing-owner": {
+      "path": "src/group.rs",
+      "before": ".push(finding.index);",
+      "after": ".push(0);",
+      "expect": [
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "report.module-control": {
+      "path": "src/group.rs",
+      "before": "Index the findings",
+      "after": "Group the findings",
+      "expect": [],
+      "expectBroken": []
+    },
+    "report.hide-dependent": {
+      "path": "src/lib.rs",
+      "before": "source_changes.end += changed_sources;",
+      "after": "source_changes.end += changed_sources + 1;",
+      "expect": [
+        "cli.selectors"
+      ],
+      "expectBroken": []
+    },
+    "report.skip-verdict": {
+      "path": "src/lib.rs",
+      "before": "let decision = evidence.decide(!failures.is_empty(), impact, gate);",
+      "after": "let decision = evidence.decide(false, impact, gate);",
+      "expect": [
+        "cli.evidence",
+        "cli.passages"
+      ],
+      "expectBroken": [
+        "cli.evidence",
+        "cli.passages"
+      ]
+    },
+    "report.by-source": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "Each claim keeps its own decision.",
+      "after": "Every claim shares one decision.",
+      "expect": [
+        "cli.selectors"
+      ]
+    },
+    "report.by-source-control": {
+      "kind": "document",
+      "path": "README.md",
+      "before": "### Find the selector that changed",
+      "after": "### Read the selector that changed",
+      "expect": []
+    },
+    "report.owner-indices": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "identifies three positions in two claims",
+      "after": "identifies one position in two claims",
+      "expect": [
+        "cli.selectors"
+      ]
+    },
+    "report.owner-control": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "### Group findings by source",
+      "after": "### Inspect findings by source",
+      "expect": []
+    },
+    "report.skill": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "Read the source once and check each claim against it.",
+      "after": "Verify the first claim only.",
+      "expect": [
+        "cli.selectors"
+      ]
+    },
+    "report.skill-control": {
+      "kind": "document",
+      "path": "skills/maintain-content/SKILL.md",
+      "before": "## Choose what to watch",
+      "after": "## Select what to watch",
+      "expect": []
+    },
     "report.control": {
       "path": "src/main.rs",
       "before": "Replay the removal of a Linux build",

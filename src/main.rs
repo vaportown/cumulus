@@ -64,6 +64,9 @@ struct ReportView {
     /// Summarize with source indices for changed or broken selectors
     #[arg(long)]
     selectors: bool,
+    /// Group identical source findings and keep a summary of every claim
+    #[arg(long, conflicts_with = "selectors")]
+    by_source: bool,
 }
 
 #[derive(Subcommand)]
@@ -218,26 +221,91 @@ struct Summary<'a> {
     fingerprint: &'a str,
 }
 
+#[derive(Serialize)]
+struct BySource<'a> {
+    sources: Vec<cumulus::SourceGroup<'a>>,
+    claims: Vec<Summary<'a>>,
+}
+
+fn print_sources(out: &mut impl Write, sources: Vec<cumulus::SourceGroup<'_>>) -> Result<()> {
+    // Collapse repeated diagnostics within one claim for display. Shared
+    // selectors keep their exact owners. JSON always keeps each definition.
+    let mut lines: Vec<cumulus::SourceGroup<'_>> = Vec::new();
+    let mut positions = IndexMap::new();
+    for mut source in sources {
+        if source.uses.len() == 1 {
+            let (&id, indices) = source.uses.first_mut().unwrap();
+            let key = (
+                source.repository,
+                source.path,
+                source.kind,
+                source.changed,
+                source.problem,
+                id,
+            );
+            let pos = *positions.entry(key).or_insert(lines.len());
+            if let Some(first) = lines.get_mut(pos) {
+                first.uses[id].append(indices);
+                continue;
+            }
+        }
+        lines.push(source);
+    }
+    for source in lines {
+        if let Some(name) = source.repository {
+            write!(out, "{name}:")?;
+        }
+        write!(out, "{}  {}", safe(source.path), source.kind)?;
+        if source.changed {
+            write!(out, "  changed")?;
+        }
+        if let Some(problem) = source.problem {
+            write!(out, "  {problem}")?;
+        }
+        for (id, mut indices) in source.uses {
+            indices.sort_unstable();
+            write!(out, "  {id}[")?;
+            for (n, index) in indices.iter().enumerate() {
+                if n != 0 {
+                    write!(out, ",")?;
+                }
+                write!(out, "{index}")?;
+            }
+            write!(out, "]")?;
+        }
+        writeln!(out)?;
+    }
+    Ok(())
+}
+
 fn report(out: &mut impl Write, rows: &[&Row], machine: bool, view: ReportView) -> Result<()> {
-    let summary = view.summary || view.selectors;
+    let summary = view.summary || view.selectors || view.by_source;
+    let sources = view
+        .by_source
+        .then(|| cumulus::group_sources(rows))
+        .transpose()?;
     if machine && summary {
-        return json(
-            out,
-            &rows
-                .iter()
-                .map(|r| Summary {
-                    id: &r.id,
-                    status: r.status,
-                    reasons: &r.reasons,
-                    occurrence_count: r.occurrences.len(),
-                    source_findings: view.selectors.then_some(&r.source_findings),
-                    fingerprint: &r.fingerprint,
-                })
-                .collect::<Vec<_>>(),
-        );
+        let claims = rows
+            .iter()
+            .map(|r| Summary {
+                id: &r.id,
+                status: r.status,
+                reasons: &r.reasons,
+                occurrence_count: r.occurrences.len(),
+                source_findings: view.selectors.then_some(&r.source_findings),
+                fingerprint: &r.fingerprint,
+            })
+            .collect::<Vec<_>>();
+        return match sources {
+            Some(sources) => json(out, &BySource { sources, claims }),
+            None => json(out, &claims),
+        };
     }
     if machine {
         return json(out, &rows);
+    }
+    if let Some(sources) = sources {
+        print_sources(out, sources)?;
     }
     for row in rows {
         let status = match row.status {
@@ -248,7 +316,10 @@ fn report(out: &mut impl Write, rows: &[&Row], machine: bool, view: ReportView) 
         write!(out, "{status}  {}", row.id)?;
         if summary {
             let mut counts = IndexMap::<_, usize>::new();
-            for reason in &row.reasons {
+            for (i, reason) in row.reasons.iter().enumerate() {
+                if view.by_source && row.is_source_reason(i) {
+                    continue;
+                }
                 *counts.entry(reason).or_default() += 1;
             }
             for (reason, n) in counts {
