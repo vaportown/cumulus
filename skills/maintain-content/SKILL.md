@@ -5,7 +5,7 @@ description: Find passages affected by a product change, check their evidence, a
 
 Start with one decision a reader could get wrong. Read the diff. If a test already catches the mistake, identify the instruction that could stay wrong after the test passes. Leave transitions and opinions to copy review.
 
-In a new project, [report affected passages](../../README.md#check-a-pull-request) before requiring evidence. Check a risky edit and a nearby harmless one. Use `terms` for leads. Both `watch` and `claim` attach text to a review. Keep the repository’s required checks.
+In a new project, [report affected passages](https://github.com/vaportown/cumulus/blob/main/README.md#check-a-pull-request) before requiring evidence. Check a risky edit and a nearby harmless one. Use `terms` for leads. Both `watch` and `claim` attach text to a review. Keep the repository’s required checks.
 
 Work from the repository root with a trusted Cumulus binary.
 

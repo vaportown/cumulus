@@ -51,6 +51,18 @@ Show the diff and how to run the report on my next change.
 Leave CI and metrics alone. Do not commit or publish.
 ```
 
+### Install the review skill
+
+For repeat reviews, give your agent the [maintain-content skill](skills/maintain-content/SKILL.md). It shows the agent how to trace a change to the affected passages and check the evidence.
+
+Install the [Cumulus CLI](#start) first. With Node.js available, run the [Skills CLI](https://www.skills.sh/docs/cli) in your project and select your agent.
+
+```sh
+npx skills add vaportown/cumulus --skill maintain-content --project
+```
+
+Ask the agent to use `maintain-content` to review your diff and show which instructions need a second look.
+
 ## How it compares
 
 | Question | Start with | What to look for |
@@ -65,7 +77,7 @@ Cumulus reads local files through its CLI or Rust library. Git supplies revision
 
 When an outside reference changes, [trace the URL](#start-with-a-release-notice) to the passages that depend on it. Cumulus runs the lookup offline.
 
-[Download a release](https://github.com/vaportown/cumulus/releases/latest) · [Read the format](FORMAT.md) · [Use the agent skill](skills/maintain-content/SKILL.md) · [See the Vapor example](https://vapor.town/blog/documentation-drift)
+[Download a release](https://github.com/vaportown/cumulus/releases/latest) · [Read the format](FORMAT.md) · [See the Vapor example](https://vapor.town/blog/documentation-drift)
 
 ## Start with one decision
 
