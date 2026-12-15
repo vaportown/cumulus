@@ -116,8 +116,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-15",
-    "evidence": "The starter workflow pins action c31483167270494ec71ba14cdf90fc336ed77d4e and the signed 0.17.0 manifest. Actionlint passed. That binary replayed all four cases. The depth-two merge fixture reported two passages without a review file. The setup tests rejected bad downloads and version mismatches.",
-    "fingerprint": "8629eaec82735853364d407b4cf2369e6270b1c23ac712dba0b88fa0016c8ff9"
+    "evidence": "GitHub verified the immutable v0.17.1 tag at 5c31db47 and all five assets. The generated manifest matched the downloaded digests. On Apple silicon the setup action returned that source commit, tag, and version. Its binary matched the release and passed the four example cases. Removing the download marker failed one case. The offline tests rejected altered releases and downloads.",
+    "fingerprint": "30ad0ce67a30744cb88ab86a9bd983265eca34cd6933754a1f639eac3cdb09fe"
   },
   "cli.spec": {
     "assessment": "supported",
