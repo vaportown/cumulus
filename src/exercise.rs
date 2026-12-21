@@ -277,6 +277,15 @@ impl<'a> Graph<'a> {
     }
 }
 
+// The suite shares a base pool, and each case adds its own allowance, so a
+// long suite of ordinary cases fits while one runaway case still stops.
+const SUITE_WORK: usize = 2 << 30;
+const CASE_WORK: usize = 16 << 20;
+
+fn case_work(cases: usize) -> usize {
+    SUITE_WORK.saturating_add(cases.saturating_mul(CASE_WORK))
+}
+
 struct Checks<'a> {
     lines: LinePlan<'a>,
     cost: usize,
@@ -510,8 +519,9 @@ impl Project {
         groups: Groups,
         names: BTreeSet<String>,
     ) -> Result<Vec<CaseResult>> {
+        let cases = groups.values().map(Vec::len).sum();
         let mut limits = Limits {
-            work: Budget::new(2 << 30),
+            work: Budget::new(case_work(cases)),
             values: 1_000_000,
             bytes: Budget::new(128 << 20),
         };
@@ -669,5 +679,17 @@ impl Project {
         }
         results.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         Ok(results)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn case_work_grows_with_the_suite() {
+        assert_eq!(case_work(0), SUITE_WORK);
+        assert_eq!(case_work(1), SUITE_WORK + CASE_WORK);
+        assert_eq!(case_work(usize::MAX), usize::MAX);
     }
 }
