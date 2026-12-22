@@ -548,8 +548,8 @@
     },
     "cases.window": {
       "path": "src/exercise.rs",
-      "before": "if document::has_marker(&next) {",
-      "after": "if false {",
+      "before": "(document::settled_markers(&next)? == markers)",
+      "after": "true",
       "expect": [
         "cli.cases",
         "cli.probe"
@@ -557,8 +557,8 @@
     },
     "cases.skip-quote": {
       "path": "src/document.rs",
-      "before": "!doc.markers && !self.quotes.contains_key(path)",
-      "after": "!doc.markers",
+      "before": "if old.quotes[i] != new.quotes[i] {",
+      "after": "if false {",
       "expect": [
         "cli.cases",
         "cli.passages",

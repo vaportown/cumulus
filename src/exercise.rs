@@ -8,7 +8,7 @@ pub use probe::Probe;
 
 use crate::{
     Project,
-    document::{self, PassageProjection, Passages},
+    document::{self, Extent, PassageProjection, Passages},
     json,
     policy::{EditImpact, passage_hits, propagate_edits, valid_id},
     registry::{Registry, Source, present},
@@ -164,25 +164,33 @@ impl<'a> Edit<'a> {
         [self.prefix, self.after, self.suffix].concat()
     }
 
-    /// Keep both surrounding blank lines intact. These boundaries survive
-    /// even an edit that joins or splits paragraphs inside the region.
-    fn paragraphs(&self) -> Option<(String, String)> {
+    /// Keep the boundary on both sides intact. It survives even an edit that
+    /// joins or splits passages inside the region. Include a marker that
+    /// selects the first passage. Changed markers need the whole document.
+    fn region(&self, boundary: &str) -> Option<(String, String)> {
         let left = self
             .prefix
-            .rsplit_once("\n\n")
+            .rsplit_once(boundary)
             .map_or(self.prefix, |(_, s)| s);
+        let outside = &self.prefix[..self.prefix.len() - left.len()];
+        let left = match document::open_marker(outside) {
+            Some(marker) => {
+                let start = marker.as_ptr() as usize - self.prefix.as_ptr() as usize;
+                &self.prefix[start..]
+            }
+            None => left,
+        };
         let right = self
             .suffix
-            .find("\n\n")
+            .find(boundary)
             .map_or(self.suffix, |n| &self.suffix[..n + 1]);
         if left.len() == self.prefix.len() && right.len() == self.suffix.len() {
             return None;
         }
+        let old = [left, self.before, right].concat();
         let next = [left, self.after, right].concat();
-        if document::has_marker(&next) {
-            return None;
-        }
-        Some(([left, self.before, right].concat(), next))
+        let markers = document::settled_markers(&old)?;
+        (document::settled_markers(&next)? == markers).then_some((old, next))
     }
 }
 
@@ -378,23 +386,23 @@ impl DocumentCases<'_> {
         changed: &mut [EditImpact],
         limits: &mut Limits,
     ) -> Result<()> {
-        // With only literal watches, the unchanged ordered
-        // prefix and suffix cancel. Quotes can match at a
-        // distance and a marker can span blank lines.
-        let mut project = |input: &str, value: Option<&Value>| {
+        // Literal watches keep their order, so the unchanged prefix and
+        // suffix cancel. A quote is unique in the baseline, so its count in
+        // the region decides whether it stays unique.
+        let mut project = |input: (&str, Extent), value: Option<&Value>| {
             self.plan
                 .projection(path, input, value, &mut limits.work, &mut limits.values)
         };
         let prior;
-        let (old, after) = if before.mentions_only
-            && let Some((left, right)) = edit.paragraphs()
+        let (old, after) = if let Some(boundary) = before.boundary
+            && let Some((left, right)) = edit.region(boundary)
         {
-            prior = project(&left, None)?;
-            let next = project(&right, None)?;
-            before.check_replacement(&prior, &next)?;
+            prior = project((&left, Extent::Region), None)?;
+            let next = project((&right, Extent::Region), None)?;
+            self.plan.check_region(path, before, &prior, &next)?;
             (&prior, next)
         } else {
-            (before, project(&edit.apply(), parsed)?)
+            (before, project((&edit.apply(), Extent::Document), parsed)?)
         };
         ensure!(
             passage_hits(changed, &old.digests, &after.digests),
@@ -631,7 +639,7 @@ impl Project {
                                     .plan
                                     .projection(
                                         path,
-                                        text,
+                                        (text, Extent::Document),
                                         original.as_ref(),
                                         &mut limits.work,
                                         &mut limits.values,
@@ -689,6 +697,7 @@ impl Project {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
 
     #[test]
     fn case_work_grows_with_the_suite() {
@@ -696,5 +705,188 @@ mod tests {
         assert_eq!(case_work(1), SUITE_WORK + CASE_WORK);
         assert_eq!(case_work(384), MAX_WORK);
         assert_eq!(case_work(usize::MAX), MAX_WORK);
+    }
+
+    struct Outcome {
+        region: String,
+        whole: String,
+        marked: bool,
+        work: [usize; 2],
+    }
+
+    // Compare the region path with a scan of the whole edited document.
+    fn both(path: &str, targets: &Value, text: &str, change: &Change) -> Option<Outcome> {
+        let registry = Registry::parse(
+            &serde_json::json!({"version":1,"documents":[path],"claims":{
+                "a":{"statement":"A","review":"Read","maxAgeDays":1,"targets":targets},
+                "b":{"statement":"B","review":"Read","maxAgeDays":1,"mentions":["x", "yz"]},
+                "c":{"statement":"C","review":"Read","maxAgeDays":1,"mentions":["w"],
+                     "targets":[{"path":path,"quote":"Q"}]}
+            }})
+            .to_string(),
+        )
+        .unwrap();
+        let project = Project::open(".").unwrap();
+        let documents = Documents {
+            ranks: BTreeMap::from([(path.to_owned(), 0)]),
+            inputs: HashMap::new(),
+        };
+        let mut runner = DocumentCases {
+            project: &project,
+            registry: &registry,
+            documents: &documents,
+            plan: Passages::new(&registry),
+            order: None,
+        };
+        let mut limits = Limits {
+            work: Budget::new(1 << 30),
+            values: 1000,
+            bytes: Budget::new(1 << 20),
+        };
+        let edit = change.edit(text, None, &mut limits).ok()?;
+        let mut before = runner
+            .plan
+            .projection(
+                path,
+                (text, Extent::Document),
+                None,
+                &mut limits.work,
+                &mut limits.values,
+            )
+            .ok()?;
+        let marked = text.contains("\n// ")
+            && before
+                .boundary
+                .and_then(|boundary| edit.region(boundary))
+                .is_some();
+        let mut run = |before: &PassageProjection| {
+            let mut changed = vec![EditImpact::Quiet; registry.order.len()];
+            let start = limits.work.remaining();
+            let hits = match runner.compare(path, before, &edit, None, &mut changed, &mut limits) {
+                Ok(()) => changed
+                    .iter()
+                    .map(|hit| if hit.affected() { '1' } else { '0' })
+                    .collect(),
+                Err(error) => format!("{error:#}"),
+            };
+            (hits, start - limits.work.remaining())
+        };
+        let (region, local) = run(&before);
+        before.boundary = None;
+        let (whole, full) = run(&before);
+        Some(Outcome {
+            region,
+            whole,
+            marked,
+            work: [local, full],
+        })
+    }
+
+    #[test]
+    fn a_small_edit_to_a_marked_document_skips_the_rest() {
+        let line = "// claim[a]\nplain x\n";
+        let text = format!("Q\nP\n{}end [x]\n", line.repeat(2000));
+        let targets = serde_json::json!([{"path":"a.ts","quote":"P"}]);
+        let change = Change::literal("[x]".into(), "[n]".into()).unwrap();
+        let result = both("a.ts", &targets, &text, &change).unwrap();
+        assert_eq!(
+            (result.region.as_str(), result.whole.as_str()),
+            ("010", "010")
+        );
+        assert!(result.work[0] * 100 < result.work[1], "{:?}", result.work);
+    }
+
+    #[test]
+    fn an_edited_region_matches_a_whole_scan() {
+        use proptest::{
+            sample::select,
+            test_runner::{Config, TestRunner},
+        };
+        let tokens = || {
+            // Weight plain text, so that quiet edits are common.
+            prop_oneof![
+                4 => select(vec!["n", " ", "\n", "\n\n", " \n"]),
+                1 => select(vec!["x", "yz", "w", "P", "R", "☁"]),
+                1 => select(vec!["\u{2028}", "\u{b}", "// watch[b]\n", "// claim[c]\n", "```\n"]),
+            ]
+        };
+        let prose = || proptest::collection::vec(tokens(), 0..4).prop_map(|v| v.concat());
+        let quotes = select(vec![
+            "P", "PR", "P\nR", "P\n\nR", "P\n", "\nP", "P R", "PP", "☁", "P\n \nR",
+        ]);
+        let gap = select(vec![
+            "\n\n",
+            "\n\n",
+            "\n\n",
+            "\n",
+            "",
+            " \n",
+            "\n// claim[a]\n",
+            "\n// watch[b]\n \n",
+        ]);
+        let input = (
+            (prose(), prose(), prose(), prose()),
+            (gap.clone(), gap.clone(), gap),
+            (quotes.clone(), quotes),
+            // An edit can start or end inside a quote or next to a line break.
+            select(vec!["", "", "", "P", "Q", "\n", "P\n"]),
+            select(vec!["", "", "", "P", "Q", "R", "\n", "\nR"]),
+            (prose(), select(vec!["", "", "", "P", "Q", "PQ", "P\nR"])),
+            select(vec!["a.md", "a.ts", "a.txt"]),
+            any::<bool>(),
+        );
+        let checked = std::cell::Cell::new([0; 4]);
+        let mut runner = TestRunner::new(Config::with_cases(3_000));
+        runner
+            .run(
+                &input,
+                |(
+                    (a, b, c, d),
+                    (s1, s2, s3),
+                    (q1, q2),
+                    open,
+                    close,
+                    (new, extra),
+                    path,
+                    narrow,
+                )| {
+                    // The marker brackets make the replaced text unique.
+                    let old = format!("{open}[{b}]{close}");
+                    let text = format!("Q{s1}{a}{q1}{s2}{old}{c}{s3}{q2}{d}");
+                    let mut targets = serde_json::json!([{"path":path,"quote":q1}]);
+                    if q1 != q2 {
+                        let mut second = serde_json::json!({"path":path,"quote":q2});
+                        if narrow && !q2.contains('\n') {
+                            second["context"] = "line".into();
+                        }
+                        targets.as_array_mut().unwrap().push(second);
+                    }
+                    let Ok(change) = Change::literal(old, format!("{new}{extra}")) else {
+                        return Ok(());
+                    };
+                    if let Some(Outcome {
+                        region,
+                        whole,
+                        marked,
+                        ..
+                    }) = both(path, &targets, &text, &change)
+                    {
+                        prop_assert_eq!(&region, &whole);
+                        let mut n = checked.get();
+                        n[3] += usize::from(marked);
+                        n[match whole.as_str() {
+                            "000" => 0,
+                            s if s.starts_with(['0', '1']) => 1,
+                            _ => 2,
+                        }] += 1;
+                        checked.set(n);
+                    }
+                    Ok(())
+                },
+            )
+            .unwrap();
+        // Quiet edits, changed passages, lost quotes, and regions of marked
+        // documents must all occur.
+        assert!(checked.get().iter().all(|&n| n > 30), "{:?}", checked.get());
     }
 }
