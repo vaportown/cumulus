@@ -39,6 +39,8 @@ impl std::fmt::Display for QuoteProblem {
     }
 }
 
+impl std::error::Error for QuoteProblem {}
+
 impl Anchor {
     pub fn kind(&self) -> &'static str {
         match self {
@@ -65,6 +67,17 @@ pub(crate) struct Document {
     paragraphs: bool,
     markers: bool,
     strings: HashMap<String, (usize, String)>,
+}
+
+/// How often a document, or one region of it, contains a quote.
+enum Found {
+    Missing,
+    Line(usize),
+    Repeated,
+}
+
+fn quote_problem(id: &str, target: &Target) -> anyhow::Error {
+    QuoteProblem(format!("{}: {id} quote missing or ambiguous", target.path)).into()
 }
 
 pub(crate) type Documents = BTreeMap<String, Document>;
@@ -193,7 +206,7 @@ impl Document {
         &self.text[self.starts[lines.start]..end]
     }
 
-    fn quote(&self, id: &str, t: &Target) -> Result<usize> {
+    fn quote(&self, t: &Target) -> Found {
         let (text, line) = match &t.pointer {
             Some(pointer) => {
                 let (line, string) = &self.strings[pointer];
@@ -201,17 +214,17 @@ impl Document {
             }
             None => (&self.text, None),
         };
-        let position = text
-            .find(&t.quote)
-            .filter(|&i| {
-                // Step by one scalar, not by the full match, to catch overlaps.
-                let first = t.quote.chars().next().unwrap().len_utf8();
-                !text[i + first..].contains(&t.quote)
-            })
-            .with_context(|| {
-                QuoteProblem(format!("{}: {id} quote missing or ambiguous", t.path))
-            })?;
-        Ok(line.unwrap_or_else(|| self.starts.partition_point(|offset| *offset <= position)))
+        let Some(position) = text.find(&t.quote) else {
+            return Found::Missing;
+        };
+        // Step by one scalar, not by the full match, to catch overlaps.
+        let first = t.quote.chars().next().unwrap().len_utf8();
+        if text[position + first..].contains(&t.quote) {
+            return Found::Repeated;
+        }
+        Found::Line(
+            line.unwrap_or_else(|| self.starts.partition_point(|offset| *offset <= position)),
+        )
     }
 
     pub fn context(&self, target: &Occurrence) -> (Range<usize>, &str) {
@@ -270,8 +283,27 @@ impl Document {
         budget: &mut Budget,
         work: &mut Budget,
     ) -> Result<()> {
+        match self.find_quote(id, t, occurrences, budget, work)? {
+            Found::Line(_) => Ok(()),
+            _ => Err(quote_problem(id, t)),
+        }
+    }
+
+    /// Add the passage only for a unique match. The caller decides whether
+    /// any other count is an error.
+    fn find_quote(
+        &self,
+        id: &str,
+        t: &Target,
+        occurrences: &mut Targets,
+        budget: &mut Budget,
+        work: &mut Budget,
+    ) -> Result<Found> {
         work.charge(self.text.len() + t.quote.len() + id.len(), "quote search")?;
-        let line = self.quote(id, t)?;
+        let found = self.quote(t);
+        let Found::Line(line) = found else {
+            return Ok(found);
+        };
         add(
             occurrences.get_mut(id).unwrap(),
             budget,
@@ -283,7 +315,8 @@ impl Document {
                 context: t.context,
             },
             &t.quote,
-        )
+        )?;
+        Ok(found)
     }
 }
 
@@ -292,13 +325,24 @@ impl Document {
 pub(crate) struct PassageProjection {
     pub digests: Vec<Option<String>>,
     pub markers: Vec<usize>,
-    pub mentions_only: bool,
+    /// The boundary between passages that cannot affect each other. None
+    /// means that an edit needs a scan of the whole document.
+    pub boundary: Option<&'static str>,
+    /// Matches for each quote in this document, capped at two.
+    quotes: Vec<u8>,
     storage_left: usize,
     contexts_left: usize,
 }
 
+/// A region can omit a quote that the rest of the document contains.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Extent {
+    Document,
+    Region,
+}
+
 impl PassageProjection {
-    pub fn check_replacement(&self, old: &Self, new: &Self) -> Result<()> {
+    fn check_replacement(&self, old: &Self, new: &Self) -> Result<()> {
         ensure!(
             self.storage_left + new.storage_left >= old.storage_left,
             "edited document exceeds the scan budget"
@@ -311,9 +355,33 @@ impl PassageProjection {
     }
 }
 
-pub(crate) fn has_marker(text: &str) -> bool {
-    text.split_terminator(crate::LINE_ENDS)
-        .any(|line| START.is_match(line))
+pub(crate) fn has_marker(line: &str) -> bool {
+    START.is_match(line)
+}
+
+/// List the marker lines, or None if one lacks a target within the text.
+pub(crate) fn settled_markers(text: &str) -> Option<Vec<&str>> {
+    let mut markers = vec![];
+    let mut pending = false;
+    for line in text.split_terminator(crate::LINE_ENDS) {
+        if has_marker(line) {
+            if pending {
+                return None;
+            }
+            pending = true;
+            markers.push(line);
+        } else if !crate::trim(line).is_empty() {
+            pending = false;
+        }
+    }
+    (!pending).then_some(markers)
+}
+
+/// Find the marker whose target comes after the text.
+pub(crate) fn open_marker(text: &str) -> Option<&str> {
+    text.rsplit(crate::LINE_ENDS)
+        .find(|line| !crate::trim(line).is_empty())
+        .filter(|line| has_marker(line))
 }
 
 /// Share the exact marker, quote, and mention rules between a full scan and
@@ -325,6 +393,25 @@ pub(crate) struct Passages<'a> {
     pointers: HashMap<&'a str, BTreeSet<&'a str>>,
     quotes: HashMap<&'a str, Vec<(&'a str, &'a Target)>>,
     cost: usize,
+}
+
+/// Find a boundary that no match can cross. Prose passages end at a blank
+/// line. Other passages are whole lines, unless a quote spans several.
+/// Parsing a region drops its final newline, so a quote cannot end in one.
+/// A fence can hide markers at any distance, so marked prose has no boundary.
+fn boundary(doc: &Document, quotes: &[(&str, &Target)]) -> Option<&'static str> {
+    if quotes.iter().any(|(_, t)| {
+        t.pointer.is_some()
+            || t.quote.starts_with('\n')
+            || t.quote.ends_with('\n')
+            || t.quote.contains("\n\n")
+    }) {
+        return None;
+    }
+    if !doc.paragraphs && quotes.iter().all(|(_, t)| !t.quote.contains('\n')) {
+        return Some("\n");
+    }
+    (!doc.markers).then_some("\n\n")
 }
 
 impl<'a> Passages<'a> {
@@ -439,7 +526,7 @@ impl<'a> Passages<'a> {
     pub fn projection(
         &mut self,
         path: &str,
-        input: &str,
+        (input, extent): (&str, Extent),
         parsed: Option<&serde_json::Value>,
         work: &mut Budget,
         values: &mut usize,
@@ -462,10 +549,19 @@ impl<'a> Passages<'a> {
             .iter()
             .map(|id| targets[id].len())
             .collect();
-        if let Some(quotes) = self.quotes.get(path) {
-            for &(id, target) in quotes {
-                doc.insert_quote(id, target, &mut targets, &mut budget, work)?;
+        let selectors = self.quotes.get(path).map_or(&[][..], Vec::as_slice);
+        let boundary = boundary(&doc, selectors);
+        let mut quotes = Vec::with_capacity(selectors.len());
+        for &(id, target) in selectors {
+            let count = match doc.find_quote(id, target, &mut targets, &mut budget, work)? {
+                Found::Missing => 0,
+                Found::Line(_) => 1,
+                Found::Repeated => 2,
+            };
+            if extent == Extent::Document && count != 1 {
+                return Err(quote_problem(id, target));
             }
+            quotes.push(count);
         }
         self.mentions(path, &doc, &mut targets, &mut budget, work)?;
         work.charge(LIMIT - budget.remaining(), "case document storage")?;
@@ -488,10 +584,28 @@ impl<'a> Passages<'a> {
         Ok(PassageProjection {
             digests: selected,
             markers,
-            mentions_only: !doc.markers && !self.quotes.contains_key(path),
+            boundary,
+            quotes,
             storage_left: budget.remaining(),
             contexts_left: contexts.remaining(),
         })
+    }
+
+    /// Check that replacing `old` with `new` leaves the whole document valid.
+    /// The baseline has one match for each quote, and none crosses the region.
+    pub fn check_region(
+        &self,
+        path: &str,
+        whole: &PassageProjection,
+        old: &PassageProjection,
+        new: &PassageProjection,
+    ) -> Result<()> {
+        for (i, &(id, target)) in self.quotes.get(path).into_iter().flatten().enumerate() {
+            if old.quotes[i] != new.quotes[i] {
+                return Err(quote_problem(id, target));
+            }
+        }
+        whole.check_replacement(old, new)
     }
 }
 
