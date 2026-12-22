@@ -13,9 +13,9 @@
   },
   "cli.cases": {
     "assessment": "supported",
-    "date": "2026-12-15",
-    "evidence": "Rust and signed Cumulus 0.18.0. Replayed the four README edits, including the color control. Removing the install marker missed the wording edit. A missing marker and a broad selection fail separately in the project tests. Checked the setup prompt through its final line and the nearby unmarked introduction. All 560 selector tests passed.",
-    "fingerprint": "8e094321463698763e54225ed519c348aeec53d3681ef30d3231963c79dd2200"
+    "date": "2026-12-22",
+    "evidence": "Rust branch case-work-allowance and signed Cumulus 0.18.0. The test command now gives the suite a work pool of 2 GiB plus 16 MiB for each case, up to 8 GiB, and FORMAT.md states it. A traced 0.18.0 build on vaportown/vaportown bbf781c2 used 2,146,979,662 bytes of the old 2 GiB pool for 3,531 cases, and its 3,532nd case failed with the scan budget error. The new pool for that suite is 8 GiB. With 0.18.0, all 564 project cases passed: 286 source and 278 document cases, 225 with expectBroken, including the README install and setup cases. The new FORMAT.md budget case reached cli.probe through its dependency, and its control reached only cli.batch. A unit test covers the base, one case, the ceiling, and saturation.",
+    "fingerprint": "f69852d2a9e2092809a5cff781c4ecc33aac470660e4c6510744394badf7b36e"
   },
   "cli.coverage": {
     "assessment": "supported",
@@ -97,9 +97,9 @@
   },
   "cli.probe": {
     "assessment": "supported",
-    "date": "2026-12-15",
-    "evidence": "Cumulus 0.18.0. The demo files stayed unchanged after the operating system probe reached cli.platforms and the color control exited 1. The tests cover broken selectors, both file roles, malformed input, and duplicate values. Editing the final instructions in the agent prompt reached the cases review and its dependent. Rephrasing the prompt introduction reached neither.",
-    "fingerprint": "4f59c1dbe28abdf4ea45d98198a09b76e603b10420c7185194f523c631d69a7c"
+    "date": "2026-12-22",
+    "evidence": "Signed Cumulus 0.18.0 on branch case-work-allowance. A probe uses the same case pool with one case, so it gets 2 GiB plus 16 MiB. Probing the FORMAT.md budget numbers reached cli.cases and cli.probe, and the evidence example in the next section reached only cli.batch. A leading -- in --before was read as a flag, and the same edit passed on standard input. git status showed no project file changed by the probes, and all 564 project cases passed.",
+    "fingerprint": "1f861cc93c53c7d19d79803ec2a28ac39de633c9d1315e97708966d2f0e9c904"
   },
   "cli.references": {
     "assessment": "supported",
