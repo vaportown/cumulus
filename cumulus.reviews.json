@@ -121,9 +121,9 @@
   },
   "cli.setup": {
     "assessment": "supported",
-    "date": "2026-12-15",
-    "evidence": "Cumulus 0.18.0 release 082eb958, setup action 51726c90. Compared the Apple silicon and Linux names and digests with the release and verified two Apple silicon downloads using the GitHub CLI. Both installed files matched the signed asset and produced the demo. Three shells with substitute downloads stopped on unsupported targets, incomplete transfers, and failed verification. Packaging tests, the tag build, and the four starter edits passed. The packed crate passed cargo check --all-targets and the installer documentation test. Cargo supplies the Rust minimum. The setup script tests all three platform mappings.",
-    "fingerprint": "1598fe25d9d3da551297b71b4f8010ff5567a2f9e3bf501675c680406169999e"
+    "date": "2026-12-22",
+    "evidence": "pin-release.sh v0.18.1 wrote the manifest for the signed release at a2c2a254. All five digests matched the release SHA256SUMS, and gh release verify-asset passed for the Apple silicon binary. On Apple silicon, packaging/setup.sh with scratch runner files returned commit a2c2a254, tag v0.18.1, and version 0.18.1, and installed bytes with the manifest digest. test-setup.sh passed. With the installed binary, all 564 project cases, the demo, and 26 tests/test_cli.py tests passed. The README walkthrough passed 4 of 4 cases, and removing the install.md marker made restrict-download miss cli.platforms. The README workflow still references the 0.18.0 action at 51726c90. The local measurement example wasn't rerun.",
+    "fingerprint": "821f9974c6affa9fa1ce9b1dc31efc301c128785fc59d7cd6a840dcdd3e3fc19"
   },
   "cli.spec": {
     "assessment": "supported",
