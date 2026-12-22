@@ -184,7 +184,12 @@ impl<'a> Edit<'a> {
             .suffix
             .find(boundary)
             .map_or(self.suffix, |n| &self.suffix[..n + 1]);
-        if left.len() == self.prefix.len() && right.len() == self.suffix.len() {
+        // Both versions of the region are scanned, but a full scan reads only
+        // the edited file. Use whichever is smaller.
+        let edges = left.len() + right.len();
+        if 2 * edges + self.before.len() + self.after.len()
+            >= self.prefix.len() + self.after.len() + self.suffix.len()
+        {
             return None;
         }
         let old = [left, self.before, right].concat();
@@ -710,7 +715,7 @@ mod tests {
     struct Outcome {
         region: String,
         whole: String,
-        marked: bool,
+        regional: bool,
         work: [usize; 2],
     }
 
@@ -754,11 +759,10 @@ mod tests {
                 &mut limits.values,
             )
             .ok()?;
-        let marked = text.contains("\n// ")
-            && before
-                .boundary
-                .and_then(|boundary| edit.region(boundary))
-                .is_some();
+        let regional = before
+            .boundary
+            .and_then(|boundary| edit.region(boundary))
+            .is_some();
         let mut run = |before: &PassageProjection| {
             let mut changed = vec![EditImpact::Quiet; registry.order.len()];
             let start = limits.work.remaining();
@@ -777,7 +781,7 @@ mod tests {
         Some(Outcome {
             region,
             whole,
-            marked,
+            regional,
             work: [local, full],
         })
     }
@@ -797,17 +801,40 @@ mod tests {
     }
 
     #[test]
+    fn a_new_fence_can_disable_a_distant_marker() {
+        let text = "Q\n\nP\n\n[n]\n\nn\n\n// claim[a]\nn\n".to_owned() + &"n\n\n".repeat(50);
+        let targets = serde_json::json!([{"path":"a.md","quote":"P"}]);
+        let change = Change::literal("[n]".into(), "~~~".into()).unwrap();
+        let result = both("a.md", &targets, &text, &change).unwrap();
+        assert!(!result.regional);
+        assert_eq!(
+            (result.region.as_str(), result.whole.as_str()),
+            ("100", "100")
+        );
+    }
+
+    #[test]
+    fn a_region_that_costs_more_than_the_file_is_not_used() {
+        let text = format!("Q\n\nP\n\n{}[n]\n", "n ".repeat(200));
+        let targets = serde_json::json!([{"path":"a.md","quote":"P"}]);
+        let change = Change::literal("[n]".into(), "[m]".into()).unwrap();
+        let result = both("a.md", &targets, &text, &change).unwrap();
+        assert!(!result.regional);
+        assert_eq!(result.work[0], result.work[1]);
+    }
+
+    #[test]
     fn an_edited_region_matches_a_whole_scan() {
         use proptest::{
             sample::select,
-            test_runner::{Config, TestRunner},
+            test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner},
         };
         let tokens = || {
             // Weight plain text, so that quiet edits are common.
             prop_oneof![
                 4 => select(vec!["n", " ", "\n", "\n\n", " \n"]),
                 1 => select(vec!["x", "yz", "w", "P", "R", "☁"]),
-                1 => select(vec!["\u{2028}", "\u{b}", "// watch[b]\n", "// claim[c]\n", "```\n"]),
+                1 => select(vec!["\u{2028}", "\u{b}", "// watch[b]\n", "// claim[c]\n", "# watch[a,b]\n", "```\n"]),
             ]
         };
         let prose = || proptest::collection::vec(tokens(), 0..4).prop_map(|v| v.concat());
@@ -831,12 +858,33 @@ mod tests {
             // An edit can start or end inside a quote or next to a line break.
             select(vec!["", "", "", "P", "Q", "\n", "P\n"]),
             select(vec!["", "", "", "P", "Q", "R", "\n", "\nR"]),
-            (prose(), select(vec!["", "", "", "P", "Q", "PQ", "P\nR"])),
+            (
+                prose(),
+                select(vec![
+                    "",
+                    "",
+                    "",
+                    "P",
+                    "Q",
+                    "PQ",
+                    "P\nR",
+                    "\n// claim[zz]\n",
+                    "\n<!-- claim[a] -->\nn",
+                ]),
+            ),
             select(vec!["a.md", "a.ts", "a.txt"]),
-            any::<bool>(),
+            any::<[bool; 2]>(),
         );
         let checked = std::cell::Cell::new([0; 4]);
-        let mut runner = TestRunner::new(Config::with_cases(3_000));
+        let mut runner = TestRunner::new_with_rng(
+            Config {
+                cases: 1_000,
+                max_global_rejects: 50_000,
+                failure_persistence: None,
+                ..Config::default()
+            },
+            TestRng::deterministic_rng(RngAlgorithm::ChaCha),
+        );
         runner
             .run(
                 &input,
@@ -848,11 +896,18 @@ mod tests {
                     close,
                     (new, extra),
                     path,
-                    narrow,
+                    [narrow, padded_start],
                 )| {
                     // The marker brackets make the replaced text unique.
                     let old = format!("{open}[{b}]{close}");
                     let text = format!("Q{s1}{a}{q1}{s2}{old}{c}{s3}{q2}{d}");
+                    // Plain text at one end keeps the region the cheaper scan.
+                    let padding = "n\n".repeat(200);
+                    let text = if padded_start {
+                        format!("{padding}\n{text}")
+                    } else {
+                        format!("{text}\n\n{padding}")
+                    };
                     let mut targets = serde_json::json!([{"path":path,"quote":q1}]);
                     if q1 != q2 {
                         let mut second = serde_json::json!({"path":path,"quote":q2});
@@ -862,25 +917,21 @@ mod tests {
                         targets.as_array_mut().unwrap().push(second);
                     }
                     let Ok(change) = Change::literal(old, format!("{new}{extra}")) else {
-                        return Ok(());
+                        return Err(TestCaseError::reject("unchanged"));
                     };
-                    if let Some(Outcome {
-                        region,
-                        whole,
-                        marked,
-                        ..
-                    }) = both(path, &targets, &text, &change)
-                    {
-                        prop_assert_eq!(&region, &whole);
-                        let mut n = checked.get();
-                        n[3] += usize::from(marked);
-                        n[match whole.as_str() {
-                            "000" => 0,
-                            s if s.starts_with(['0', '1']) => 1,
-                            _ => 2,
-                        }] += 1;
-                        checked.set(n);
-                    }
+                    let result = both(path, &targets, &text, &change)
+                        .filter(|result| result.regional)
+                        .ok_or_else(|| TestCaseError::reject("no region"))?;
+                    prop_assert_eq!(&result.region, &result.whole);
+                    let mut n = checked.get();
+                    n[match result.whole.as_str() {
+                        "000" => 0,
+                        s if s.starts_with(['0', '1']) => 1,
+                        _ => 2,
+                    }] += 1;
+                    let marked = text.contains("\n// ") || text.contains("\n# ");
+                    n[3] += usize::from(marked);
+                    checked.set(n);
                     Ok(())
                 },
             )

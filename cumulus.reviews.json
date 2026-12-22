@@ -14,8 +14,8 @@
   "cli.cases": {
     "assessment": "supported",
     "date": "2026-12-22",
-    "evidence": "Rust branch perf/edited-regions. A document case now scans only the edited lines or paragraph when no quote or marker can cross that region. A property test ran 3,000 generated edits to .md, .ts, and .txt files with quotes, literal watches, and markers, and every affected set and error matched a scan of the whole edited file. Removing the quote count check or the marker check made it fail. On vaportown/vaportown 663f67e0, 2,160 cases that need no other repository gave byte-identical JSON before and after, and their work fell from 1,849,686,690 to 604,968,125. All 291 Rust tests, 26 CLI tests, and 204 parity comparisons passed, as did all 564 project cases.",
-    "fingerprint": "0ef25e9a773286c0953204695377255ee8646abde697aa549f930af74a49ff5f"
+    "evidence": "Rust branch perf/edited-regions. A document case now scans only the edited lines or paragraph when no quote or marker can cross that region and the two versions of it are smaller than the edited file. A seeded property test compared 1,000 generated region scans of .md, .ts, and .txt files with scans of the whole edited file, and every affected set and error matched. Removing the quote count check or the marker check made an earlier version of the test fail. On vaportown/vaportown 663f67e0, 2,160 cases that need no other repository gave byte-identical JSON before and after, and their work fell from 1,849,686,690 to 604,968,125. All 293 Rust tests, 26 CLI tests, and 204 parity comparisons passed, as did all 564 project cases.",
+    "fingerprint": "4b142c4edd79c632db49f95ca792efebb556b9a8ef1789db7b8bec9e63a45b62"
   },
   "cli.coverage": {
     "assessment": "supported",
@@ -98,8 +98,8 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-22",
-    "evidence": "Rust branch perf/edited-regions. A probe uses the same document comparison as a saved case. The probe, probe CLI, and pointer edit tests passed, including a lost quote, a duplicated quote, a malformed edit, a deletion, and private text kept out of diagnostics. A generated comparison of 3,000 edits returned the same errors as a whole scan.",
-    "fingerprint": "0160a383d2f26ccc30bc85f92803acf37eb50d7ebf38d78806b8f1a5bf60296a"
+    "evidence": "Rust branch perf/edited-regions. A probe uses the same document comparison as a saved case. The probe, probe CLI, and pointer edit tests passed, including a lost quote, a duplicated quote, a malformed edit, a deletion, and private text kept out of diagnostics. In 1,000 generated region scans, quote and marker errors matched a scan of the whole file. Budget errors can differ in wording.",
+    "fingerprint": "c3e1169a82675fc1fcb7bd553473afe6080c6a16b541a296c09ab49d729dca3d"
   },
   "cli.references": {
     "assessment": "supported",
