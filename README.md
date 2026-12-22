@@ -77,7 +77,7 @@ Cumulus reads local files through its CLI or Rust library. Git supplies revision
 
 When an outside reference changes, [trace the URL](#start-with-a-release-notice) to the passages that depend on it. Cumulus runs the lookup offline.
 
-[Download a release](https://github.com/vaportown/cumulus/releases/latest) · [Read the format](FORMAT.md) · [See the Vapor example](https://vapor.town/blog/documentation-drift)
+[Download a release](https://github.com/vaportown/cumulus/releases/latest) · [Read the format](FORMAT.md) · [Walk through an example](docs/documentation-drift.md)
 
 ## Start with one decision
 
@@ -87,7 +87,7 @@ Start with a [report on the pull request](#check-a-pull-request). Require eviden
 
 ## Put a change through the checker
 
-Create the four files below in an empty Git repository. To try a project with tests included, [download the example](https://vapor.town/examples/documentation-drift.zip) and follow the [walkthrough](https://vapor.town/blog/documentation-drift).
+Create the four files below in an empty Git repository. To try a project with tests included, follow the [walkthrough](docs/documentation-drift.md).
 
 <!-- watch[cli.cases] -->
 Use Cumulus 0.7 or later. Save the release targets in `platforms.json`.
