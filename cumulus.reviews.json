@@ -98,7 +98,7 @@
   "cli.probe": {
     "assessment": "supported",
     "date": "2026-12-22",
-    "evidence": "Rust branch perf/edited-regions. A probe uses the same document comparison as a saved case. The probe, probe CLI, and pointer edit tests passed, including a lost quote, a duplicated quote, a malformed edit, a deletion, and private text kept out of diagnostics. In 1,000 generated region scans, quote and marker errors matched a scan of the whole file. Budget errors can differ in wording.",
+    "evidence": "Rust branch perf/edited-regions. A probe uses the same document comparison as a saved case. The probe, probe CLI, and pointer edit tests passed, including a lost quote, a duplicated quote, a malformed edit, a deletion, and private text kept out of diagnostics. In 1,000 generated region scans, affected sets and quote errors matched a scan of the whole file. Edits that change markers use the whole scan. Budget errors can differ in wording.",
     "fingerprint": "c3e1169a82675fc1fcb7bd553473afe6080c6a16b541a296c09ab49d729dca3d"
   },
   "cli.references": {
