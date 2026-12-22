@@ -451,7 +451,7 @@ On success, compare `review.next.json` with `cumulus.reviews.json`, check that t
 
 Start with the four committed files. In CI, group repeated findings by source and show passage counts. The reviewer can open the passages locally.
 
-Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.18.1. The release tag identifies the source used to build the binaries.
+Save this workflow as `.github/workflows/content.yml`. It installs the [setup action](action.yml) pinned to a commit with the [release manifest](packaging/release-digests.txt) for Cumulus 0.18.2. The release tag identifies the source used to build the binaries.
 
 ```yaml
 name: Review documentation
@@ -466,7 +466,7 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: vaportown/cumulus@189e8a8c128d33f63801bbd6c1b2e3a53f220d80
+      - uses: vaportown/cumulus@398ed9b9a5a5216069dc0088814b249fd0397d66
 
       - name: Report the passages to review
         env:
@@ -753,7 +753,7 @@ The narrower selector skipped both unrelated edits. A refactor can remove the ex
 ## Install a pinned release
 
 <!-- watch[cli.setup] -->
-If Homebrew stops at a build tools check, you can use a signed binary. Start in an empty directory with a signed-in GitHub CLI that supports [asset verification](https://cli.github.com/manual/gh_release_verify-asset). This installs Cumulus 0.18.1 in `~/.local/bin`, replacing any copy there.
+If Homebrew stops at a build tools check, you can use a signed binary. Start in an empty directory with a signed-in GitHub CLI that supports [asset verification](https://cli.github.com/manual/gh_release_verify-asset). This installs Cumulus 0.18.2 in `~/.local/bin`, replacing any copy there.
 
 ```sh
 (
@@ -763,8 +763,8 @@ If Homebrew stops at a build tools check, you can use a signed binary. Start in 
     Linux-x86_64) asset=cumulus-x86_64-unknown-linux-musl ;;
     *) echo "No matching binary" >&2; exit 1 ;;
   esac
-  gh release download v0.18.1 --repo vaportown/cumulus --pattern "$asset" &&
-  gh release verify-asset v0.18.1 "$asset" --repo vaportown/cumulus &&
+  gh release download v0.18.2 --repo vaportown/cumulus --pattern "$asset" &&
+  gh release verify-asset v0.18.2 "$asset" --repo vaportown/cumulus &&
   mkdir -p "$HOME/.local/bin" &&
   install -m 755 "$asset" "$HOME/.local/bin/cumulus" &&
   "$HOME/.local/bin/cumulus" demo
@@ -780,7 +780,7 @@ After GitHub verifies the file, expect the same two passages as [the demo](#star
 With Git and Rust 1.90 or later installed, use Cargo to build the tagged version.
 
 ```sh
-cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.18.1
+cargo install --locked --git https://github.com/vaportown/cumulus --tag v0.18.2
 ```
 
 ## Verification & architecture
