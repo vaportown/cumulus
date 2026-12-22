@@ -277,13 +277,17 @@ impl<'a> Graph<'a> {
     }
 }
 
-// The suite shares a base pool, and each case adds its own allowance, so a
-// long suite of ordinary cases fits while one runaway case still stops.
+// The suite shares a base pool, and each case adds its own allowance up to
+// a fixed ceiling. A longer suite of ordinary cases gets room, while a
+// runaway case still stops at the ceiling.
 const SUITE_WORK: usize = 2 << 30;
 const CASE_WORK: usize = 16 << 20;
+const MAX_WORK: usize = 8 << 30;
 
 fn case_work(cases: usize) -> usize {
-    SUITE_WORK.saturating_add(cases.saturating_mul(CASE_WORK))
+    SUITE_WORK
+        .saturating_add(cases.saturating_mul(CASE_WORK))
+        .min(MAX_WORK)
 }
 
 struct Checks<'a> {
@@ -690,6 +694,7 @@ mod tests {
     fn case_work_grows_with_the_suite() {
         assert_eq!(case_work(0), SUITE_WORK);
         assert_eq!(case_work(1), SUITE_WORK + CASE_WORK);
-        assert_eq!(case_work(usize::MAX), usize::MAX);
+        assert_eq!(case_work(384), MAX_WORK);
+        assert_eq!(case_work(usize::MAX), MAX_WORK);
     }
 }

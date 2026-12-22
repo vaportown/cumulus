@@ -116,6 +116,25 @@
         "cli.metrics"
       ]
     },
+    "cases.work-budget": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "16 MiB for each case, up to 8 GiB",
+      "after": "16 MiB for each case, up to 64 GiB",
+      "expect": [
+        "cli.cases",
+        "cli.probe"
+      ]
+    },
+    "cases.work-budget-control": {
+      "kind": "document",
+      "path": "FORMAT.md",
+      "before": "'Build 17, reports/linux.txt'",
+      "after": "'Build 18, reports/linux.txt'",
+      "expect": [
+        "cli.batch"
+      ]
+    },
     "metrics.format": {
       "kind": "document",
       "path": "FORMAT.md",
