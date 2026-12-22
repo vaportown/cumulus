@@ -79,9 +79,9 @@
   },
   "cli.metrics": {
     "assessment": "supported",
-    "date": "2026-12-15",
-    "evidence": "Cumulus 0.18.0, tests/metrics.rs and the daily totals property test. Identical supporting evidence accompanied zero and one correction. The README sample returned eight minutes per correction. Reset, interrupted writes, concurrent updates, and closed output pipes kept the expected counts. Disabled collection created no files.",
-    "fingerprint": "7732d569b6a058974d20e33c41264afb090c5e1c5b3bf7732e014249e33055a3"
+    "date": "2026-12-22",
+    "evidence": "Branch metrics-lock-wait (a56ae32). The store's directory lock now backs off from 2 ms to 50 ms for up to one second, instead of giving up after about 50 ms. CI run 50955008426 passed all 13 tests in tests/metrics.rs. They include optional collection that preserves output and status, manual samples and misses kept apart from command counts, identical evidence that does not imply identical outcomes, interrupted writes, and concurrent_processes_keep_successful_updates. The daily totals roundtrip unit test also passed.",
+    "fingerprint": "e72f150e829c73c48102b3349448f4116c3e448681615965c326fa4ae532cec0"
   },
   "cli.passages": {
     "assessment": "supported",

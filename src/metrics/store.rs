@@ -15,11 +15,12 @@ use std::{
     io::{Read, Write},
     os::unix::fs::{DirBuilderExt, MetadataExt},
     path::PathBuf,
-    time::Duration,
+    time::{Duration, Instant},
 };
 use time::{Date, macros::format_description};
 
 const LIMIT: u64 = 4 << 20;
+const LOCK_WAIT: Duration = Duration::from_secs(1);
 const READ: OFlags = OFlags::RDONLY
     .union(OFlags::CLOEXEC)
     .union(OFlags::NOFOLLOW)
@@ -148,12 +149,17 @@ impl Location {
             meta.uid() == rustix::process::geteuid().as_raw() && meta.mode() & 0o077 == 0,
             "Cumulus needs a private state directory (0700)"
         );
-        // A suspended writer must not hold up a review indefinitely.
-        for attempt in 0..=25 {
+        // A suspended writer must not hold up a review indefinitely, but a
+        // busy machine can delay a brief update by much longer than a few
+        // milliseconds. Back off up to one second in total.
+        let deadline = Instant::now() + LOCK_WAIT;
+        let mut pause = Duration::from_millis(2);
+        loop {
             match dir.try_lock() {
                 Ok(()) => break,
-                Err(TryLockError::WouldBlock) if attempt < 25 => {
-                    std::thread::sleep(Duration::from_millis(2))
+                Err(TryLockError::WouldBlock) if Instant::now() < deadline => {
+                    std::thread::sleep(pause);
+                    pause = (pause * 2).min(Duration::from_millis(50));
                 }
                 Err(e) => return Err(e.into()),
             }
