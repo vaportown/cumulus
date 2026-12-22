@@ -122,8 +122,8 @@
   "cli.setup": {
     "assessment": "supported",
     "date": "2026-12-22",
-    "evidence": "pin-release.sh v0.18.1 wrote the manifest for the signed release at a2c2a254. All five digests matched the release SHA256SUMS, and gh release verify-asset passed for the Apple silicon binary. On Apple silicon, packaging/setup.sh with scratch runner files returned commit a2c2a254, tag v0.18.1, and version 0.18.1, and installed bytes with the manifest digest. test-setup.sh passed. With the installed binary, all 564 project cases, the demo, and 26 tests/test_cli.py tests passed. The README walkthrough passed 4 of 4 cases, and removing the install.md marker made restrict-download miss cli.platforms. The README workflow still references the 0.18.0 action at 51726c90. The local measurement example wasn't rerun.",
-    "fingerprint": "821f9974c6affa9fa1ce9b1dc31efc301c128785fc59d7cd6a840dcdd3e3fc19"
+    "evidence": "The README workflow now uses action 189e8a8c, whose manifest pins the signed v0.18.1 release at a2c2a254. All five digests there match the release SHA256SUMS. The README signed-binary steps name v0.18.1, and gh release download and verify-asset for cumulus-aarch64-apple-darwin succeeded with that tag. packaging/setup.sh from the pinned manifest returned commit a2c2a254, tag v0.18.1, and version 0.18.1 on Apple silicon. With that binary, the README walkthrough passed 4 of 4 cases, and removing the install.md marker made restrict-download miss cli.platforms. The local measurement example and cargo install weren't rerun.",
+    "fingerprint": "f7882e32931f6a2f5ee148b224361b44d0cca7d67e40987d7016cc72172fba37"
   },
   "cli.spec": {
     "assessment": "supported",
