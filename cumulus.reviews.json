@@ -127,9 +127,9 @@
   },
   "cli.spec": {
     "assessment": "supported",
-    "date": "2026-12-14",
-    "evidence": "Compared 12 runs across Vapor v0.7.32 and the main tree at 1e06595. The full text and JSON matched 0.14. A version 1 citation failed at its own line and the +2 repair passed. Summary retained every diagnostic, pin, and exit, including malformed inputs. The release check shrank from 455 lines to five. Counts matched 2,048 generated cases. Without a Cumulus registry, rebuilt 3871e16, synced a new product, initialized and tightened its ledger, compared its pin, and exercised lookups. The 15 linker tests also covered ratchets and damaged locks.",
-    "fingerprint": "fa001293ac9526ea1dddb3c63df00a5c582a65bdfdcc0eeb2e11a8642d28c274"
+    "date": "2026-12-30",
+    "evidence": "Compared FORMAT.md, README.md, VERIFICATION.md, and the maintenance skill with the native spec commands. All 17 linker and 19 rollup tests passed, including editorial edits, rename chains, alias transfers, failed consolidation, and malformed locks. The native parity script at vapor-spec ec1140fe matched the Python queries, indexes, product checks, and ledger on temporary repositories without a Cumulus registry. Passing checks returned 0, rule failures 1, and malformed or mismatched pins 2.",
+    "fingerprint": "4e09155ca5bdfa05b25d5f94d7945103717b3e93e2f03e0584ddaecd00c6b51c"
   },
   "cli.unclaimed": {
     "assessment": "supported",

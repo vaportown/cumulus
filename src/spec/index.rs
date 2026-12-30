@@ -620,6 +620,22 @@ fn context_snippet(text: &str, start: usize, around: usize) -> String {
     text[s..e].split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+// A rename carries one history. The diff must not describe a rejected
+// consolidation as an editorial change to whichever ID came first.
+fn previous_ids<'a>(
+    base: &IndexData,
+    id: &'a str,
+    former: impl Iterator<Item = &'a str>,
+) -> Vec<&'a str> {
+    let mut ids: Vec<_> = std::iter::once(id)
+        .chain(former)
+        .filter(|key| base.statements.contains_key(*key))
+        .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+}
+
 pub fn build_index(
     spec: &Spec,
     baseline: Option<&IndexData>,
@@ -641,20 +657,30 @@ pub fn build_index(
         let h = text_hash(&text);
         let mut history = Vec::new();
         let mut label = stmt.id.clone();
-        let mut old: Option<&StatementEntry> =
-            baseline.and_then(|b| b.statements.get(stmt.id.as_str()));
-        if old.is_none()
-            && let Some(base) = baseline
-        {
-            for (former, _) in &stmt.was {
-                if let Some(entry) = base.statements.get(former.as_str()) {
-                    old = Some(entry);
-                    label = format!("{} (was {former})", stmt.id);
-                    break;
-                }
+        let predecessors = baseline.map_or_else(Vec::new, |base| {
+            previous_ids(base, &stmt.id, stmt.was.iter().map(|(s, _)| s.as_str()))
+        });
+        let mut old = None;
+        if predecessors.len() > 1 {
+            problems.push(Problem::new(
+                &stmt.file,
+                stmt.line,
+                format!(
+                    "statement {} combines previous ids {}",
+                    stmt.id,
+                    predecessors.join(", ")
+                ),
+                format!(
+                    "keep one predecessor and mark the others retired with '- replaced-by: {}'",
+                    stmt.id
+                ),
+            ));
+        } else if let [previous] = predecessors.as_slice() {
+            old = baseline.and_then(|b| b.statements.get(*previous));
+            if *previous != stmt.id {
+                label = format!("{} (was {previous})", stmt.id);
             }
-        }
-        if old.is_none() && baseline.is_some() && stmt.version > 1 {
+        } else if baseline.is_some() && stmt.version > 1 {
             problems.push(Problem::new(
                 &stmt.file,
                 stmt.line,
@@ -751,7 +777,9 @@ pub fn build_index(
                     .and_then(|new_id| by_id.get(new_id).copied())
             });
             for former in &entry.was {
-                if renamed.contains_key(former.as_str()) || current_ids.contains(former.as_str()) {
+                if holder
+                    .is_some_and(|h| renamed.get(former.as_str()).copied() == Some(h.id.as_str()))
+                {
                     continue;
                 }
                 let (file, line, holder_id) = match holder {
@@ -762,10 +790,10 @@ pub fn build_index(
                     file,
                     line,
                     format!(
-                        "former id {former}, recorded under {old_id}, is no longer recorded"
+                        "former id {former} must follow the statement recorded under {old_id}"
                     ),
                     format!(
-                        "keep '- was: {former}' on spec[{holder_id}], so a marker that cites the oldest id still names the current one"
+                        "keep '- was: {former}' on spec[{holder_id}] so older markers point to the same statement"
                     ),
                 ));
             }
@@ -1136,19 +1164,15 @@ pub fn statement_changes(
     };
     let mut report = Vec::new();
     for (sid, stmt) in &new_index.statements {
-        let mut before = old.statements.get(sid.as_str());
-        let mut label = sid.clone();
-        if before.is_none() {
-            for former in &stmt.was {
-                if let Some(b) = old.statements.get(former.as_str()) {
-                    before = Some(b);
-                    label = format!("{sid} (was {former})");
-                    break;
-                }
-            }
-        }
-        let Some(before) = before else {
+        let predecessors = previous_ids(old, sid, stmt.was.iter().map(String::as_str));
+        let [previous] = predecessors.as_slice() else {
             continue;
+        };
+        let before = &old.statements[*previous];
+        let label = if *previous == sid {
+            sid.clone()
+        } else {
+            format!("{sid} (was {previous})")
         };
         if before.version == stmt.version && before.hash != stmt.hash {
             report.push(json!({

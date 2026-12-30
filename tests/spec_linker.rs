@@ -401,6 +401,86 @@ fn spec_build_is_deterministic_ignores_wrapping_and_verifies_check_flag() {
 }
 
 #[test]
+fn spec_aliases_follow_one_successor_even_after_an_editorial_rebuild() {
+    let tmp = tempfile::tempdir().unwrap();
+    let spec = make_built_spec(tmp.path());
+    let alias = "- was: session.budget.stop\n";
+    let unclaimed = SAMPLE_BEHAVIOUR.replace(alias, "");
+    let transfer = format!("{unclaimed}{alias}");
+    let reuse = format!(
+        "{unclaimed}\nspec[session.budget.stop]\nA session MUST start.\n- status: accepted\n- source: owner 2026-12-07\n- applies: core\n- evidence: test\n"
+    );
+    let original = std::fs::read(spec.join("index.json")).unwrap();
+    for body in [&transfer, &reuse] {
+        write_file(&spec, "behaviour/main.md", body);
+        let (code, out, _) = run_spec(&spec, &["build", "--editorial"]);
+        assert_eq!(code, 1, "{out}");
+        assert!(out.contains("former id session.budget.stop"), "{out}");
+        assert_eq!(std::fs::read(spec.join("index.json")).unwrap(), original);
+    }
+    let retired = SAMPLE_BEHAVIOUR.replace(
+        "the budget.\n- status: accepted",
+        "the budget.\n- status: retired\n- replaced-by: naming.site.only",
+    );
+    write_file(&spec, "behaviour/main.md", retired);
+    assert_eq!(run_spec(&spec, &["build"]).0, 0);
+
+    // A fresh build without the old index cannot erase the Git comparison.
+    git(&spec, &["init", "-q"]);
+    git_commit_all(&spec, "before");
+    std::fs::remove_file(spec.join("index.json")).unwrap();
+    write_file(&spec, "behaviour/main.md", transfer);
+    assert_eq!(run_spec(&spec, &["build"]).0, 0);
+    let (code, out, _) = run_spec(&spec, &["check", "--diff-base", "HEAD"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("former id session.budget.stop"), "{out}");
+}
+
+#[test]
+fn spec_aliases_cannot_merge_statements_in_either_order() {
+    let tmp = tempfile::tempdir().unwrap();
+    let spec = make_built_spec(tmp.path());
+    git(&spec, &["init", "-q"]);
+    git_commit_all(&spec, "before");
+    let original = std::fs::read(spec.join("index.json")).unwrap();
+    let (without_site, _) = SAMPLE_BEHAVIOUR
+        .split_once("spec[naming.site.only]")
+        .unwrap();
+    for (current, former) in [
+        ("session.fuel.stop", "naming.site.only"),
+        (
+            "session.fuel.halt",
+            "session.fuel.stop\n- was: naming.site.only",
+        ),
+        (
+            "session.fuel.halt",
+            "naming.site.only\n- was: session.fuel.stop",
+        ),
+    ] {
+        let body = without_site
+            .replace("session.fuel.stop+2", &format!("{current}+2"))
+            .replace("the budget.", "the limit.")
+            .replace("core, tui", "tui")
+            .replace(
+                "- was: session.budget.stop",
+                &format!("- was: session.budget.stop\n- was: {former}"),
+            );
+        write_file(&spec, "behaviour/main.md", body);
+        let (code, out, _) = run_spec(&spec, &["build", "--editorial"]);
+        assert_eq!(code, 1, "{out}");
+        assert!(out.contains("naming.site.only, session.fuel.stop"), "{out}");
+        assert_eq!(std::fs::read(spec.join("index.json")).unwrap(), original);
+        std::fs::remove_file(spec.join("index.json")).unwrap();
+        assert_eq!(run_spec(&spec, &["build"]).0, 0);
+        let (code, out, _) = run_spec(&spec, &["check", "--diff-base", "HEAD"]);
+        assert_eq!(code, 1, "{out}");
+        assert!(out.contains("combines previous ids"), "{out}");
+        assert!(!out.contains("report:"), "{out}");
+        std::fs::write(spec.join("index.json"), &original).unwrap();
+    }
+}
+
+#[test]
 fn spec_editorial_version_ratchets_and_rename_chains() {
     let tmp = tempfile::tempdir().unwrap();
     let spec = make_built_spec(tmp.path());
