@@ -128,7 +128,7 @@
   "cli.spec": {
     "assessment": "supported",
     "date": "2026-12-30",
-    "evidence": "Compared FORMAT.md, README.md, VERIFICATION.md, and the maintenance skill with the native spec commands. All 17 linker and 19 rollup tests passed, including editorial edits, rename chains, alias transfers, failed consolidation, and malformed locks. The native parity script at vapor-spec ec1140fe matched the Python queries, indexes, product checks, and ledger on temporary repositories without a Cumulus registry. Passing checks returned 0, rule failures 1, and malformed or mismatched pins 2.",
+    "evidence": "Compared FORMAT.md, README.md, VERIFICATION.md, and the maintenance skill with the native spec commands. All 17 linker and 19 rollup tests passed, including editorial edits, rename chains, alias transfers, and failed consolidation. The native comparison at vapor-spec ec1140fe matched the Python queries, indexes, product checks, and ledger. In a temporary product without a registry, a valid pin passed. Different committed bytes made check --verify-pin exit 1. A digest mismatch gave 1 for check and 2 for status and ledger --tighten. A malformed lock gave 2 for check.",
     "fingerprint": "4e09155ca5bdfa05b25d5f94d7945103717b3e93e2f03e0584ddaecd00c6b51c"
   },
   "cli.unclaimed": {
